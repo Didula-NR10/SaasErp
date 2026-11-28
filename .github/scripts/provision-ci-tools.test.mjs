@@ -1,10 +1,13 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { canonicalPath, copyProviderJdk, resolveProviderJdk, sealInstallation, TOOLS_ROOT, TRIVY_ARCHIVE_SHA256, TRIVY_RELATIVE, validateProtectedChain, validateToolInstallation, verifyTrivyArchive } from './provision-ci-tools.mjs';
+import { canonicalPath, copyProviderJdk, resolveProviderJdk, sealInstallation, TOOLS_ROOT, TRIVY_ARCHIVE_SHA256, TRIVY_RELATIVE, PROVIDER_TRUSTSTORES, validateJavaTruststore, validateProtectedChain, validateToolInstallation, verifyTrivyArchive } from './provision-ci-tools.mjs';
 const root = mkdtempSync(join(tmpdir(), 'ci-tools-test-'));
+const testJdk = realpathSync(process.env.JAVA_HOME);
+const testJava = join(testJdk, 'bin/java');
+const providerCertificates = readFileSync(join(testJdk, 'lib/security/cacerts'));
 after(() => rmSync(root, { recursive: true, force: true }));
 function layout() {
   const work = mkdtempSync(join(root, 'case-'));
@@ -91,6 +94,73 @@ test('approved external JDK configuration is materialized; unapproved external l
   assert.ok(lstatSync(join(copy, 'conf')).isDirectory());
   assert.equal(readFileSync(join(copy, 'conf/security.properties'), 'utf8'), 'provider security configuration');
   assert.throws(() => copyProviderJdk(f.source, join(f.parent, 'rejected'), []), /unapproved external JDK link/);
+});
+function truststoreLink(f, entry, target, contents = providerCertificates) {
+  mkdirSync(dirname(target), { recursive: true });
+  writeFileSync(target, contents, { mode: 0o777 });
+  const link = join(f.source, entry);
+  mkdirSync(dirname(link), { recursive: true });
+  symlinkSync(target, link);
+}
+test('exact Adoptium and legacy Java truststores are materialized only at lib/security/cacerts', () => {
+  assert.deepEqual(PROVIDER_TRUSTSTORES, ['/etc/ssl/certs/java/cacerts', '/etc/ssl/certs/adoptium/cacerts']);
+  for (const approved of PROVIDER_TRUSTSTORES) {
+    const f = layout(), target = join(f.work, approved);
+    // The private fixture mirrors the exact diagnosed /etc path, without writing /etc.
+    assert.ok(target.endsWith(approved));
+    truststoreLink(f, 'lib/security/cacerts', target);
+    const copy = join(f.parent, 'copied-jdk');
+    copyProviderJdk(f.source, copy, undefined, [target]);
+    const store = join(copy, 'lib/security/cacerts');
+    assert.ok(lstatSync(store).isFile());
+    assert.ok(!lstatSync(store).isSymbolicLink());
+    assert.equal(lstatSync(store).mode & 0o777, 0o644);
+    assert.deepEqual(readFileSync(store), providerCertificates);
+    validateJavaTruststore({ java: testJava, javaHome: copy }, f.work);
+    assert.ok(!existsSync(join(f.work, 'ValidateTruststore.java')));
+  }
+});
+test('approved truststore destinations cannot be reused by other JDK entries', () => {
+  for (const entry of ['lib/security/unrelated', 'conf/cacerts']) {
+    const f = layout(), target = join(f.work, 'etc/ssl/certs/adoptium/cacerts');
+    truststoreLink(f, entry, target);
+    assert.throws(() => copyProviderJdk(f.source, join(f.parent, 'rejected'), undefined, [target]), /unapproved external JDK link/);
+  }
+});
+test('the cacerts exception rejects unauthorized destinations and descendants of allowed paths', () => {
+  for (const targetName of ['etc/ssl/certs/unapproved/cacerts', 'etc/ssl/certs/adoptium/other', 'etc/ssl/certs/adoptium/cacerts/nested']) {
+    const f = layout(), approved = join(f.work, 'etc/ssl/certs/adoptium/cacerts');
+    truststoreLink(f, 'lib/security/cacerts', join(f.work, targetName));
+    assert.throws(() => copyProviderJdk(f.source, join(f.parent, 'rejected'), undefined, [approved]), /unapproved certificate truststore destination/);
+  }
+});
+test('resolved truststores must be nonempty regular files rather than directories or empty data', () => {
+  for (const directory of [false, true]) {
+    const f = layout(), target = join(f.work, 'etc/ssl/certs/adoptium/cacerts');
+    mkdirSync(dirname(target), { recursive: true });
+    if (directory) mkdirSync(target); else writeFileSync(target, '');
+    mkdirSync(join(f.source, 'lib/security'), { recursive: true });
+    symlinkSync(target, join(f.source, 'lib/security/cacerts'));
+    assert.throws(() => copyProviderJdk(f.source, join(f.parent, 'rejected'), undefined, [target]), /expected nonempty regular certificate truststore/);
+  }
+});
+test('malformed certificate truststores fail Java validation before publication', () => {
+  const f = layout(), target = join(f.work, 'etc/ssl/certs/adoptium/cacerts');
+  truststoreLink(f, 'lib/security/cacerts', target, 'not a certificate keystore');
+  const copy = join(f.parent, 'copied-jdk');
+  copyProviderJdk(f.source, copy, undefined, [target]);
+  assert.throws(() => validateJavaTruststore({ java: testJava, javaHome: copy }, f.work), /Java certificate truststore validation failed/);
+  assert.ok(!existsSync(join(f.work, 'ValidateTruststore.java')));
+});
+test('Java validation rejects truststore links escaping the copied JDK and writable truststore files', () => {
+  const f = layout(), copy = join(f.parent, 'copied-jdk'), external = join(f.work, 'external-cacerts');
+  mkdirSync(join(copy, 'lib/security'), { recursive: true });
+  writeFileSync(external, providerCertificates);
+  const store = join(copy, 'lib/security/cacerts');
+  symlinkSync(external, store);
+  assert.throws(() => validateJavaTruststore({ java: testJava, javaHome: copy }, f.work), /escapes protected JDK/);
+  rmSync(store); writeFileSync(store, providerCertificates); chmodSync(store, 0o666);
+  assert.throws(() => validateJavaTruststore({ java: testJava, javaHome: copy }, f.work), /without group\/other write access/);
 });
 test('malicious or dangling symlink destinations are rejected without writing outside the installation', () => {
   for (const dangling of [false, true]) {

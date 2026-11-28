@@ -11,7 +11,8 @@ export const TRIVY_RELATIVE = 'trivy/0.76.2/trivy';
 export const TRIVY_ARCHIVE_SHA256 = 'bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf';
 export const PRODUCTION_POLICY = Object.freeze({ anchor: '/', owner: 0 });
 const PROVIDER_ROOT = '/usr/lib/jvm/temurin-21-jdk-amd64';
-const PROVIDER_EXTERNAL = ['/etc/ssl/certs/java/cacerts', '/etc/java-21-temurin', '/etc/java-21-openjdk'];
+const PROVIDER_EXTERNAL = ['/etc/java-21-temurin', '/etc/java-21-openjdk'];
+export const PROVIDER_TRUSTSTORES = Object.freeze(['/etc/ssl/certs/java/cacerts', '/etc/ssl/certs/adoptium/cacerts']);
 const EXECUTABLES = ['jdk-21/bin/java', 'jdk-21/bin/javac', TRIVY_RELATIVE];
 function check(ok, path, condition) {
   if (!ok) throw new Error(`${path}: ${condition}`);
@@ -126,7 +127,7 @@ export function resolveProviderJdk(javaHome, sourceRoot = PROVIDER_ROOT, provide
   }
   return sourceRoot;
 }
-export function copyProviderJdk(source, destination, externalRoots = PROVIDER_EXTERNAL) {
+export function copyProviderJdk(source, destination, externalRoots = PROVIDER_EXTERNAL, truststores = PROVIDER_TRUSTSTORES) {
   requireAbsent(destination);
   function copy(path, output, parents = new Set()) {
     const info = lstatSync(path);
@@ -135,6 +136,14 @@ export function copyProviderJdk(source, destination, externalRoots = PROVIDER_EX
       if (within(source, target)) {
         const protectedTarget = join(destination, relative(source, target));
         symlinkSync(relative(dirname(output), protectedTarget), output);
+      } else if (relative(destination, output) === 'lib/security/cacerts') {
+        // Only this JDK entry may import either exact provider CA-store file.
+        // Never treat a truststore path as an allowed external directory root.
+        check(truststores.includes(target), path, `unapproved certificate truststore destination: ${target}`);
+        const store = lstatSync(target);
+        check(store.isFile() && store.size > 0, target, 'expected nonempty regular certificate truststore file');
+        copyFileSync(target, output, constants.COPYFILE_EXCL);
+        chmodSync(output, 0o644);
       } else {
         check(externalRoots.some(root => within(root, target)), path, `unapproved external JDK link: ${target}`);
         copy(target, output, parents); // materialize approved configuration; no external destination links
@@ -160,6 +169,49 @@ function run(executable, args, options = {}) {
   check(child.status === 0, executable, `provisioning failed (exit ${child.status ?? child.signal}): ${child.stderr?.toString().trim() ?? ''}`);
   return child;
 }
+// Use the copied JVM's standard keystore/PKIX implementation; do not replace
+// trust managers or change TLS/certificate-validation settings.
+export function validateJavaTruststore(tools, staging) {
+  const store = realpathSync(join(tools.javaHome, 'lib/security/cacerts'));
+  check(within(tools.javaHome, store), store, 'certificate truststore escapes protected JDK');
+  const info = lstatSync(store);
+  check(info.isFile() && info.size > 0 && (info.mode & 0o022) === 0,
+    store, 'expected nonempty regular certificate truststore without group/other write access');
+  const source = join(staging, 'ValidateTruststore.java');
+  writeFileSync(source, `
+import java.nio.file.Path;
+import java.security.KeyStore;
+import java.security.cert.X509Certificate;
+import javax.net.ssl.TrustManagerFactory;
+import javax.net.ssl.X509TrustManager;
+class ValidateTruststore {
+  public static void main(String[] args) throws Exception {
+    var store = KeyStore.getInstance(Path.of(args[0]).toFile(), (char[]) null);
+    int certificates = 0;
+    for (var aliases = store.aliases(); aliases.hasMoreElements();) {
+      var alias = aliases.nextElement();
+      if (store.isCertificateEntry(alias) && store.getCertificate(alias) instanceof X509Certificate) certificates++;
+    }
+    if (certificates == 0) throw new IllegalStateException("No trusted X.509 certificates in CA store");
+    var factory = TrustManagerFactory.getInstance("PKIX");
+    factory.init(store);
+    boolean usable = false;
+    for (var manager : factory.getTrustManagers()) {
+      if (manager instanceof X509TrustManager x509 && x509.getAcceptedIssuers().length > 0) usable = true;
+    }
+    if (!usable) throw new IllegalStateException("CA store has no usable PKIX trust anchors");
+    System.out.println("Validated " + certificates + " trusted X.509 certificates");
+  }
+}
+`, { flag: 'wx', mode: 0o644 });
+  try {
+    const result = run(tools.java, [source, store], { cwd: staging, encoding: 'utf8' });
+    console.log(result.stdout.trim());
+  } catch (error) {
+    throw new Error(`${store}: Java certificate truststore validation failed: ${error.message}`);
+  } finally { rmSync(source); }
+}
+
 export function provisionTools(javaHome) {
   check(process.getuid() === 0, TOOLS_ROOT, 'provisioning must run as root');
   validateProtectedChain('/');
@@ -197,6 +249,7 @@ export function provisionTools(javaHome) {
       check(expected.test(output), executable, 'unexpected installed tool version');
       console.log(output.trim());
     }
+    validateJavaTruststore(tools, staging);
     renameSync(staging, TOOLS_ROOT);
     validateToolInstallation();
     console.log(`Protected Java 21 and verified Trivy 0.76.2 installed in ${TOOLS_ROOT}`);
