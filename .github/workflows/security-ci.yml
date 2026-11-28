@@ -1,4 +1,3 @@
-
 name: Security CI
 
 on:
@@ -108,7 +107,8 @@ jobs:
 
           trivy --version
 
-      # Cache only databases, never scan results. Every run still checks for updates.
+      # Cache only databases, never scan results.
+      # Every run still checks for updates.
 
       - name: Configure Trivy cache
         id: trivy-cache
@@ -166,14 +166,79 @@ jobs:
             --format table \
             .
 
-      # This packaging pass does not replace Backend CI's clean verify/test/ArchUnit gate.
-      # Reuse setup-java's existing Maven cache; do not force dependency updates with -U.
+      # This packaging pass does not replace Backend CI's
+      # clean verify/test/ArchUnit gate.
+      # Reuse setup-java's existing Maven cache.
 
       - name: Package backend for dependency scanning
         id: package-backend
         if: ${{ !cancelled() }}
         working-directory: Backend
         run: mvn -B -ntp -DskipTests package
+
+      # ==========================================
+      # TEMPORARY CI FILESYSTEM DIAGNOSTICS
+      # ==========================================
+
+      - name: Diagnose CI filesystem paths
+        if: ${{ !cancelled() && steps.package-backend.outcome == 'success' && steps.trivy-db.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+
+          echo "Runner identity:"
+          id
+
+          echo "=========================================="
+          echo "CI FILESYSTEM PATH DIAGNOSTICS"
+          echo "=========================================="
+
+          for path in \
+            "$GITHUB_WORKSPACE" \
+            "$GITHUB_WORKSPACE/Backend" \
+            "$GITHUB_WORKSPACE/Backend/target" \
+            "$GITHUB_WORKSPACE/.github/scripts/PrepareBootScan.java" \
+            "$RUNNER_TEMP" \
+            "$TRIVY_CACHE_DIR" \
+            "/opt/hostedtoolcache" \
+            "$(dirname "$JAVA_HOME")" \
+            "$JAVA_HOME" \
+            "$JAVA_HOME/bin" \
+            "$JAVA_HOME/bin/java" \
+            "/usr/local/bin" \
+            "/usr/local/bin/trivy"
+          do
+            echo "------------------------------------------"
+            echo "Expected: $path"
+
+            if resolved=$(realpath -e -- "$path"); then
+              echo "Resolved: $resolved"
+
+              if [ "$path" = "$resolved" ]; then
+                echo "Canonical path: MATCH"
+              else
+                echo "Canonical path: MISMATCH"
+              fi
+
+              echo "Original path metadata:"
+              stat -c 'Type=%F Mode=%a UID=%u GID=%g' -- "$path"
+
+              echo "Resolved path metadata:"
+              stat -L -c 'Type=%F Mode=%a UID=%u GID=%g' -- "$path"
+
+              echo "Path components:"
+              namei -l -- "$path"
+            else
+              echo "Path resolution failed"
+            fi
+          done
+
+          echo "=========================================="
+          echo "DIAGNOSTICS COMPLETE"
+          echo "=========================================="
+
+      # ==========================================
+      # PACKAGED JAVA ARTIFACT SECURITY SCAN
+      # ==========================================
 
       - name: Scan packaged Spring Boot JAR and require complete Java inventory
         if: ${{ !cancelled() && steps.package-backend.outcome == 'success' && steps.trivy-db.outcome == 'success' }}
