@@ -194,7 +194,7 @@ function runMockScan(report, scannerStatus, options = {}) {
         ...processOptions, stdio: 'pipe', encoding: 'utf8',
       });
     }
-    assert.equal(executable, '/usr/share/hich-ci-tools/trivy/0.76.2/trivy');
+    assert.equal(executable, '/hich-ci-tools/trivy/0.76.2/trivy');
     if (!options.noReport) writeFileSync(args[args.indexOf('--output') + 1], report);
     return { status: scannerStatus, signal: options.signal ?? null };
   });
@@ -310,7 +310,7 @@ test('child execution uses absolute executables, argument arrays and a restricte
   assert.equal(result.status, 0);
   const [java, trivy] = result.calls;
   assert.equal(java.executable, result.fixture.java);
-  assert.equal(trivy.executable, '/usr/share/hich-ci-tools/trivy/0.76.2/trivy');
+  assert.equal(trivy.executable, '/hich-ci-tools/trivy/0.76.2/trivy');
   assert.equal(trivy.processOptions.env.TRIVY_CACHE_DIR, result.fixture.cache);
   for (const call of result.calls) {
     assert.ok(Array.isArray(call.args)); assert.equal(call.processOptions.shell, false);

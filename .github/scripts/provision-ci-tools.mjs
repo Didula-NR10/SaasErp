@@ -4,7 +4,7 @@ import { dirname, isAbsolute, join, normalize, relative, resolve } from 'node:pa
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
-export const TOOLS_ROOT = '/usr/share/hich-ci-tools';
+export const TOOLS_ROOT = '/hich-ci-tools';
 export const TRIVY_RELATIVE = 'trivy/0.76.2/trivy';
 // Independently checked against the official immutable release asset API digest
 // and trivy_0.76.2_checksums.txt. Never obtain the expected digest from the download.
@@ -162,10 +162,10 @@ function run(executable, args, options = {}) {
 }
 export function provisionTools(javaHome) {
   check(process.getuid() === 0, TOOLS_ROOT, 'provisioning must run as root');
-  validateProtectedChain('/usr/share');
+  validateProtectedChain('/');
   requireAbsent(TOOLS_ROOT);
   const source = resolveProviderJdk(javaHome);
-  const staging = mkdtempSync('/usr/share/.hich-ci-tools-');
+  const staging = mkdtempSync('/.hich-ci-tools-');
   try {
     copyProviderJdk(source, join(staging, 'jdk-21'));
     const archive = join(staging, 'trivy.tar.gz');

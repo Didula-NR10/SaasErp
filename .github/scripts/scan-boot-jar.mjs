@@ -139,7 +139,7 @@ export function scanBootJar(context, runProcess = spawnSync) {
     cwd: context.repo, shell: false, stdio: 'inherit', env: { ...baseEnv, JAVA_HOME: context.javaHome },
   }));
   if (prepareStatus !== 0) return prepareStatus;
-  const scanStatus = statusOf(runProcess('/usr/share/hich-ci-tools/trivy/0.76.2/trivy', [...SCAN_FLAGS, '--output', report, scan], {
+  const scanStatus = statusOf(runProcess('/hich-ci-tools/trivy/0.76.2/trivy', [...SCAN_FLAGS, '--output', report, scan], {
     cwd: context.repo, shell: false, stdio: 'inherit', env: { ...baseEnv, TRIVY_CACHE_DIR: context.cache },
   }));
   let validationStatus = 0;

@@ -11,7 +11,7 @@ function layout() {
   const source = join(work, 'usr/lib/jvm/temurin-21-jdk-amd64');
   const providerCache = join(work, 'opt/hostedtoolcache');
   const alias = join(providerCache, 'Java_Temurin-Hotspot_jdk/21.0.13-2/x64');
-  const parent = join(work, 'usr/share'), destination = join(parent, 'hich-ci-tools');
+  const parent = work, destination = join(parent, 'hich-ci-tools');
   for (const path of [join(source, 'bin'), join(source, 'lib/server'), join(providerCache, 'Java_Temurin-Hotspot_jdk/21.0.13-2'), parent]) mkdirSync(path, { recursive: true });
   for (const path of ['bin/java', 'bin/javac', 'lib/modules', 'lib/server/libjvm.so']) writeFileSync(join(source, path), `provider ${path}`, { mode: 0o777 });
   writeFileSync(join(source, 'release'), 'JAVA_VERSION="21.0.13"\nIMPLEMENTOR="Eclipse Adoptium"\nOS_ARCH="x86_64"\n');
@@ -31,9 +31,9 @@ function installFixture(f) {
   writeFileSync(trivy, 'verified binary fixture', { mode: 0o755 });
   return sealInstallation(f.destination, f.policy);
 }
-test('production validation traverses the real root-owned Ubuntu parent chain without modifying it', () => {
+test('production validates root ownership and permissions without modifying the filesystem', () => {
   assert.equal(canonicalPath('/'), '/');
-  assert.equal(validateProtectedChain('/usr/share'), '/usr/share');
+  assert.equal(validateProtectedChain('/'), '/');
 });
 test('diagnosed Java provider symlink and mode-777 source are copied into a protected complete JDK', () => {
   const f = layout(), tools = installFixture(f);
@@ -120,7 +120,7 @@ test('protected executables reject symlink escapes and content substitution', ()
 test('production requires root ownership throughout the protected destination ancestry', () => {
   const f = layout(); installFixture(f);
   if (process.getuid() !== 0) assert.throws(() => validateToolInstallation(f.destination, { anchor: f.parent, owner: 0 }), /expected UID 0/);
-  assert.equal(TOOLS_ROOT, '/usr/share/hich-ci-tools');
+  assert.equal(TOOLS_ROOT, '/hich-ci-tools');
 });
 test('installation manifest errors identify the exact path and failed condition', () => {
   const f = layout(); installFixture(f);
