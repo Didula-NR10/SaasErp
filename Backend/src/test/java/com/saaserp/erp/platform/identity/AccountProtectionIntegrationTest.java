@@ -155,14 +155,38 @@ class AccountProtectionIntegrationTest {
         UUID platformSession=UUID.randomUUID();
         String sessionDigest="a".repeat(64),credentialDigest="b".repeat(64),attestationDigest="c".repeat(64);
         fixtures.update("""
+            WITH captured AS MATERIALIZED (SELECT clock_timestamp() AS captured_at)
             INSERT INTO platform.platform_administrator_sessions(
                 id,account_id,session_binding_digest,hostname,account_version,hardware_assurance,
                 credential_id_digest,attestation_evidence_digest,attestation_verified_at,created_at,
                 last_access_at,expires_at)
-            VALUES(?,?,?,'admin.hich.com',
+            SELECT ?,?,?,'admin.hich.com',
                 (SELECT security_version FROM platform.accounts WHERE id=?),'HARDWARE_ATTESTED',
-                ?,?,clock_timestamp(),clock_timestamp(),clock_timestamp(),clock_timestamp()+INTERVAL '8 hours')
+                ?,?,captured_at,captured_at,captured_at,captured_at+INTERVAL '8 hours'
+            FROM captured
             """,platformSession,account,sessionDigest,account,credentialDigest,attestationDigest);
+
+        // Accept exactly eight hours, but reject even one PostgreSQL microsecond beyond it.
+        assertThat(fixtures.queryForObject("""
+            SELECT attestation_verified_at=created_at AND last_access_at=created_at
+                AND expires_at=created_at+INTERVAL '8 hours'
+            FROM platform.platform_administrator_sessions WHERE id=?
+            """,Boolean.class,platformSession)).isTrue();
+        assertThatThrownBy(()->fixtures.update("""
+            UPDATE platform.platform_administrator_sessions
+               SET expires_at=created_at+INTERVAL '8 hours 1 microsecond' WHERE id=?
+            """,platformSession))
+            .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class)
+            .satisfies(failure->{
+                var cause=((org.springframework.dao.DataIntegrityViolationException)failure).getMostSpecificCause();
+                assertThat(cause).isInstanceOf(java.sql.SQLException.class);
+                assertThat(((java.sql.SQLException)cause).getSQLState()).isEqualTo("23514");
+                assertThat(cause.getMessage()).contains("platform_administrator_sessions_check2");
+            });
+        assertThat(fixtures.queryForObject("""
+            SELECT expires_at=created_at+INTERVAL '8 hours'
+            FROM platform.platform_administrator_sessions WHERE id=?
+            """,Boolean.class,platformSession)).isTrue();
 
         assertThat(platformAuthorization.permits(new PlatformSessionContext(
             companyGrant.id(),account,sessionDigest,"admin.hich.com"),new Permission("platform.accounts.read"))).isFalse();
