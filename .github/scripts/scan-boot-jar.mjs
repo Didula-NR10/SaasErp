@@ -1,8 +1,10 @@
 import { accessSync, constants as fsConstants, lstatSync, mkdirSync, readFileSync, realpathSync, mkdtempSync, statSync } from 'node:fs';
-import { dirname, isAbsolute, join, normalize, relative, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { constants } from 'node:os';
+import { canonicalPath, PRODUCTION_POLICY, TOOLS_ROOT, validateToolInstallation } from './provision-ci-tools.mjs';
+export { validateExecutable } from './provision-ci-tools.mjs';
 
 // Verified against Trivy v0.76.2's versioned CLI, jar parser, language analyzer
 // and JSON structs; see docs/security/phase04-ci-security-correction.md.
@@ -77,61 +79,30 @@ function statusOf(child) {
 }
 
 const repositoryRoot = fileURLToPath(new URL('../../', import.meta.url));
-const installedTools = Object.freeze({ javaCache: '/opt/hostedtoolcache', trivy: '/usr/local/bin/trivy' });
-
-function canonicalPath(value) {
-  requireValue(typeof value === 'string' && /^\/[A-Za-z0-9_./+\-]+$/.test(value)
-    && isAbsolute(value) && normalize(value) === value
-    && !value.split('/').some(part => part === '.' || part === '..'), 'Unsafe or noncanonical CI path');
-  requireValue(realpathSync(value) === value, 'Symbolic links are not permitted in CI paths');
-  return value;
-}
+const installedTools = Object.freeze({ root: TOOLS_ROOT, policy: PRODUCTION_POLICY });
 
 function requireContained(root, path) {
   const suffix = relative(root, path);
-  requireValue(suffix !== '' && !suffix.startsWith('..') && !isAbsolute(suffix), 'CI path is outside its trusted root');
+  requireValue(suffix !== '' && !suffix.startsWith('..') && !isAbsolute(suffix), `${path}: CI path is outside its trusted root ${root}`);
   return path;
 }
 
 function directory(path) {
   canonicalPath(path);
   const info = lstatSync(path);
-  requireValue(info.isDirectory(), 'Expected a real CI directory');
+  requireValue(info.isDirectory(), `${path}: expected a real CI directory`);
   return path;
 }
 
 function ownedPath(path) {
   const info = lstatSync(path);
-  requireValue(info.uid === 0 || info.uid === process.getuid(), 'CI path has unsafe ownership');
+  requireValue(info.uid === 0 || info.uid === process.getuid(), `${path}: CI path has unsafe ownership`);
   return path;
 }
 
 function protectedPath(path) {
   ownedPath(path);
-  requireValue((lstatSync(path).mode & 0o022) === 0, 'CI path has unsafe ownership or write permissions');
-  return path;
-}
-
-function protectedDirectoryTree(root, path) {
-  directory(root);
-  requireContained(root, path);
-  let current = root;
-  for (const part of relative(root, path).split('/')) {
-    current = join(current, part);
-    protectedPath(directory(current));
-  }
-  return current;
-}
-
-export function validateExecutable(path, root) {
-  protectedPath(directory(root));
-  requireContained(root, canonicalPath(path));
-  const parent = dirname(path);
-  if (parent !== root) protectedDirectoryTree(root, parent);
-  const info = lstatSync(path);
-  requireValue(info.isFile() && info.size > 0, 'Expected a nonempty regular CI executable');
-  protectedPath(path);
-  accessSync(path, fsConstants.X_OK);
+  requireValue((lstatSync(path).mode & 0o022) === 0, `${path}: CI path has unsafe ownership or write permissions`);
   return path;
 }
 
@@ -146,19 +117,12 @@ export function createScanContext(repo, ci, provisioning = installedTools) {
   // actions/checkout's default layout on this ubuntu-latest job:
   // <work>/<repository>/<repository>, with runner.temp at <work>/_temp.
   const runnerTemp = protectedPath(directory(join(dirname(dirname(repo)), '_temp')));
-  requireValue(ci.RUNNER_TEMP === runnerTemp, 'Unexpected RUNNER_TEMP for the checked-out repository');
+  requireValue(ci.RUNNER_TEMP === runnerTemp, `${String(ci.RUNNER_TEMP)}: expected RUNNER_TEMP ${runnerTemp}`);
   const cache = protectedPath(directory(requireContained(runnerTemp, join(runnerTemp, 'trivy-cache'))));
-  requireValue(ci.TRIVY_CACHE_DIR === cache, 'Unexpected Trivy cache directory');
+  requireValue(ci.TRIVY_CACHE_DIR === cache, `${String(ci.TRIVY_CACHE_DIR)}: expected Trivy cache directory ${cache}`);
 
-  // The hosted image intentionally makes the tool-cache container writable.
-  // Trust its fixed CI location/owner, but require protected JDK descendants.
-  const javaCache = ownedPath(directory(provisioning.javaCache));
-  const javaHome = protectedDirectoryTree(javaCache, canonicalPath(ci.JAVA_HOME));
-  requireValue(/^Java_Temurin-Hotspot_jdk\/21\.[A-Za-z0-9.+_-]+\/x64$/.test(relative(javaCache, javaHome)),
-    'Expected the CI-provisioned Temurin 21 x64 JDK');
-  const java = validateExecutable(join(javaHome, 'bin', 'java'), javaHome);
-  validateExecutable(provisioning.trivy, protectedPath(directory(dirname(provisioning.trivy))));
-  return Object.freeze({ repo, target, extractor, runnerTemp, cache, java, javaHome });
+  const tools = validateToolInstallation(provisioning.root, provisioning.policy);
+  return Object.freeze({ repo, target, extractor, runnerTemp, cache, ...tools });
 }
 
 export function scanBootJar(context, runProcess = spawnSync) {
@@ -175,7 +139,7 @@ export function scanBootJar(context, runProcess = spawnSync) {
     cwd: context.repo, shell: false, stdio: 'inherit', env: { ...baseEnv, JAVA_HOME: context.javaHome },
   }));
   if (prepareStatus !== 0) return prepareStatus;
-  const scanStatus = statusOf(runProcess('/usr/local/bin/trivy', [...SCAN_FLAGS, '--output', report, scan], {
+  const scanStatus = statusOf(runProcess('/usr/share/hich-ci-tools/trivy/0.76.2/trivy', [...SCAN_FLAGS, '--output', report, scan], {
     cwd: context.repo, shell: false, stdio: 'inherit', env: { ...baseEnv, TRIVY_CACHE_DIR: context.cache },
   }));
   let validationStatus = 0;

@@ -83,29 +83,23 @@ jobs:
           cache: maven
           cache-dependency-path: Backend/pom.xml
 
+      # Bootstrap from the trusted hosted image before repository tests or Maven.
+      # /usr/local/bin/node is used only for this initial provider-trust step.
+      - name: Provision protected Java and verified Trivy
+        run: |
+          set -euo pipefail
+          /usr/bin/sudo /usr/bin/env -i JAVA_HOME="$JAVA_HOME" \
+            /usr/local/bin/node .github/scripts/provision-ci-tools.mjs
+          echo "JAVA_HOME=/usr/share/hich-ci-tools/jdk-21" >> "$GITHUB_ENV"
+
       - name: Verify packaged scan security guards
-        run: node --test .github/scripts/security-ci.test.mjs
+        run: node --test .github/scripts/security-ci.test.mjs .github/scripts/provision-ci-tools.test.mjs
 
       # Populate the local Maven repository
 
       - name: Resolve Maven dependencies
         working-directory: Backend
         run: mvn -B -ntp dependency:resolve
-
-      # Install Trivy security scanner
-
-      - name: Install Trivy
-        run: |
-          VERSION=0.76.2
-
-          curl -fsSL \
-            "https://github.com/aquasecurity/trivy/releases/download/v${VERSION}/trivy_${VERSION}_Linux-64bit.tar.gz" \
-            -o /tmp/trivy.tar.gz
-
-          tar -xzf /tmp/trivy.tar.gz -C /tmp trivy
-          sudo install /tmp/trivy /usr/local/bin/trivy
-
-          trivy --version
 
       # Cache only databases, never scan results.
       # Every run still checks for updates.
@@ -131,8 +125,8 @@ jobs:
         id: trivy-db
         run: |
           set -euo pipefail
-          trivy fs --download-db-only --no-progress
-          trivy fs --download-java-db-only --no-progress
+          /usr/share/hich-ci-tools/trivy/0.76.2/trivy fs --download-db-only --no-progress
+          /usr/share/hich-ci-tools/trivy/0.76.2/trivy fs --download-java-db-only --no-progress
 
       - name: Save updated Trivy databases
         if: ${{ steps.trivy-db-cache.outputs.cache-hit != 'true' }}
@@ -148,7 +142,7 @@ jobs:
       - name: Scan dependency vulnerabilities
         if: ${{ !cancelled() }}
         run: |
-          trivy fs \
+          /usr/share/hich-ci-tools/trivy/0.76.2/trivy fs \
             --scanners vuln \
             --severity HIGH,CRITICAL \
             --exit-code 1 \
@@ -160,7 +154,7 @@ jobs:
       - name: Scan infrastructure configuration
         if: ${{ !cancelled() }}
         run: |
-          trivy config \
+          /usr/share/hich-ci-tools/trivy/0.76.2/trivy config \
             --severity HIGH,CRITICAL \
             --exit-code 1 \
             --format table \
@@ -175,66 +169,6 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: Backend
         run: mvn -B -ntp -DskipTests package
-
-      # ==========================================
-      # TEMPORARY CI FILESYSTEM DIAGNOSTICS
-      # ==========================================
-
-      - name: Diagnose CI filesystem paths
-        if: ${{ !cancelled() && steps.package-backend.outcome == 'success' && steps.trivy-db.outcome == 'success' }}
-        run: |
-          set -euo pipefail
-
-          echo "Runner identity:"
-          id
-
-          echo "=========================================="
-          echo "CI FILESYSTEM PATH DIAGNOSTICS"
-          echo "=========================================="
-
-          for path in \
-            "$GITHUB_WORKSPACE" \
-            "$GITHUB_WORKSPACE/Backend" \
-            "$GITHUB_WORKSPACE/Backend/target" \
-            "$GITHUB_WORKSPACE/.github/scripts/PrepareBootScan.java" \
-            "$RUNNER_TEMP" \
-            "$TRIVY_CACHE_DIR" \
-            "/opt/hostedtoolcache" \
-            "$(dirname "$JAVA_HOME")" \
-            "$JAVA_HOME" \
-            "$JAVA_HOME/bin" \
-            "$JAVA_HOME/bin/java" \
-            "/usr/local/bin" \
-            "/usr/local/bin/trivy"
-          do
-            echo "------------------------------------------"
-            echo "Expected: $path"
-
-            if resolved=$(realpath -e -- "$path"); then
-              echo "Resolved: $resolved"
-
-              if [ "$path" = "$resolved" ]; then
-                echo "Canonical path: MATCH"
-              else
-                echo "Canonical path: MISMATCH"
-              fi
-
-              echo "Original path metadata:"
-              stat -c 'Type=%F Mode=%a UID=%u GID=%g' -- "$path"
-
-              echo "Resolved path metadata:"
-              stat -L -c 'Type=%F Mode=%a UID=%u GID=%g' -- "$path"
-
-              echo "Path components:"
-              namei -l -- "$path"
-            else
-              echo "Path resolution failed"
-            fi
-          done
-
-          echo "=========================================="
-          echo "DIAGNOSTICS COMPLETE"
-          echo "=========================================="
 
       # ==========================================
       # PACKAGED JAVA ARTIFACT SECURITY SCAN

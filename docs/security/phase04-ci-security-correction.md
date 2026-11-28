@@ -43,7 +43,7 @@ Before writing files, it rejects duplicate normalized paths, absolute paths, tra
 The actual scanner invocation is equivalent to:
 
 ```sh
-/usr/local/bin/trivy rootfs \
+/usr/share/hich-ci-tools/trivy/0.76.2/trivy rootfs \
   --config '' \
   --ignorefile '' \
   --ignore-unfixed=false \
@@ -81,10 +81,10 @@ The public project settings for `Didula-NR10_SaasErp` returned `sonar.autoscan.e
 | --- | --- |
 | `jssecurity:S8707`, CLI path traversal | The production entrypoint accepts no arguments. Repository root comes from `import.meta.url`; the only target is its fixed `Backend/target` directory and the only extractor is the adjacent checked-in helper. Temp storage is derived from the default hosted checkout layout and must equal `RUNNER_TEMP`. Cache storage must be the canonical `trivy-cache` child and must equal `TRIVY_CACHE_DIR`. Relative, option-like, malformed, unexpected and symlink-resolved paths and invalid directory types deny before tools run. |
 | `jssecurity:S8705`, command argument injection | CLI paths are removed. Process arguments are arrays of fixed options and validated absolute paths; `shell: false` is explicit. No shell command concatenation or interpolation is used. |
-| `javascript:S4036`, Java PATH resolution | Java is the validated absolute `JAVA_HOME/bin/java` from the fixed `/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.<version>/x64` installation provisioned by `actions/setup-java@v5`. The canonical installation, JDK descendant directories, executable type, ownership, execute permission and nonwritable group/other modes are checked. There is no fallback to PATH. |
-| `javascript:S4036`, Trivy PATH resolution | The scanner validates and invokes `/usr/local/bin/trivy`, matching the workflow's installation destination. A missing, empty, nonexecutable, symlinked or group/other-writable executable fails closed. There is no CLI/environment override for this executable. |
+| `javascript:S4036`, Java PATH resolution | Java is invoked at `/usr/share/hich-ci-tools/jdk-21/bin/java`, from the complete protected JDK provisioned before repository tests/builds. The canonical installation, all protected ancestors, root ownership, executable permissions and provisioning digests are checked. Provider JAVA_HOME is used only at bootstrap, not as a scanner override. There is no fallback to PATH. |
+| `javascript:S4036`, Trivy PATH resolution | The scanner validates and invokes `/usr/share/hich-ci-tools/trivy/0.76.2/trivy`, matching the protected, checksum-verified installation destination. A missing, empty, nonexecutable, symlinked or group/other-writable executable fails closed. There is no CLI/environment override for this executable. |
 
-The JDK naming and `JAVA_HOME` provisioning were checked against the official [setup-java base installer](https://github.com/actions/setup-java/blob/v5/src/distributions/base-installer.ts) and [Temurin installer](https://github.com/actions/setup-java/blob/v5/src/distributions/temurin/installer.ts). GitHub's [hosted-image environment setup](https://github.com/actions/runner-images/blob/main/images/ubuntu/scripts/build/configure-environment.sh) deliberately makes the top-level tool-cache container writable. That fixed provider-owned/current-user-owned container is accepted; protected JDK descendant directories and executable checks still apply. No host permissions are changed by this correction.
+The initial assumption that hosted JDK descendants and `/usr/local/bin` would be nonwritable was disproved by commit `43b3776` diagnostics. JAVA_HOME resolves through a provider symlink, and both the resolved JDK and `/usr/local/bin` have mode 777. The protected-copy correction below replaces that execution-path assumption without changing any provider/system directory permissions.
 
 Child processes receive private HOME/TMPDIR directories and fixed locale values. Java receives only its validated JAVA_HOME in addition to those base values. Trivy receives only the validated database cache in addition to those base values. PATH, inherited JVM/loader options, credentials and arbitrary TRIVY_* overrides are not forwarded. The workflow's vulnerability/Java database restore/update/save paths are retained, as are rootfs mode, explicit library scanning, every-dependency path/identity validation, HIGH/CRITICAL enforcement including unfixed findings, and scanner status propagation.
 
@@ -113,3 +113,52 @@ The [official duplication-exclusion documentation](https://docs.sonarsource.com/
 The existing lightweight Node.js suite plus new negative security cases passed: **29 tests, zero failures, cancellations or skips**. This includes real standalone-extractor execution against synthetic stored/deflated JAR fixtures; malformed/missing reports; every-dependency Maven identity checks; the explicit 114-library completeness case; rootfs/library/severity flags; scanner statuses 1, 2, 17 and signal exit 143; unexpected CLI arguments; unsafe CI paths; symlink escapes; invalid/writable executable and JDK paths; and the restricted child environment/cache behavior. Script syntax checks passed. No Maven build, Trivy database download, Docker rebuild, application change, migration change, commit or push was performed.
 
 Owner actions remain: apply the duplication-only project setting for the current PR if needed, review/land the default-branch configuration through the normal process, and trigger fresh SonarCloud and GitHub Actions runs. Confirm both the Security A rating and duplication ≤3%, review whether any remaining duplication is outside immutable migrations, and confirm the hardened runner paths/cache with live rootfs scanning of all 114 packaged libraries. Local mocked scanner tests do not establish live scanner success or Sonar issue closure. No new remote success is claimed.
+
+
+## Hosted-runner protected tool provisioning correction
+
+The diagnosed runner has UID/GID 1001, JAVA_HOME `/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64` resolving to `/usr/lib/jvm/temurin-21-jdk-amd64`, writable provider JDK/cache paths, and writable `/usr/local/bin`. Rejecting that provider alias and requiring protected permissions in those provider locations prevented execution. Both incompatibilities are resolved by provisioning a separate protected destination; the scanner does not accept those writable execution paths.
+
+### Installation and permissions
+
+The workflow now runs `provision-ci-tools.mjs` with sudo immediately after `actions/setup-java`, before repository test execution, dependency resolution or Maven packaging. Its only bootstrap input is the provider JAVA_HOME; the entrypoint accepts no CLI arguments. A clean environment and the hosted image's fixed `/usr/local/bin/node` bootstrap runtime are used, with absolute `/usr/bin/sudo`, `/usr/bin/env`, `/usr/bin/curl` and `/usr/bin/tar` paths. This initial provider-runtime trust applies before repository build/test code runs.
+
+Before creating anything, provisioning checks the complete `/` → `/usr` → `/usr/share` chain: canonical directories, UID 0, and no group/other write permission. It refuses any existing final destination, including dangling symlinks. A newly created private staging directory under `/usr/share` is populated and validated, then atomically renamed to `/usr/share/hich-ci-tools`.
+
+| Protected path | Purpose |
+| --- | --- |
+| `/usr/share/hich-ci-tools/jdk-21/` | Complete Java 21 JDK: launchers, compiler, modules, native libraries, configuration and supporting files. |
+| `/usr/share/hich-ci-tools/jdk-21/bin/java` | Fixed Java executable used by the artifact scanner. |
+| `/usr/share/hich-ci-tools/jdk-21/bin/javac` | Compiler retained for the lightweight extractor tests and complete JDK operation. |
+| `/usr/share/hich-ci-tools/trivy/0.76.2/trivy` | Verified pinned scanner used for existing source/config/cache steps and artifact rootfs scanning. |
+| `/usr/share/hich-ci-tools/installation.json` | Root-owned tool versions, authenticated archive digest and executable SHA-256 snapshots. |
+
+New entries are root-owned because provisioning runs as root without preserving source ownership. Directories receive mode 755. Files carrying provider execute bits receive mode 755; other files and the installation manifest receive mode 644. Modes are set explicitly, independent of the bootstrap umask. No chmod/chown is performed on `/opt`, `/usr/local/bin`, `/usr/lib/jvm` or other provider directories. The scanner validates all destination ancestors, every installation entry and required executable type/permission/ownership, and verifies executable snapshots against the protected manifest. Malformed manifests, symlink escapes and executable substitutions fail closed. Errors include the failed path and condition.
+
+### Full JDK and link handling
+
+The allowed provider alias has the expected Temurin 21 x64 tool-cache shape and must resolve exactly to `/usr/lib/jvm/temurin-21-jdk-amd64`. The canonical resolved source must contain Temurin Java 21 x64 `release` metadata, java/javac launchers, `lib/modules` and `lib/server/libjvm.so`. Other locations or versions are rejected.
+
+The complete source tree is copied; the launcher alone is insufficient. Internal JDK links are rewritten as relative links into the copied JDK, including originally absolute internal links. They are validated to remain inside the protected JDK after copying and publication. Approved external configuration links under `/etc/java-21-temurin` or `/etc/java-21-openjdk`, and the exact Java CA store `/etc/ssl/certs/java/cacerts`, are materialized into the destination. Unapproved external links, unresolvable link cycles, dangling links and special files fail. No runtime JDK link is allowed to escape to the writable provider installation. Copied java and javac must load and report version 21 before publication.
+
+This intentionally trusts the hosted image's initial JDK bytes and bootstrap utilities, despite their diagnosed permissions, before repository build/test execution. The [hosted image Node installer](https://github.com/actions/runner-images/blob/main/images/ubuntu/scripts/build/install-nodejs.sh) explicitly makes `/usr/local/bin` writable; accepting that path for ongoing scanner execution would not provide the requested protected boundary. The bootstrap trust is not generalized to arbitrary executable overrides.
+
+### Independently pinned Trivy integrity
+
+The expected archive SHA-256 is checked into `provision-ci-tools.mjs`, independent of the runtime download:
+
+```text
+bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf
+```
+
+It was cross-checked against both the [official v0.76.2 release asset metadata](https://api.github.com/repos/aquasecurity/trivy/releases/tags/v0.76.2) and the [official release checksum manifest](https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_checksums.txt). The checksum manifest itself had SHA-256 `802e4ac1418ed967cd3c4b901f4f71ca00b7363ede67778665a22d9f13f58c83`, matching its independent asset metadata. Only those small metadata/checksum files were retrieved locally; no Trivy binary or databases were downloaded locally.
+
+In CI, the HTTPS download is hashed before extraction or execution. Any mismatch fails. The authenticated archive's `trivy` member is streamed into a fixed newly created regular file; archive paths are never unpacked into the filesystem. The extracted binary must report exactly 0.76.2. Subsequent scanner validation also checks its protected executable snapshot. The independent checked-in digest is not replaced with a checksum downloaded alongside a potentially changed binary.
+
+### Retained controls and verification
+
+All fixed scanner flags, rootfs/library mode, HIGH/CRITICAL and unfixed enforcement, restricted child environment, argument arrays, `shell:false`, CLI argument rejection, archive extraction protections, every-library Maven identity coverage and exit-code propagation remain. The complete 114-dependency inventory requirement is unchanged. The protected JAVA_HOME is published for the existing tests/Maven steps. Database restore/update/save configuration and mandatory job names are unchanged; source scanning still uses `fs`, infrastructure scanning still uses `config`. The temporary diagnostic step is removed. Exact Flyway CPD exclusions, migrations, backend tests/application code, Maven dependencies and security thresholds are unchanged.
+
+Local verification: **41 lightweight script/archive regression tests passed, zero failures or skips**. New cases cover the actual provider symlink and writable source ancestors; complete JDK copying and contained internal links; approved external configuration materialization; protected root-to-parent ancestry; malicious/dangling destination links; writable protected directories; executable substitution; and rejected unauthenticated archive bytes. Existing malformed-report, 114-library inventory, archive and scanner failure cases remain. Node syntax checks, duplicate-key-rejecting YAML validation, all 11 workflow Bash syntax checks and `git diff --check` also passed. Structural comparison confirmed preserved Gitleaks, cache, scan, packaging and mandatory job settings outside the intended provisioning/test-command changes and diagnostic removal. No local root installation was performed. The real `/usr/share` ancestor chain was checked read-only; installation/copy behavior was exercised in isolated temporary fixtures with an explicit test ownership policy.
+
+Protected tools reduce accidental or lower-privilege executable substitution. They do **not** isolate arbitrary repository code running with runner-level sudo privileges: such code can modify root-owned tools, manifests, scripts or outputs. Integrity of the initial provider image, reviewed workflow/provisioning code and ephemeral runner remains a trust assumption. A different provider JDK location or external configuration layout fails closed and requires review. GitHub Actions must still verify the actual full hosted-JDK copy, tool installation and live rootfs scan; no remote success is claimed here. No backend Maven run, Docker rebuild, large database download, commit or push was performed.

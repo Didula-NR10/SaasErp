@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { deflateRawSync } from 'node:zlib';
 import { SCAN_FLAGS, createScanContext, scanBootJar, validateExecutable, validateInventory } from './scan-boot-jar.mjs';
+import { sealInstallation, TRIVY_RELATIVE } from './provision-ci-tools.mjs';
 
 const root = mkdtempSync(join(tmpdir(), 'security-ci-test-'));
 const classes = join(root, 'helper-classes');
@@ -58,17 +59,19 @@ function bootEntries() {
 function fixture(entries = bootEntries()) {
   const work = mkdtempSync(join(root, 'case-')), repo = join(work, 'work', 'project', 'project');
   const target = join(repo, 'Backend', 'target'), runnerTemp = join(work, 'work', '_temp');
-  const cache = join(runnerTemp, 'trivy-cache'), javaCache = join(work, 'toolcache');
-  const javaHome = join(javaCache, 'Java_Temurin-Hotspot_jdk', '21.0.13-11', 'x64');
-  const java = join(javaHome, 'bin', 'java'), trivy = join(work, 'install', 'bin', 'trivy');
-  for (const dir of [target, cache, join(repo, '.github', 'scripts'), join(javaHome, 'bin'), join(work, 'install', 'bin')]) {
+  const cache = join(runnerTemp, 'trivy-cache'), toolsRoot = join(work, 'protected', 'hich-ci-tools');
+  const javaHome = join(toolsRoot, 'jdk-21');
+  const java = join(javaHome, 'bin', 'java'), trivy = join(toolsRoot, TRIVY_RELATIVE);
+  const toolPolicy = { anchor: work, owner: process.getuid() };
+  for (const dir of [target, cache, join(repo, '.github', 'scripts'), join(javaHome, 'bin'), join(toolsRoot, 'trivy', '0.76.2')]) {
     mkdirSync(dir, { recursive: true });
   }
   writeFileSync(join(repo, '.github', 'scripts', 'PrepareBootScan.java'), readFileSync(extractor));
-  for (const file of [java, trivy]) writeFileSync(file, 'fixture executable; never executed', { mode: 0o755 });
+  for (const file of [java, join(javaHome, 'bin', 'javac'), trivy]) writeFileSync(file, 'fixture executable; never executed', { mode: 0o755 });
+  sealInstallation(toolsRoot, toolPolicy);
   const jar = join(target, 'erp.jar');
   writeFileSync(jar, zip(entries));
-  return { work, repo, runnerTemp, cache, javaCache, javaHome, java, trivy, target, jar,
+  return { work, repo, runnerTemp, cache, toolsRoot, toolPolicy, javaHome, java, trivy, target, jar,
     scan: join(work, 'scan'), inventory: join(work, 'expected.txt') };
 }
 function prepare(f) {
@@ -175,7 +178,7 @@ test('rejects preexisting destinations and symlink application artifacts', () =>
 
 function contextFor(f, overrides = {}) {
   return createScanContext(f.repo, { RUNNER_TEMP: f.runnerTemp, TRIVY_CACHE_DIR: f.cache,
-    JAVA_HOME: f.javaHome, ...overrides }, { javaCache: f.javaCache, trivy: f.trivy });
+    JAVA_HOME: f.javaHome, ...overrides }, { root: f.toolsRoot, policy: f.toolPolicy });
 }
 
 function runMockScan(report, scannerStatus, options = {}) {
@@ -191,7 +194,7 @@ function runMockScan(report, scannerStatus, options = {}) {
         ...processOptions, stdio: 'pipe', encoding: 'utf8',
       });
     }
-    assert.equal(executable, '/usr/local/bin/trivy');
+    assert.equal(executable, '/usr/share/hich-ci-tools/trivy/0.76.2/trivy');
     if (!options.noReport) writeFileSync(args[args.indexOf('--output') + 1], report);
     return { status: scannerStatus, signal: options.signal ?? null };
   });
@@ -254,7 +257,7 @@ test('unexpected, relative, traversal and option-like CI paths are rejected', ()
     `${f.runnerTemp}\n`, `${f.runnerTemp};echo-unsafe`, '']) {
     assert.throws(() => contextFor(f, { RUNNER_TEMP: path }));
     assert.throws(() => contextFor(f, { TRIVY_CACHE_DIR: path }));
-    assert.throws(() => contextFor(f, { JAVA_HOME: path }));
+    assert.equal(contextFor(f, { JAVA_HOME: path }).java, f.java); // ignored, never executable configuration
   }
 });
 test('symlink escapes in backend target, extractor, runner temp and cache are rejected', () => {
@@ -277,13 +280,12 @@ test('invalid directory types and writable CI configuration directories are reje
     assert.throws(() => contextFor(f), /unsafe ownership or write permissions/);
   }
 });
-test('Java must come from the provisioned Temurin 21 JDK and not arbitrary executables', () => {
+test('Java uses the fixed protected installation and ignores provider or arbitrary JAVA_HOME overrides', () => {
   const f = fixture();
-  assert.throws(() => contextFor(f, { JAVA_HOME: testJdk }), /outside its trusted root/);
-  const wrongJdk = join(f.javaCache, 'other-jdk'); mkdirSync(wrongJdk);
-  assert.throws(() => contextFor(f, { JAVA_HOME: wrongJdk }), /Temurin 21/);
+  assert.equal(contextFor(f, { JAVA_HOME: testJdk }).java, f.java);
+  assert.equal(contextFor(f, { JAVA_HOME: '/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64' }).java, f.java);
   rmSync(f.javaHome, { recursive: true }); symlinkSync(testJdk, f.javaHome);
-  assert.throws(() => contextFor(f), /Symbolic links/);
+  assert.throws(() => contextFor(f), /escapes protected installation|Symbolic links/);
 });
 test('Java and Trivy validation rejects nonexecutables, empty files, directories and symlinks', () => {
   for (const key of ['java', 'trivy']) {
@@ -308,7 +310,7 @@ test('child execution uses absolute executables, argument arrays and a restricte
   assert.equal(result.status, 0);
   const [java, trivy] = result.calls;
   assert.equal(java.executable, result.fixture.java);
-  assert.equal(trivy.executable, '/usr/local/bin/trivy');
+  assert.equal(trivy.executable, '/usr/share/hich-ci-tools/trivy/0.76.2/trivy');
   assert.equal(trivy.processOptions.env.TRIVY_CACHE_DIR, result.fixture.cache);
   for (const call of result.calls) {
     assert.ok(Array.isArray(call.args)); assert.equal(call.processOptions.shell, false);
@@ -328,19 +330,18 @@ test('signal termination and extractor failures remain failures and cannot reach
     /executable unavailable/);
 });
 
-test('writable JDK ancestors and executable parent directories are rejected', () => {
-  for (const path of [f => join(f.javaCache, 'Java_Temurin-Hotspot_jdk'),
-    f => join(f.javaCache, 'Java_Temurin-Hotspot_jdk', '21.0.13-11'),
-    f => join(f.javaHome, 'bin'), f => join(f.work, 'install', 'bin')]) {
+test('all protected tools ancestors and executable parent directories must remain nonwritable', () => {
+  for (const path of [f => join(f.work, 'protected'), f => f.toolsRoot,
+    f => join(f.javaHome, 'bin'), f => join(f.toolsRoot, 'trivy'), f => join(f.toolsRoot, 'trivy', '0.76.2')]) {
     const f = fixture(); chmodSync(path(f), 0o777);
     assert.throws(() => contextFor(f), /unsafe ownership or write permissions/);
   }
 });
-test('the provider shared tool-cache container can be writable while JDK descendants remain protected', () => {
-  const f = fixture(); chmodSync(f.javaCache, 0o777);
-  assert.equal(contextFor(f).java, f.java);
-  chmodSync(join(f.javaHome, 'bin'), 0o777);
-  assert.throws(() => contextFor(f), /unsafe ownership or write permissions/);
+test('an executable cannot be substituted even when its ownership and executable mode still match', () => {
+  for (const key of ['java', 'trivy']) {
+    const f = fixture(); writeFileSync(f[key], 'substituted binary bytes');
+    assert.throws(() => contextFor(f), /executable digest changed since provisioning/);
+  }
 });
 test('all 114 embedded dependencies must be identified, including the final archive', () => {
   const paths = Array.from({ length: 114 }, (_, i) => `BOOT-INF/lib/dependency-${i}-1.0.jar`);
