@@ -1,4 +1,3 @@
-
 name: Security CI
 
 on:
@@ -65,7 +64,7 @@ jobs:
   vulnerability-scan:
     name: Trivy Vulnerability Scan
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
 
     steps:
 
@@ -84,32 +83,73 @@ jobs:
           cache: maven
           cache-dependency-path: Backend/pom.xml
 
+      # Bootstrap from the trusted hosted image before repository tests or Maven.
+      # /usr/local/bin/node is used only for this initial provider-trust step.
+      - name: Provision protected Java and verified Trivy
+        id: provision-tools
+        run: |
+          set -euo pipefail
+          /usr/bin/sudo /usr/bin/env -i JAVA_HOME="$JAVA_HOME" \
+            /usr/local/bin/node .github/scripts/provision-ci-tools.mjs
+          echo "JAVA_HOME=/hich-ci-tools/jdk-21" >> "$GITHUB_ENV"
+
+      - name: Verify packaged scan security guards
+        if: ${{ steps.provision-tools.outcome == 'success' }}
+        run: node --test .github/scripts/security-ci.test.mjs .github/scripts/provision-ci-tools.test.mjs
+
       # Populate the local Maven repository
 
       - name: Resolve Maven dependencies
+        id: resolve-dependencies
+        if: ${{ steps.provision-tools.outcome == 'success' }}
         working-directory: Backend
         run: mvn -B -ntp dependency:resolve
 
-      # Install Trivy security scanner
+      # Cache only databases, never scan results.
+      # Every run still checks for updates.
 
-      - name: Install Trivy
+      - name: Configure Trivy cache
+        id: trivy-cache
+        if: ${{ steps.provision-tools.outcome == 'success' }}
         run: |
-          VERSION=0.76.2
+          echo "TRIVY_CACHE_DIR=$RUNNER_TEMP/trivy-cache" >> "$GITHUB_ENV"
+          echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
 
-          curl -fsSL \
-            "https://github.com/aquasecurity/trivy/releases/download/v${VERSION}/trivy_${VERSION}_Linux-64bit.tar.gz" \
-            -o /tmp/trivy.tar.gz
+      - name: Restore Trivy databases
+        id: trivy-db-cache
+        if: ${{ steps.provision-tools.outcome == 'success' && steps.trivy-cache.outcome == 'success' }}
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ${{ runner.temp }}/trivy-cache/db
+            ${{ runner.temp }}/trivy-cache/java-db
+          key: trivy-db-${{ runner.os }}-0.76.2-${{ steps.trivy-cache.outputs.date }}
+          restore-keys: |
+            trivy-db-${{ runner.os }}-0.76.2-
 
-          tar -xzf /tmp/trivy.tar.gz -C /tmp trivy
-          sudo install /tmp/trivy /usr/local/bin/trivy
+      - name: Update Trivy vulnerability and Java databases
+        id: trivy-db
+        if: ${{ !cancelled() && steps.provision-tools.outcome == 'success' && steps.trivy-cache.outcome == 'success' && steps.trivy-db-cache.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          /hich-ci-tools/trivy/0.76.2/trivy fs --download-db-only --no-progress
+          /hich-ci-tools/trivy/0.76.2/trivy fs --download-java-db-only --no-progress
 
-          trivy --version
+      - name: Save updated Trivy databases
+        if: ${{ !cancelled() && steps.provision-tools.outcome == 'success' && steps.trivy-db.outcome == 'success' && steps.trivy-db-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ${{ runner.temp }}/trivy-cache/db
+            ${{ runner.temp }}/trivy-cache/java-db
+          key: ${{ steps.trivy-db-cache.outputs.cache-primary-key }}
 
       # Scan third-party dependencies
 
       - name: Scan dependency vulnerabilities
+        if: ${{ !cancelled() && steps.provision-tools.outcome == 'success' && steps.resolve-dependencies.outcome == 'success' && steps.trivy-db.outcome == 'success' }}
         run: |
-          trivy fs \
+          /hich-ci-tools/trivy/0.76.2/trivy fs \
             --scanners vuln \
             --severity HIGH,CRITICAL \
             --exit-code 1 \
@@ -119,9 +159,28 @@ jobs:
       # Scan infrastructure configurations
 
       - name: Scan infrastructure configuration
+        if: ${{ !cancelled() && steps.provision-tools.outcome == 'success' && steps.trivy-cache.outcome == 'success' }}
         run: |
-          trivy config \
+          /hich-ci-tools/trivy/0.76.2/trivy config \
             --severity HIGH,CRITICAL \
             --exit-code 1 \
             --format table \
             .
+
+      # This packaging pass does not replace Backend CI's
+      # clean verify/test/ArchUnit gate.
+      # Reuse setup-java's existing Maven cache.
+
+      - name: Package backend for dependency scanning
+        id: package-backend
+        if: ${{ !cancelled() && steps.provision-tools.outcome == 'success' && steps.resolve-dependencies.outcome == 'success' }}
+        working-directory: Backend
+        run: mvn -B -ntp -DskipTests package
+
+      # ==========================================
+      # PACKAGED JAVA ARTIFACT SECURITY SCAN
+      # ==========================================
+
+      - name: Scan packaged Spring Boot JAR and require complete Java inventory
+        if: ${{ !cancelled() && steps.provision-tools.outcome == 'success' && steps.package-backend.outcome == 'success' && steps.trivy-db.outcome == 'success' }}
+        run: node .github/scripts/scan-boot-jar.mjs
