@@ -136,3 +136,14 @@ Create packages and classes only when needed.
 - Do not modify unrelated files.
 - Report changed files and test results.
 - Clearly report incomplete work and unresolved errors.
+
+## CI and Quality-Gate Regression Checklist
+
+- Inspect configuration-dependent tests whenever changing CI, scanners, analysis settings, or allowlists.
+- Update each reviewed exact allowlist and its independent strict assertion together; never derive expected values from the configuration under test.
+- Preserve fresh-database initialization, restricted identities, and generated test-resource setup.
+- Run all affected CI guard suites before handing back changes.
+- Preserve applied migration contents and Flyway checksums; use additive migrations for schema changes.
+- Distinguish local verification from GitHub Actions, SonarCloud, or other remote verification.
+- Never weaken tests, scanners, database privileges, or quality gates to obtain a green result.
+- Report unverified conditions and any required owner actions explicitly.
