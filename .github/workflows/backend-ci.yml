@@ -155,10 +155,10 @@ jobs:
         run: |
           set -euo pipefail
           mvn -B -ntp spring-boot:run \
-            -Dspring-boot.run.main-class=com.saaserp.erp.config.CentralSchemaBootstrap \
+            -Dapp.main-class=com.saaserp.erp.config.CentralSchemaBootstrap \
             "-Dspring-boot.run.arguments=--baseline-central-v1 hich_erp"
           mvn -B -ntp spring-boot:run \
-            -Dspring-boot.run.main-class=com.saaserp.erp.config.CentralSchemaBootstrap \
+            -Dapp.main-class=com.saaserp.erp.config.CentralSchemaBootstrap \
             "-Dspring-boot.run.arguments=--baseline-central-v1 hich_erp_test"
 
       - name: Build and run tests

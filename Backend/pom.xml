@@ -28,6 +28,7 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
+		<app.main-class>com.saaserp.erp.ErpApplication</app.main-class>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -141,7 +142,7 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 				<configuration>
-					<mainClass>com.saaserp.erp.ErpApplication</mainClass>
+					<mainClass>${app.main-class}</mainClass>
 				</configuration>
 			</plugin>
 		</plugins>
