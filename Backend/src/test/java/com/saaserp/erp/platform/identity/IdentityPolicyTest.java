@@ -25,16 +25,22 @@ class IdentityPolicyTest {
     }
     @Test void registrationAlwaysHashesAndNeverGrantsAuthorityEvenForDuplicates() {
         var repository = mock(IdentityRepository.class);
-        var service = new RegistrationService(repository, p -> {}, p -> "encoded");
-        service.register(" Alice@Example.com ", "correct long passphrase");
-        service.register("alice@example.com", "correct long passphrase");
-        verify(repository, times(2)).registerPending(any(UUID.class), eq("alice@example.com"), eq("encoded"));
+        var cryptography = mock(FactorCryptography.class);
+        when(cryptography.randomToken()).thenReturn("verification-token");
+        when(cryptography.digest("verification-token")).thenReturn("d".repeat(64));
+        when(cryptography.seal(anyString(), eq("verification-token"))).thenReturn("encrypted-delivery");
+        var service = new RegistrationService(repository, p -> {}, p -> "encoded", cryptography);
+        service.register(" Alice@Example.com ", "correct long passphrase", "customer.hich.com");
+        service.register("alice@example.com", "correct long passphrase", "customer.hich.com");
+        verify(repository, times(2)).registerCustomer(any(UUID.class), eq("alice@example.com"),
+            eq("encoded"), eq("customer.hich.com"), eq("d".repeat(64)), eq("encrypted-delivery"));
         verifyNoMoreInteractions(repository);
     }
     @Test void failedValidationDoesNotPersistAnAccount() {
         var repository = mock(IdentityRepository.class);
-        var service = new RegistrationService(repository, p -> { throw new IllegalArgumentException(); }, p -> "hash");
-        assertThatIllegalArgumentException().isThrownBy(() -> service.register("a@example.com", "short"));
+        var service = new RegistrationService(repository, p -> { throw new IllegalArgumentException(); }, p -> "hash",
+            mock(FactorCryptography.class));
+        assertThatIllegalArgumentException().isThrownBy(() -> service.register("a@example.com", "short", "customer.hich.com"));
         verifyNoInteractions(repository);
     }
     @Test void screeningIsRequiredAndRejectsCompromisedPasswords() throws Exception {

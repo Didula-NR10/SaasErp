@@ -1,16 +1,21 @@
 # Phase 05 — Platform management implementation plan
 
-Status: Stage 01 design proposal. Nothing in this document implies that the
-planned features are implemented, tested, or approved for production. Review
-and accept this design before starting Stage 02.
+Status: Stage 01 design proposal with partial Stage 02/03 foundations, Stage 04
+catalogue implementation and partial Stage 05 membership implementation.
+Administrator session provisioning and platform-scoped step-up remain
+unavailable; see [Stage 02 status](./phase05-stage02-administrator-management.md),
+[Stage 04 status](./phase05-stage04-product-plan-management.md) and
+[Stage 05 status](./phase05-stage05-membership-ownership-management.md). Do not
+treat blocked administrator operations or deferred billing/provisioning as
+production-ready.
 
 ## Context and reuse
 
-The current backend is a Java/Spring modular monolith. PostgreSQL has
-independent `platform` and `billing` migration streams; central migrations
-currently end at platform V9 and billing V1. Preserve those histories and use
-the restricted platform migrator for future platform changes. Stage 01 creates
-no migration.
+The current backend is a Java/Spring modular monolith. PostgreSQL has independent `platform` and `billing` migration streams; the
+worktree now contains additive platform migrations through V15 and billing
+migrations through V1. Preserve migration history and use the restricted
+platform migrator for future platform changes. Stage 01 itself created no
+migration.
 
 Reuse the Phase 04 account identity and PostgreSQL security-version fencing,
 native Spring Security/Spring Session Redis sessions, exact-host checks,
@@ -20,7 +25,7 @@ audit writer, account security-notification outbox, and existing quota
 mechanisms. The Phase 04 code does not yet provide a customer lifecycle/API,
 email delivery, platform-admin attestation verifier/session provisioning,
 platform-scoped step-up/dual-approval workflow, company management, catalog,
-support module, or provisioning/billing implementation. Keep these gaps
+support module, ownership-transfer workflow, or provisioning/billing implementation. Keep these gaps
 fail-closed and do not duplicate foundations.
 
 Existing registration inserts a unique normalized email as `PENDING`, with
@@ -43,8 +48,8 @@ infrastructure adapters, and REST DTOs separate from persistence records.
 | 02 — Platform administrator lifecycle and security | First implementation stage; requires reviewed hardware attestation/provider metadata, admin origin/RP ownership, secure bootstrap and named independent operator approval. | Extend `platform/identity` and `platform/authorization` application/domain ports; add admin invitation/session provisioning, recovery, role grant/revoke and platform step-up/dual-approval adapters; additive platform migration for admin invitations/role constraints/functions only after DBA review. | Unit tests for invitation/state/assurance; PostgreSQL integration tests for attestation denial, role/session revocation, exact admin host, expiry, grants and atomic role changes; negative cross-company/session tests; race/replay tests; ArchUnit and migration privilege tests. No real admin login until evidence verification exists. |
 | 03 — Customer and company management | Depends on Stage 02 admin authorization. Registration approval policy is required before exposing verification/registration completion. | Extend `platform/identity` into account lifecycle; add `platform/company` application/domain/API; platform tables for policy, immutable registration snapshot, company/profile/ownership/subdomain and account decisions. | Verify email separately from approval; policy race and fail-closed tests; account transition and session fence tests; subdomain uniqueness/reservation races; customer/company list authorization and pagination. No ERP provisioning or automatic tenant schema creation. |
 | 04 — Product catalogue and versioned plans | Depends on Stage 02 authorization; company references may be read from Stage 03 contracts. | Add `platform/catalog` domain/application/API and platform product, plan and immutable plan-version records. Billing purchase records remain Phase 06. | Version publication/retirement invariants, optimistic locking, disabled-product behavior for existing customers, no unsupported product provisioning, DB/API permission tests. No prices or feature allocations are invented by this design. |
-| 05 — Membership, invitations and ownership | Depends on admin security and Stage 03 company/membership identity. Reuse Phase 04 company role change/step-up/dual-approval semantics; do not expose an unreviewed alternate path. | Extend central membership/invitation ports and platform company API; add invitation/ownership-transfer records only where existing tables cannot represent them. | Single-use/expiry/concurrency tests; owner invariants; target/requester/approver separation; role-change session-version fencing; cross-company denial. Tenant memberships do not give platform authority. |
-| 06 — Platform APIs, dashboard and operational foundations | Depends on lifecycle, catalog and membership contracts; billing/provisioning metrics remain explicitly unavailable. | Platform API read models, dashboard aggregation, audit query, generic notification template/delivery adapter, and minimal support-ticket module if accepted. | Permission/object checks, aggregate accuracy, cursor/page bounds, no tenant business-data access, transactional outbox and retry/idempotency tests, audit redaction. No fabricated Phase 06/07 metrics. |
+| 05 — Membership, invitations and ownership | Depends on Stage 03 company/membership identity. Reuse Phase 04 company role change/step-up/dual-approval semantics; do not expose an unreviewed alternate path. | V15 replaces the ambiguous membership `active` flag with explicit states, adds 24-hour employee invitations and company APIs. Ownership transfer remains unavailable pending an atomic target-acceptance and independent-approval workflow. | Single-use/expiry/concurrency tests; owner invariants; target/requester/approver separation; role-change and suspension session-version fencing; cross-company denial. Tenant memberships do not give platform authority. |
+| 06 — Platform APIs, dashboard and operational foundations | Depends on lifecycle, catalog and membership contracts; billing/provisioning metrics remain explicitly unavailable. | V16 adds support tickets/replies, announcements and notification delivery state; platform read models and operational endpoints are implemented behind existing platform-session authorization. | Permission/object checks, aggregate accuracy, cursor/page bounds, no tenant business-data access, transactional outbox and retry/idempotency tests, audit redaction. No fabricated Phase 06/07 metrics. |
 | 07 — Final integration, security and acceptance | Depends on Stages 02–06; no stage can waive Phase 04 controls. | Stabilize contracts, run forward-only migration review, deployment/secret/runbook and operator evidence; only additive corrections. | Full Maven verification, PostgreSQL privilege/migration tests, security negative/race/outage/browser tests, documentation and permission review, isolated security assessment. Release only against accepted criteria and explicit Phase 06/07 boundaries. |
 
 ### Stage 02 work breakdown
@@ -63,6 +68,12 @@ infrastructure adapters, and REST DTOs separate from persistence records.
    failures.
 
 ### Stage 03 work breakdown: registration approval
+
+Implementation status: the database lifecycle foundation and mandatory
+verification outbox path are implemented in platform migrations V11-V13.
+Approval/rejection HTTP APIs, policy mutation and dashboard/customer directory
+remain blocked on a usable platform-admin session and fresh platform-scoped
+step-up flow; they are not exposed by the current application.
 
 1. Add the singleton platform registration policy with a database-inserted
    default of `manual_approval_required=true`. Every registration reads it from
@@ -129,3 +140,7 @@ authorization are not used for global platform operations.
   business decisions before those values become runtime policy.
 - No migration or source implementation is authorized by this planning
   document.
+
+Stage 02 implementation status is tracked separately. The metadata verifier is
+not an administrator login or session-provisioning flow; the existing
+platform-session foundation remains fail-closed.

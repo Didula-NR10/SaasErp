@@ -24,6 +24,7 @@ import com.saaserp.erp.shared.tenant.domain.TenantId;
 import com.saaserp.erp.shared.tenant.domain.TenantSchemaIdentifier;
 import com.saaserp.erp.shared.tenant.infrastructure.persistence.TenantConnectionProvider;
 import com.saaserp.erp.shared.tenant.infrastructure.persistence.TenantIdentifierResolver;
+import com.saaserp.erp.ErpApplication;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import org.junit.jupiter.api.AfterEach;
@@ -39,7 +40,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /** Read-only PostgreSQL fixture probes paired with expiring, explicitly owned Redis test keys. */
-@SpringBootTest
+@SpringBootTest(classes = ErpApplication.class)
 @ActiveProfiles("test")
 @Timeout(value = 45, unit = TimeUnit.SECONDS)
 class CrossTenantSecurityIntegrationTest {

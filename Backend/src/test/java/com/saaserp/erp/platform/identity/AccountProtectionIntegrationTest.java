@@ -1,6 +1,7 @@
 package com.saaserp.erp.platform.identity;
 
 import com.eatthepath.otp.TimeBasedOneTimePasswordGenerator;
+import com.saaserp.erp.ErpApplication;
 import com.saaserp.erp.platform.identity.application.*;
 import com.saaserp.erp.platform.identity.domain.SessionGrant;
 import com.saaserp.erp.platform.authorization.application.AuthorizationService;
@@ -12,6 +13,7 @@ import com.saaserp.erp.platform.authorization.domain.CompanyRole;
 import com.saaserp.erp.platform.authorization.domain.OperationIntent;
 import com.saaserp.erp.platform.authorization.domain.Permission;
 import com.saaserp.erp.platform.authorization.domain.PlatformSessionContext;
+import com.saaserp.erp.platform.membership.application.MembershipService;
 import com.saaserp.erp.shared.tenant.application.TenantContextHolder;
 import jakarta.servlet.http.Cookie;
 import java.nio.charset.StandardCharsets;
@@ -44,7 +46,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /** Owner-run real PostgreSQL/Redis tests; migration fixtures use only the restricted test migrator. */
-@SpringBootTest @AutoConfigureMockMvc @ActiveProfiles("test")
+@SpringBootTest(classes = ErpApplication.class) @AutoConfigureMockMvc @ActiveProfiles("test")
 class AccountProtectionIntegrationTest {
     private static final String RUN=UUID.randomUUID().toString().replace("-","");
     private static final String HOST="mfa-"+RUN+".test",OTHER="other-"+RUN+".test",NS="hich:test:mfa:"+RUN;
@@ -67,8 +69,9 @@ class AccountProtectionIntegrationTest {
     @Autowired FactorCryptography crypto;@Autowired PasswordEncoder passwords;@Autowired JdbcTemplate runtime;
     @Autowired MockMvc mvc;@Autowired ObjectMapper json;@Autowired SessionRepository<? extends Session> sessions;
     @Autowired StringRedisTemplate redis;
+    @Autowired MembershipService memberships;
     @Value("${app.datasource.migration.url}")String url;@Value("${app.datasource.migration.username}")String user;@Value("${app.datasource.migration.password}")String migrationPassword;
-    private JdbcTemplate fixtures;private UUID account,company,otherCompany,secondaryAccount,roleTargetAccount;
+    private JdbcTemplate fixtures;private UUID account,company,otherCompany,secondaryAccount,roleTargetAccount,invitedAccount;
     private String email,binding,source,secondaryEmail,secondaryBinding;
     private final Set<String> ownedSessions=new HashSet<>(),scopes=new HashSet<>();
     @BeforeEach void seed(){
@@ -77,9 +80,9 @@ class AccountProtectionIntegrationTest {
         fixtures=new JdbcTemplate(new DriverManagerDataSource(url,user,migrationPassword));
         assertThat(fixtures.queryForObject("SELECT current_database()",String.class)).isEqualTo("hich_erp_test");
         account=UUID.randomUUID();company=UUID.randomUUID();otherCompany=UUID.randomUUID();email=account+"@example.test";binding=crypto.randomToken();source="mfa-source-"+account;
-        fixtures.update("INSERT INTO platform.accounts(id,normalized_email,password_hash,status,email_verified,mfa_required) VALUES(?,?,?,'ACTIVE',true,true)",account,email,passwords.encode(PASSWORD));
+        fixtures.update("INSERT INTO platform.accounts(id,normalized_email,password_hash,status,email_verified,email_verified_at,mfa_required) VALUES(?,?,?,'ACTIVE',true,CURRENT_TIMESTAMP,true)",account,email,passwords.encode(PASSWORD));
         fixtures.update("INSERT INTO platform.auth_companies(id,hostname,status,entitled,mfa_required,totp_allowed) VALUES(?,?,'ACTIVE',true,true,true),(?,?,'ACTIVE',true,true,true)",company,HOST,otherCompany,OTHER);
-        fixtures.update("INSERT INTO platform.company_memberships(account_id,company_id,active,mfa_required,totp_allowed,mfa_enrollment_until) VALUES(?,?,true,true,true,CURRENT_TIMESTAMP+INTERVAL '15 minutes'),(?,?,true,true,true,CURRENT_TIMESTAMP+INTERVAL '15 minutes')",account,company,account,otherCompany);
+        fixtures.update("INSERT INTO platform.company_memberships(account_id,company_id,membership_status,mfa_required,totp_allowed,mfa_enrollment_until) VALUES(?,?,'ACTIVE',true,true,CURRENT_TIMESTAMP+INTERVAL '15 minutes'),(?,?,'ACTIVE',true,true,CURRENT_TIMESTAMP+INTERVAL '15 minutes')",account,company,account,otherCompany);
     }
     @AfterEach void cleanup(){
         try{
@@ -90,6 +93,7 @@ class AccountProtectionIntegrationTest {
                 redis.delete(NS+":requests:limits:api-source:"+crypto.digest("api-source-"+account));
                 redis.delete(NS+":requests:limits:api-account:"+crypto.digest(company+":"+account));
                 fixtures.update("DELETE FROM platform.platform_administrator_sessions WHERE account_id=?",account);
+                fixtures.update("DELETE FROM platform.platform_admin_credentials WHERE account_id=?",account);
                 if(fixtures.queryForObject("SELECT EXISTS(SELECT 1 FROM platform.platform_account_roles WHERE account_id=?)",Boolean.class,account))
                     executeAsActor(account,"DELETE FROM platform.platform_account_roles WHERE account_id=?",account);
                 fixtures.update("DELETE FROM platform.dual_approvals WHERE company_id IN (?,?)",company,otherCompany);
@@ -102,12 +106,29 @@ class AccountProtectionIntegrationTest {
                 fixtures.update("DELETE FROM platform.recovery_codes WHERE account_id=?",account);
                 fixtures.update("DELETE FROM platform.account_tokens WHERE account_id=?",account);
                 fixtures.update("DELETE FROM platform.security_notifications WHERE account_id=?",account);
+                fixtures.update("DELETE FROM platform.company_invitation_outbox WHERE company_id IN (?,?)",company,otherCompany);
+                fixtures.update("DELETE FROM platform.company_invitations WHERE company_id IN (?,?)",company,otherCompany);
                 fixtures.update("DELETE FROM platform.mfa_transactions WHERE account_id=?",account);
                 fixtures.update("DELETE FROM platform.company_memberships WHERE account_id=?",account);
-                fixtures.update("DELETE FROM platform.accounts WHERE id=?",account);
+                if (!Boolean.TRUE.equals(fixtures.queryForObject(
+                        "SELECT EXISTS(SELECT 1 FROM platform.account_registrations WHERE account_id=?)",Boolean.class,account))) {
+                    fixtures.update("DELETE FROM platform.accounts WHERE id=?",account);
+                }
                 if(roleTargetAccount!=null) {
                     fixtures.update("DELETE FROM platform.company_memberships WHERE account_id=?",roleTargetAccount);
+                    fixtures.update("DELETE FROM platform.security_notifications WHERE account_id=?",roleTargetAccount);
                     fixtures.update("DELETE FROM platform.accounts WHERE id=?",roleTargetAccount);
+                }
+                if(invitedAccount!=null) {
+                    fixtures.update("DELETE FROM platform.authentication_sessions WHERE account_id=?",invitedAccount);
+                    fixtures.update("DELETE FROM platform.webauthn_credentials WHERE account_id=?",invitedAccount);
+                    fixtures.update("DELETE FROM platform.account_totp WHERE account_id=?",invitedAccount);
+                    fixtures.update("DELETE FROM platform.recovery_codes WHERE account_id=?",invitedAccount);
+                    fixtures.update("DELETE FROM platform.mfa_challenges WHERE transaction_id IN(SELECT id FROM platform.mfa_transactions WHERE account_id=?)",invitedAccount);
+                    fixtures.update("DELETE FROM platform.mfa_transactions WHERE account_id=?",invitedAccount);
+                    fixtures.update("DELETE FROM platform.security_notifications WHERE account_id=?",invitedAccount);
+                    fixtures.update("DELETE FROM platform.company_memberships WHERE account_id=?",invitedAccount);
+                    fixtures.update("DELETE FROM platform.accounts WHERE id=?",invitedAccount);
                 }
                 if(secondaryAccount!=null) {
                     fixtures.update("DELETE FROM platform.mfa_challenges WHERE transaction_id IN(SELECT id FROM platform.mfa_transactions WHERE account_id=?)",secondaryAccount);
@@ -166,6 +187,12 @@ class AccountProtectionIntegrationTest {
             FROM captured
             """,platformSession,account,sessionDigest,account,credentialDigest,attestationDigest);
 
+        fixtures.update("""
+            INSERT INTO platform.platform_admin_credentials(id,account_id,credential_id_digest,credential_id,
+                public_key_cose,attestation_evidence_digest,attestation_format,uv_verified,hardware_assured,attestation_object,attestation_client_data_json)
+            VALUES(?,?,?,?::bytea,?::bytea,?,'packed',true,true,decode('01','hex'),decode('01','hex'))
+            """,UUID.randomUUID(),account,credentialDigest,new byte[32],new byte[]{1},attestationDigest);
+
         // Accept exactly eight hours, but reject even one PostgreSQL microsecond beyond it.
         assertThat(fixtures.queryForObject("""
             SELECT attestation_verified_at=created_at AND last_access_at=created_at
@@ -204,12 +231,12 @@ class AccountProtectionIntegrationTest {
         fixtures.update("UPDATE platform.company_memberships SET auth_role='OWNER' WHERE account_id=? AND company_id=?",account,company);
         roleTargetAccount=UUID.randomUUID();
         fixtures.update("""
-            INSERT INTO platform.accounts(id,normalized_email,password_hash,status,email_verified,mfa_required)
-            VALUES(?,?,?,'ACTIVE',true,true)
+            INSERT INTO platform.accounts(id,normalized_email,password_hash,status,email_verified,email_verified_at,mfa_required)
+            VALUES(?,?,?,'ACTIVE',true,CURRENT_TIMESTAMP,true)
             """,roleTargetAccount,roleTargetAccount+"@example.test",passwords.encode(PASSWORD));
         fixtures.update("""
-            INSERT INTO platform.company_memberships(account_id,company_id,active,auth_role,mfa_required)
-            VALUES(?,?,true,'EMPLOYEE',true),(?,?,true,'EMPLOYEE',true)
+            INSERT INTO platform.company_memberships(account_id,company_id,membership_status,auth_role,mfa_required)
+            VALUES(?,?,'ACTIVE','EMPLOYEE',true),(?,?,'ACTIVE','EMPLOYEE',true)
             """,roleTargetAccount,company,roleTargetAccount,otherCompany);
 
         var requesterDevice=new WebAuthnTestAuthenticator();
@@ -268,6 +295,57 @@ class AccountProtectionIntegrationTest {
             """,Long.class,roleTargetAccount,company)).isEqualTo(versionBefore+1);
         assertThat(fixtures.queryForObject("SELECT status FROM platform.dual_approvals WHERE id=?",
             String.class,approval)).isEqualTo("CONSUMED");
+    }
+
+    @Test void invitationAcceptanceWithCompanyMfaRequiredStaysPendingUntilFactorEnrollment() throws Exception {
+        fixtures.update("UPDATE platform.company_memberships SET auth_role='OWNER' WHERE account_id=? AND company_id=?",
+            account,company);
+        var inviterDevice=new WebAuthnTestAuthenticator();
+        SessionGrant inviter=registerOwner(account,email,binding,inviterDevice);
+        invitedAccount=UUID.randomUUID();
+        String invitedEmail=invitedAccount+"@example.test";
+        fixtures.update("""
+            INSERT INTO platform.accounts(id,normalized_email,password_hash,status,email_verified,email_verified_at)
+            VALUES(?,?,?,'ACTIVE',true,CURRENT_TIMESTAMP)
+            """,invitedAccount,invitedEmail,passwords.encode(PASSWORD));
+
+        var invitation=memberships.invite(inviter,invitedEmail,"membership-invite-idem-0001");
+        String encrypted=fixtures.queryForObject("""
+            SELECT encrypted_delivery FROM platform.company_invitation_outbox WHERE invitation_id=?
+            """,String.class,invitation.id());
+        String token=crypto.open("company-invitation:"+invitation.id()+":"+HOST,encrypted);
+        assertThat(token).hasSize(43);
+        assertThat(invitation.expiresAt()).isBetween(Instant.now().plusSeconds(23*60*60),
+            Instant.now().plusSeconds(24*60*60));
+
+        memberships.acceptInvitation(invitedEmail,PASSWORD,token,HOST,"invite-accept-"+invitedAccount);
+        assertThat(fixtures.queryForObject("""
+            SELECT membership_status FROM platform.company_memberships
+            WHERE account_id=? AND company_id=?
+            """,String.class,invitedAccount,company)).isEqualTo("PENDING_ENROLLMENT");
+        assertThat(fixtures.queryForObject("""
+            SELECT count(*) FROM platform.authentication_sessions WHERE account_id=?
+            """,Long.class,invitedAccount)).isZero();
+
+        String invitedBinding=crypto.randomToken();
+        UUID transaction=service.start(invitedEmail,PASSWORD,HOST,invitedBinding);
+        var registration=service.options(transaction,invitedBinding,HOST,true);
+        var invitedDevice=new WebAuthnTestAuthenticator();
+        service.webauthn(transaction,invitedBinding,HOST,registration.id(),
+            invitedDevice.registration(registration.publicKey(),HOST,"https://"+HOST,true),true);
+        var authentication=service.options(transaction,invitedBinding,HOST,false);
+        service.webauthn(transaction,invitedBinding,HOST,authentication.id(),
+            invitedDevice.assertion(authentication.publicKey(),HOST,"https://"+HOST,true,invitedDevice.nextCounter()),false);
+        service.finish(transaction,invitedBinding,HOST);
+
+        assertThat(fixtures.queryForObject("""
+            SELECT membership_status FROM platform.company_memberships
+            WHERE account_id=? AND company_id=?
+            """,String.class,invitedAccount,company)).isEqualTo("ACTIVE");
+        assertThat(fixtures.queryForObject("""
+            SELECT mfa_enrolled FROM platform.company_memberships
+            WHERE account_id=? AND company_id=?
+            """,Boolean.class,invitedAccount,company)).isTrue();
     }
 
     @Test void postgresRoleDigestMatchesJavaCanonicalEncoding() {
@@ -405,7 +483,7 @@ class AccountProtectionIntegrationTest {
 
     @Test void restrictedSqlRevalidatesApproverAuthorityBeforeRoleMutation() throws Exception {
         var approved=approvedRoleChange();
-        fixtures.update("UPDATE platform.company_memberships SET active=false WHERE account_id=? AND company_id=?",
+        fixtures.update("UPDATE platform.company_memberships SET membership_status='SUSPENDED' WHERE account_id=? AND company_id=?",
             secondaryAccount,company);
         long version=targetVersion(),auditCount=companyAuditCount();
         assertThat(assignDirect(assignmentArguments(approved,UUID.randomUUID()))).isFalse();
@@ -456,12 +534,12 @@ class AccountProtectionIntegrationTest {
         fixtures.update("UPDATE platform.company_memberships SET auth_role='OWNER' WHERE account_id=? AND company_id=?",account,company);
         roleTargetAccount=UUID.randomUUID();
         fixtures.update("""
-            INSERT INTO platform.accounts(id,normalized_email,password_hash,status,email_verified,mfa_required)
-            VALUES(?,?,?,'ACTIVE',true,true)
+            INSERT INTO platform.accounts(id,normalized_email,password_hash,status,email_verified,email_verified_at,mfa_required)
+            VALUES(?,?,?,'ACTIVE',true,CURRENT_TIMESTAMP,true)
             """,roleTargetAccount,roleTargetAccount+"@example.test",passwords.encode(PASSWORD));
         fixtures.update("""
-            INSERT INTO platform.company_memberships(account_id,company_id,active,auth_role,mfa_required)
-            VALUES(?,?,true,'EMPLOYEE',true),(?,?,true,'EMPLOYEE',true)
+            INSERT INTO platform.company_memberships(account_id,company_id,membership_status,auth_role,mfa_required)
+            VALUES(?,?,'ACTIVE','EMPLOYEE',true),(?,?,'ACTIVE','EMPLOYEE',true)
             """,roleTargetAccount,company,roleTargetAccount,otherCompany);
         var device=new WebAuthnTestAuthenticator();
         var requester=registerOwner(account,email,binding,device);
@@ -630,12 +708,12 @@ class AccountProtectionIntegrationTest {
 
     private RegisteredOwner secondaryOwner()throws Exception {
         secondaryAccount=UUID.randomUUID();secondaryEmail=secondaryAccount+"@example.test";secondaryBinding=crypto.randomToken();
-        fixtures.update("INSERT INTO platform.accounts(id,normalized_email,password_hash,status,email_verified,mfa_required) VALUES(?,?,?,'ACTIVE',true,true)",
+        fixtures.update("INSERT INTO platform.accounts(id,normalized_email,password_hash,status,email_verified,email_verified_at,mfa_required) VALUES(?,?,?,'ACTIVE',true,CURRENT_TIMESTAMP,true)",
             secondaryAccount,secondaryEmail,passwords.encode(PASSWORD));
         fixtures.update("""
-            INSERT INTO platform.company_memberships(account_id,company_id,active,auth_role,mfa_required,
+            INSERT INTO platform.company_memberships(account_id,company_id,membership_status,auth_role,mfa_required,
                 totp_allowed,mfa_enrollment_until)
-            VALUES(?,?,true,'OWNER',true,true,CURRENT_TIMESTAMP+INTERVAL '15 minutes')
+            VALUES(?,?,'ACTIVE','OWNER',true,true,CURRENT_TIMESTAMP+INTERVAL '15 minutes')
             """,secondaryAccount,company);
         var device=new WebAuthnTestAuthenticator();
         return new RegisteredOwner(registerOwner(secondaryAccount,secondaryEmail,secondaryBinding,device),device);
@@ -743,12 +821,15 @@ class AccountProtectionIntegrationTest {
         assertThat(identities.findAccount(email).orElseThrow().passwordHash()).isEqualTo(before);
     }
     @Test void emailVerificationIsPurposeHostVersionBoundAndSingleUse(){
-        fixtures.update("UPDATE platform.accounts SET status='PENDING',email_verified=false WHERE id=?",account);
+        fixtures.update("UPDATE platform.accounts SET status='PENDING_EMAIL',email_verified=false,email_verified_at=NULL WHERE id=?",account);
+        fixtures.update("INSERT INTO platform.account_registrations(account_id,policy_version,manual_approval_required) VALUES(?,1,true)",account);
         service.requestToken(email,HOST,"EMAIL_VERIFY");String token=delivery("EMAIL_VERIFY");
         assertThat(runtime.queryForObject("SELECT platform.consume_account_token(?,?,?,?)",Boolean.class,crypto.digest(token),HOST,"EMAIL_VERIFY",null)).isFalse();
         assertThatThrownBy(()->service.verifyEmail(token,OTHER)).isExactlyInstanceOf(ProtectionFailure.class);
         assertThatThrownBy(()->service.resetPassword(token,HOST,NEW_PASSWORD)).isExactlyInstanceOf(ProtectionFailure.class);
-        service.verifyEmail(token,HOST);assertThat(identities.findAccount(email).orElseThrow().emailVerified()).isTrue();
+        service.verifyEmail(token,HOST);
+        assertThat(identities.findAccount(email).orElseThrow().emailVerified()).isTrue();
+        assertThat(identities.findAccount(email).orElseThrow().status()).isEqualTo("PENDING_ADMIN_APPROVAL");
         assertThatThrownBy(()->service.verifyEmail(token,HOST)).isExactlyInstanceOf(ProtectionFailure.class);
     }
     @Test void expiredResetTokenDoesNotChangePasswordAndUnknownEmailDoesNotQueueDelivery(){

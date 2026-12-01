@@ -2,6 +2,7 @@ package com.saaserp.erp.platform.identity.api;
 
 import com.saaserp.erp.platform.identity.application.RegistrationService;
 import com.saaserp.erp.platform.identity.domain.SessionGrant;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -22,8 +23,8 @@ public class AuthenticationController {
     }
     @PostMapping(value = "/register", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
     @ResponseStatus(HttpStatus.ACCEPTED)
-    public void register(@Valid @ModelAttribute RegistrationRequest request) {
-        registration.register(request.email(), request.password());
+    public void register(@Valid @ModelAttribute RegistrationRequest request, HttpServletRequest servletRequest) {
+        registration.register(request.email(), request.password(), servletRequest.getHeader("Host"));
     }
     @GetMapping("/session") public SessionResponse session(@AuthenticationPrincipal SessionGrant grant) {
         return new SessionResponse(grant.accountId(), grant.companyId(), grant.hostname(), grant.assurance());

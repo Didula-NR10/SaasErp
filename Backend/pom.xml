@@ -124,6 +124,11 @@
             <artifactId>spring-security-webauthn</artifactId>
         </dependency>
         <dependency>
+            <groupId>com.webauthn4j</groupId>
+            <artifactId>webauthn4j-metadata</artifactId>
+            <version>0.31.11.RELEASE</version>
+        </dependency>
+        <dependency>
             <groupId>com.eatthepath</groupId>
             <artifactId>java-otp</artifactId>
             <version>1.0.0</version>
@@ -135,6 +140,9 @@
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+				<configuration>
+					<mainClass>com.saaserp.erp.ErpApplication</mainClass>
+				</configuration>
 			</plugin>
 		</plugins>
 	</build>

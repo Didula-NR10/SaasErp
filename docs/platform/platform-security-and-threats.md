@@ -10,7 +10,7 @@ not claims of exploitable current routes.
 
 | Threat / impact | Prevention | Detection and containment | Required regression evidence |
 | --- | --- | --- | --- |
-| T-APP-01: default disabled, missing, stale or attacker-modified policy permits unauthorized auto-activation. | Migration seeds enabled; only restricted policy function can change it; every registration reads writer; no cache/fallback; explicit `registration_policy.manage`, attested session and step-up. | Alert on denied/missing/invalid policy reads and policy change; fail registration `503` without account insert. | DB unavailable/missing/duplicate policy denies; runtime direct DML denied; client flag ignored; restart/cache cannot alter decision. |
+| T-APP-01: default disabled, missing, stale or attacker-modified policy permits unauthorized auto-activation. | Migration seeds enabled; only restricted policy function can change it; every registration reads writer; no cache/fallback; explicit `platform.registration.policy.manage`, attested session and step-up. | Alert on denied/missing/invalid policy reads and policy change; fail registration `503` without account insert. | DB unavailable/missing/duplicate policy denies; runtime direct DML denied; client flag ignored; restart/cache cannot alter decision. |
 | T-APP-02: policy-toggle/registration race snapshots the wrong policy. | Shared/exclusive lock on singleton; atomic snapshot with registration; monotonic expected version. | Audit version/value and correlation. | Barrier-controlled concurrent registration/toggle yields exactly old or new snapshot; no mixed account state. |
 | T-APP-03: administrator bypasses email verification or approves wrong/stale account. | Separate verification and approval states; only verified pending state is approvable; permission/object checks, expected security version, row lock, operation-bound step-up as adopted. | Audit every success/deny; alert repeated invalid transition attempts. | Unverified, rejected, active, suspended, wrong target, stale version, company session and missing permission all deny. |
 | T-APP-04: bulk approval broadens, replays or partially commits. | Explicit bounded UUID/version list; digest; idempotency; distinct second approver; deterministic row locking, all-or-none. | Record batch digest/count/outcome without sensitive payload; alert abnormal batch size/frequency. | Modified list, duplicate IDs, expired/replayed approval, stale one row, oversized batch and concurrent approval all reject atomically. |
@@ -24,8 +24,9 @@ not claims of exploitable current routes.
   `admin.hich.com`, verified hardware attestation/metadata, PostgreSQL current
   permission and account-version checks, least privilege, secure first-admin
   bootstrap, operation-bound step-up, independent approval, session
-  revocation. Until verifier/provisioning exists, all admin access remains
-  denied.
+  revocation. A signed-MDS trust-policy foundation exists, but enrollment,
+  provisioning and platform session authorization are not connected; all
+  administrator access remains denied.
 - **Account enumeration / false mailbox ownership:** generic registration and
   verification responses, bounded source/account limits, equivalent
   duplicate-safe behavior, purpose-bound tokens, no directory exposure to
@@ -45,10 +46,20 @@ not claims of exploitable current routes.
   immutable published plan snapshots, server-owned purchase terms; Phase 06
   verifies payment and owns entitlement. Phase 05 catalogue cannot activate
   paid access.
+- **Stage 04 catalogue manipulation:** platform authorization is rechecked in
+  database functions; runtime has no direct catalogue-table DML; draft
+  revisions and expected product versions serialize changes; published plan
+  terms and feature allocations are trigger-immutable; public readers exclude
+  drafts. No current product is marked provisionable, and publish/retire
+  operations stay fail-closed until platform-scoped step-up exists.
 - **Unauthorized ownership transfer / invitation abuse:** company-bound
-  single-use invitation, independent transfer approval, no self-promotion,
-  no last-owner removal, concurrent accept/transfer tests and membership
-  version/session invalidation.
+  single-use 24-hour invitation, encrypted transactional delivery, active
+  inviter revalidation, exact `EMPLOYEE` role, account/password/email checks,
+  no session or permissions before required MFA enrollment, replay rejection,
+  independent approval for member state transitions, no self-promotion, no
+  last-owner removal, and membership version/session invalidation. Ownership
+  transfer remains unavailable until target acceptance and independent
+  approval are atomic.
 - **Support misuse / tenant data disclosure:** customer-owned ticket filtering,
   assigned scope, no impersonation, no direct tenant reads, redacted audit and
   access review.

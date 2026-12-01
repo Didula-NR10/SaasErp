@@ -56,7 +56,8 @@ public class AuthorizationConfig {
         return new JdbcCompanyRoleAssignmentRepository(jdbc);
     }
     @Bean CompanyRoleAssignmentService companyRoleAssignmentService(AuthorizationService authorization,
-            DualApprovalService dualApprovals, CompanyRoleAssignmentRepository repository, SecurityAudit audit) {
-        return new CompanyRoleAssignmentService(authorization, dualApprovals, repository, audit);
+            DualApprovalService dualApprovals, CompanyRoleAssignmentRepository repository, SecurityAudit audit,
+            StepUpAuthorizationService stepUp) {
+        return new CompanyRoleAssignmentService(authorization, dualApprovals, repository, audit, stepUp);
     }
 }

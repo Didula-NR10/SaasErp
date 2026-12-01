@@ -24,6 +24,7 @@ import org.springframework.boot.flyway.autoconfigure.FlywayMigrationInitializer;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.dao.DataAccessException;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.ActiveProfiles;
 
@@ -172,6 +173,8 @@ class DatabaseMigrationIntegrationTest {
                         "billingFlywayMigrationInitializer");
         assertThat(platformFlyway.getConfiguration().isValidateOnMigrate()).isTrue();
         assertThat(billingFlyway.getConfiguration().isValidateOnMigrate()).isTrue();
+        assertThat(platformFlyway.getConfiguration().isFailOnMissingLocations()).isTrue();
+        assertThat(billingFlyway.getConfiguration().isFailOnMissingLocations()).isTrue();
         assertThat(platformFlyway.getConfiguration().isBaselineOnMigrate()).isFalse();
         assertThat(billingFlyway.getConfiguration().isBaselineOnMigrate()).isFalse();
         assertThat(platformFlyway.getConfiguration().isCleanDisabled()).isTrue();
@@ -490,6 +493,130 @@ class DatabaseMigrationIntegrationTest {
     }
 
     @Test
+    void stage06OperationalTablesAndPermissionsAreRestrictedAndBounded() {
+        assertExpectedMigrationApplied(platformFlyway, "16");
+        assertThat(jdbcTemplate.queryForObject("""
+            SELECT EXISTS(SELECT 1 FROM information_schema.tables
+                WHERE table_schema='platform' AND table_name='support_tickets')
+            """, Boolean.class)).isTrue();
+        assertThat(jdbcTemplate.queryForObject("""
+            SELECT EXISTS(SELECT 1 FROM information_schema.tables
+                WHERE table_schema='platform' AND table_name='support_ticket_replies')
+            """, Boolean.class)).isTrue();
+        assertThat(jdbcTemplate.queryForObject("""
+            SELECT EXISTS(SELECT 1 FROM information_schema.tables
+                WHERE table_schema='platform' AND table_name='announcements')
+            """, Boolean.class)).isTrue();
+        assertThat(jdbcTemplate.queryForObject("""
+            SELECT EXISTS(SELECT 1 FROM information_schema.tables
+                WHERE table_schema='platform' AND table_name='notification_deliveries')
+            """, Boolean.class)).isTrue();
+        assertThat(jdbcTemplate.queryForObject("""
+            SELECT count(*) FROM platform.authorization_permissions
+            WHERE scope='PLATFORM' AND code IN (
+              'platform.dashboard.read','platform.support.read','platform.support.manage',
+              'platform.support.notes','platform.audit.read','platform.notification.read',
+              'platform.notification.manage','platform.announcements.manage',
+              'platform.announcements.publish','platform.operations.health.read')
+            """, Long.class)).isEqualTo(10L);
+    }
+
+    @Test
+    void platform20AddsBootstrapStepUpPolicyAndAdminLifecycleFunctions() {
+        assertExpectedMigrationApplied(platformFlyway, "20");
+        assertExpectedMigrationApplied(platformFlyway, "21");
+        assertExpectedMigrationApplied(platformFlyway, "22");
+        assertExpectedMigrationApplied(platformFlyway, "23");
+        assertExpectedMigrationApplied(platformFlyway, "24");
+        assertExpectedMigrationApplied(platformFlyway, "24");
+        assertThat(jdbcTemplate.queryForObject("""
+            SELECT to_regprocedure('platform.initiate_first_administrator_bootstrap(uuid,text,timestamptz,uuid)')
+              IS NOT NULL
+            """, Boolean.class)).isTrue();
+        assertThat(jdbcTemplate.queryForObject("""
+            SELECT to_regprocedure('platform.complete_first_administrator_bootstrap(text,uuid,text,text,text,bytea,bytea,text,text,uuid,uuid)')
+              IS NOT NULL
+            """, Boolean.class)).isTrue();
+        assertThat(jdbcTemplate.queryForObject("""
+            SELECT to_regprocedure('platform.create_platform_administrator_session(uuid,uuid,text,text,text,text,uuid)')
+              IS NOT NULL
+            """, Boolean.class)).isTrue();
+        assertThat(jdbcTemplate.queryForObject("""
+            SELECT to_regprocedure('platform.change_registration_policy(uuid,uuid,text,text,bigint,boolean,uuid,uuid,uuid,text)')
+              IS NOT NULL
+            """, Boolean.class)).isTrue();
+        assertThat(jdbcTemplate.queryForObject("""
+            SELECT to_regprocedure('platform.change_support_ticket_status(uuid,uuid,text,text,uuid,bigint,text,uuid,uuid)')
+              IS NOT NULL
+            """, Boolean.class)).isTrue();
+    }
+
+    @Test
+    void stage06CustomerAndSupportMutationsRequireSessionBoundFunctions() {
+        assertExpectedMigrationApplied(platformFlyway, "17");
+        assertExpectedMigrationApplied(platformFlyway, "18");
+        assertExpectedMigrationApplied(platformFlyway, "19");
+        for (String table : List.of("support_tickets","support_ticket_replies","announcements","notification_deliveries")) {
+            assertThat(jdbcTemplate.queryForObject(
+                "SELECT has_table_privilege(current_user,'platform."+table+"','INSERT,UPDATE,DELETE')",
+                Boolean.class)).isFalse();
+        }
+        assertThat(jdbcTemplate.queryForObject("""
+            SELECT to_regprocedure(
+              'platform.create_support_ticket(uuid,uuid,text,uuid,text,text,text,text)')
+              IS NOT NULL
+            """, Boolean.class)).isTrue();
+        assertThat(jdbcTemplate.queryForObject("""
+            SELECT to_regprocedure(
+              'platform.customer_support_reply(uuid,uuid,text,uuid,bigint,text)')
+              IS NOT NULL
+            """, Boolean.class)).isTrue();
+        assertThat(jdbcTemplate.queryForObject("""
+            SELECT to_regprocedure(
+              'platform.assign_support_ticket(uuid,uuid,text,text,uuid,bigint,uuid)')
+              IS NOT NULL
+            """, Boolean.class)).isTrue();
+        assertThat(jdbcTemplate.queryForObject("""
+            SELECT to_regprocedure(
+              'platform.add_support_reply(uuid,uuid,text,text,uuid,bigint,text,text)')
+              IS NOT NULL
+            """, Boolean.class)).isTrue();
+    }
+
+    @Test
+    void membershipLifecycleMigrationRemovesLegacyBooleanAndProtectsInvitationSecrets() {
+        var result = jdbcTemplate.queryForMap("""
+            SELECT EXISTS(
+                SELECT 1 FROM information_schema.columns
+                WHERE table_schema='platform' AND table_name='company_memberships' AND column_name='active'
+            ) AS has_legacy_active,
+            EXISTS(
+                SELECT 1 FROM information_schema.columns
+                WHERE table_schema='platform' AND table_name='company_memberships'
+                  AND column_name='membership_status'
+            ) AS has_membership_status,
+            has_table_privilege(current_user,'platform.company_invitation_outbox','SELECT') AS can_read_outbox,
+            has_column_privilege(current_user,'platform.company_invitations','token_digest','SELECT') AS can_read_token_digest,
+            has_column_privilege(current_user,'platform.company_invitations','idempotency_digest','SELECT') AS can_read_idempotency_digest,
+            to_regprocedure('platform.accept_company_invitation(text,uuid,bigint,text,uuid)') IS NOT NULL AS has_accept_function,
+            to_regprocedure('platform.transition_company_membership(uuid,uuid,uuid,text,uuid,text,text,text,uuid,text,uuid)') IS NOT NULL AS has_transition_function
+            """);
+        assertThat(result.get("has_legacy_active")).isEqualTo(false);
+        assertThat(result.get("has_membership_status")).isEqualTo(true);
+        assertThat(result.get("can_read_outbox")).isEqualTo(false);
+        assertThat(result.get("can_read_token_digest")).isEqualTo(false);
+        assertThat(result.get("can_read_idempotency_digest")).isEqualTo(true);
+        assertThat(result.get("has_accept_function")).isEqualTo(true);
+        assertThat(result.get("has_transition_function")).isEqualTo(true);
+        assertThat(jdbcTemplate.queryForObject("""
+            SELECT count(*) FROM platform.authorization_role_permissions
+            WHERE scope='COMPANY' AND permission_code IN (
+                'company.members.invite','company.members.suspend','company.members.remove')
+              AND role_code IN ('OWNER','ADMIN')
+            """, Long.class)).isEqualTo(6L);
+    }
+
+    @Test
     void runtimeCannotCreateSchemasOrTables() {
         assertPermissionDenied("CREATE SCHEMA runtime_schema_denied");
         assertPermissionDenied(
@@ -589,8 +716,8 @@ class DatabaseMigrationIntegrationTest {
     }
 
     @Test
-    void obsoleteAuthorizationOverloadsAreAbsentAndV9KeepsLeastPrivilege() {
-        assertExpectedMigrationApplied(platformFlyway, "9");
+    void obsoleteAuthorizationOverloadsAreAbsentAndV13KeepsLeastPrivilege() {
+        assertExpectedMigrationApplied(platformFlyway, "13");
         for (String signature : List.of(
                 "consume_dual_approval(uuid,uuid,uuid,uuid,text,text,text,text,text)",
                 "cancel_dual_approval(uuid,uuid,uuid,uuid,text)",
@@ -616,6 +743,210 @@ class DatabaseMigrationIntegrationTest {
                     'create_dual_approval','create_step_up_authorization')
                 AND acl.grantee=0 AND acl.privilege_type='EXECUTE'
                 """, Long.class)).isZero();
+    }
+
+    @Test
+    void productCatalogueIsUnconfiguredAndRuntimeWritesUseRestrictedOperations() {
+        assertExpectedMigrationApplied(platformFlyway, "14");
+        JdbcTemplate migrationFixtures = new JdbcTemplate(
+                new org.springframework.jdbc.datasource.DriverManagerDataSource(
+                        testMigrationUrl, testMigrationUsername, testMigrationPassword));
+        assertThat(migrationFixtures.queryForObject("""
+                SELECT count(*) FROM platform.catalog_products
+                """, Long.class)).isEqualTo(4L);
+        assertThat(migrationFixtures.queryForObject("""
+                SELECT count(*) FROM platform.catalog_plan_families
+                """, Long.class)).isEqualTo(8L);
+        assertThat(migrationFixtures.queryForObject("""
+                SELECT count(*) FROM platform.catalog_plan_versions
+                WHERE state='DRAFT' AND price_minor_units IS NULL AND currency_code IS NULL
+                    AND billing_period_days IS NULL AND support_tier_code IS NULL
+                """, Long.class)).isEqualTo(8L);
+        assertThat(migrationFixtures.queryForObject("""
+                SELECT count(*) FROM platform.catalog_plan_versions WHERE state='PUBLISHED'
+                """, Long.class)).isZero();
+        assertThat(migrationFixtures.queryForObject("""
+                SELECT count(*) FROM platform.catalog_products WHERE NOT provisioning_supported
+                """, Long.class)).isEqualTo(4L);
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT count(*) FROM platform.catalog_public_products(100,0)
+                WHERE purchase_available
+                """, Long.class)).isZero();
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT count(*) FROM platform.catalog_public_plans('mobile_shop',100,0)
+                """, Long.class)).isZero();
+        for (String table : List.of("catalog_products", "catalog_plan_families",
+                "catalog_plan_versions", "catalog_plan_features", "catalog_features")) {
+            assertThat(jdbcTemplate.queryForObject(
+                    "SELECT has_table_privilege(current_user, 'platform." + table + "', 'INSERT')",
+                    Boolean.class)).isFalse();
+            assertThat(jdbcTemplate.queryForObject(
+                    "SELECT has_table_privilege(current_user, 'platform." + table + "', 'UPDATE')",
+                    Boolean.class)).isFalse();
+        }
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT has_function_privilege(current_user,
+                    'platform.catalog_update_draft_version(uuid,uuid,text,text,uuid,integer,bigint,text,integer,bigint,boolean,bigint,boolean,text,jsonb,uuid)',
+                    'EXECUTE')
+                """, Boolean.class)).isTrue();
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT has_function_privilege(current_user,
+                    'platform.catalog_create_draft_version(uuid,uuid,text,text,uuid,integer,text,uuid)',
+                    'EXECUTE')
+                """, Boolean.class)).isTrue();
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT has_function_privilege(current_user,
+                    'platform.catalog_admin_products(uuid,uuid,text,text,integer,integer)','EXECUTE')
+                """, Boolean.class)).isTrue();
+        assertThat(migrationFixtures.queryForObject("""
+                SELECT EXISTS(SELECT 1 FROM information_schema.columns
+                    WHERE table_schema='platform' AND table_name='company_profiles'
+                      AND column_name='selected_product_id')
+                """, Boolean.class)).isTrue();
+
+        UUID unsupportedProduct = migrationFixtures.queryForObject("""
+                SELECT id FROM platform.catalog_products WHERE code='mobile_shop'
+                """, UUID.class);
+        SQLException assignmentFailure = assertThrows(SQLException.class, () -> {
+            try (Connection connection = DriverManager.getConnection(
+                    testMigrationUrl, testMigrationUsername, testMigrationPassword)) {
+                connection.setAutoCommit(false);
+                try {
+                    UUID companyId = UUID.randomUUID();
+                    try (PreparedStatement company = connection.prepareStatement("""
+                            INSERT INTO platform.auth_companies(id,hostname) VALUES (?,?)
+                            """)) {
+                        company.setObject(1, companyId);
+                        company.setString(2, "catalog-" + companyId.toString().substring(0, 12) + ".test");
+                        company.executeUpdate();
+                    }
+                    try (PreparedStatement profile = connection.prepareStatement("""
+                            INSERT INTO platform.company_profiles(
+                                company_id,business_name,contact_email,address_line1,city,country_code,
+                                currency_code,timezone,subdomain,selected_product_id)
+                            VALUES (?,?,?,?,?,'US','USD','UTC',?,?)
+                            """)) {
+                        profile.setObject(1, companyId);
+                        profile.setString(2, "Test business");
+                        profile.setString(3, companyId + "@example.test");
+                        profile.setString(4, "1 Test Street");
+                        profile.setString(5, "Test City");
+                        profile.setString(6, "catalog-" + companyId.toString().substring(0, 12));
+                        profile.setObject(7, unsupportedProduct);
+                        profile.executeUpdate();
+                    }
+                } catch (SQLException failure) {
+                    connection.rollback();
+                    throw failure;
+                }
+            }
+        });
+        assertThat(assignmentFailure.getSQLState()).isEqualTo("23514");
+
+        DataAccessException publicationFailure = assertThrows(DataAccessException.class, () ->
+            migrationFixtures.update("""
+                UPDATE platform.catalog_plan_versions
+                SET price_minor_units=1000,currency_code='USD',billing_period_days=30,
+                    employee_unlimited=true,storage_unlimited=true,state='PUBLISHED'
+                WHERE plan_family_id=(SELECT id FROM platform.catalog_plan_families
+                    WHERE code='plus' AND product_id=?)
+                """, unsupportedProduct));
+        assertThat(publicationFailure.getMostSpecificCause()).isInstanceOf(SQLException.class);
+        assertThat(((SQLException) publicationFailure.getMostSpecificCause()).getSQLState()).isEqualTo("23514");
+    }
+
+    @Test
+    void registrationRequiresAnEncryptedVerificationDeliveryAndPolicyReadsRequirePlatformAuthorization() {
+        UUID accountId = UUID.randomUUID();
+        String email = accountId + "@example.test";
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT platform.register_customer(?,?,?,'customer.hich.com',NULL,NULL)
+                """, Boolean.class, accountId, email, "$argon2id$test")).isFalse();
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT EXISTS(SELECT 1 FROM platform.accounts WHERE id=?)",
+                Boolean.class, accountId)).isFalse();
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT has_table_privilege(current_user,'platform.registration_policy','SELECT')
+                    OR has_table_privilege(current_user,'platform.registration_policy','UPDATE')
+                """, Boolean.class)).isFalse();
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT has_function_privilege(current_user,
+                    'platform.customer_registration_policy()', 'EXECUTE')
+                """, Boolean.class)).isFalse();
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT has_function_privilege(current_user,
+                    'platform.customer_registration_policy(uuid,uuid,text,text)', 'EXECUTE')
+                """, Boolean.class)).isTrue();
+        assertThat(jdbcTemplate.queryForList("""
+                SELECT * FROM platform.customer_registration_policy(NULL,NULL,NULL,'admin.hich.com')
+                """)).isEmpty();
+        JdbcTemplate migrationFixtures = new JdbcTemplate(
+                new org.springframework.jdbc.datasource.DriverManagerDataSource(
+                        testMigrationUrl, testMigrationUsername, testMigrationPassword));
+        assertThat(migrationFixtures.queryForObject("""
+                SELECT count(*) FROM pg_constraint
+                WHERE conname='account_registrations_version_value_fk' AND convalidated
+                """, Long.class)).isEqualTo(1L);
+        assertThat(migrationFixtures.queryForObject("""
+                SELECT manual_approval_required FROM platform.registration_policy WHERE singleton
+                """, Boolean.class)).isTrue();
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT platform.decide_customer_registration(
+                    NULL,NULL,NULL,'admin.hich.com',?,1,'APPROVE','TEST',?,gen_random_uuid())
+                """, Boolean.class, accountId, "f".repeat(64))).isFalse();
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT has_function_privilege(current_user,
+                    'platform.decide_customer_registration(uuid,uuid,text,text,uuid,bigint,text,text,text,uuid)',
+                    'EXECUTE')
+                """, Boolean.class)).isTrue();
+    }
+
+    @Test
+    void platformAuthenticatorMetadataIsMonotonicAndRuntimeCannotMutateItsState() {
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT has_table_privilege(current_user,
+                    'platform.platform_authenticator_metadata_state', 'SELECT')
+                    OR has_table_privilege(current_user,
+                    'platform.platform_authenticator_metadata_state', 'INSERT')
+                """, Boolean.class)).isFalse();
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT has_function_privilege(current_user,
+                    'platform.accept_platform_authenticator_metadata(integer,date,text,text)', 'EXECUTE')
+                """, Boolean.class)).isTrue();
+
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT platform.accept_platform_authenticator_metadata(
+                    700, DATE '2099-12-31', ?, ?)
+                """, Boolean.class, "a".repeat(64), "b".repeat(64))).isTrue();
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT platform.accept_platform_authenticator_metadata(
+                    700, DATE '2099-12-31', ?, ?)
+                """, Boolean.class, "a".repeat(64), "b".repeat(64))).isTrue();
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT platform.accept_platform_authenticator_metadata(
+                    699, DATE '2099-12-31', ?, ?)
+                """, Boolean.class, "c".repeat(64), "b".repeat(64))).isFalse();
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT platform.accept_platform_authenticator_metadata(
+                    700, DATE '2099-12-31', ?, ?)
+                """, Boolean.class, "c".repeat(64), "b".repeat(64))).isFalse();
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT platform.accept_platform_authenticator_metadata(
+                    701, DATE '2000-01-01', ?, ?)
+                """, Boolean.class, "d".repeat(64), "b".repeat(64))).isFalse();
+
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT EXISTS (
+                    SELECT 1 FROM platform.authorization_role_permissions
+                    WHERE scope='PLATFORM' AND role_code='PLATFORM_SUPER_ADMIN'
+                        AND permission_code='platform.admins.roles.manage')
+                """, Boolean.class)).isTrue();
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT EXISTS (
+                    SELECT 1 FROM platform.authorization_role_permissions
+                    WHERE scope='PLATFORM' AND role_code='PLATFORM_ADMIN'
+                        AND permission_code='platform.admins.roles.manage')
+                """, Boolean.class)).isFalse();
     }
 
     @Test
@@ -662,6 +993,9 @@ class DatabaseMigrationIntegrationTest {
     void centralV1HistoryIsEitherPreservedSqlOrExplicitVerifiedBaseline() {
         for (Flyway flyway : new Flyway[] {platformFlyway, billingFlyway}) {
             flyway.validate();
+            assertThat(Arrays.stream(flyway.info().applied())
+                    .map(MigrationInfo::getState))
+                    .doesNotContain(MigrationState.FUTURE_SUCCESS);
             var v1 = Arrays.stream(flyway.info().applied())
                     .filter(migration -> migration.getVersion() != null
                             && "1".equals(migration.getVersion().getVersion()))

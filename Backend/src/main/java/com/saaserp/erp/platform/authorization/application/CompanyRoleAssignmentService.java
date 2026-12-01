@@ -20,13 +20,30 @@ public final class CompanyRoleAssignmentService {
     private final DualApprovalService dualApprovals;
     private final CompanyRoleAssignmentRepository repository;
     private final SecurityAudit audit;
+    private final StepUpAuthorizationService stepUp;
 
     public CompanyRoleAssignmentService(AuthorizationService authorization, DualApprovalService dualApprovals,
-            CompanyRoleAssignmentRepository repository, SecurityAudit audit) {
+            CompanyRoleAssignmentRepository repository, SecurityAudit audit, StepUpAuthorizationService stepUp) {
         this.authorization = Objects.requireNonNull(authorization);
         this.dualApprovals = Objects.requireNonNull(dualApprovals);
         this.repository = Objects.requireNonNull(repository);
         this.audit = Objects.requireNonNull(audit);
+        this.stepUp = Objects.requireNonNull(stepUp);
+    }
+
+    public StepUpAuthorizationService.Challenge beginRequest(SessionGrant requester, UUID targetAccountId,
+            CompanyRole requestedRole) {
+        return stepUp.begin(requester, intent(requester, targetAccountId, requestedRole));
+    }
+
+    public StepUpAuthorizationService.Challenge beginApproval(SessionGrant approver, UUID targetAccountId,
+            CompanyRole requestedRole) {
+        if (approver.accountId().equals(targetAccountId)) throw denied(approver, targetAccountId);
+        return stepUp.begin(approver, intent(approver, targetAccountId, requestedRole));
+    }
+
+    public void verifyStepUp(SessionGrant actor, UUID stepUpId, String credential) {
+        stepUp.verify(actor, stepUpId, credential);
     }
 
     public UUID request(SessionGrant requester, UUID targetAccountId, CompanyRole requestedRole,

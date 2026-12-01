@@ -1,9 +1,12 @@
 # Platform domain model
 
-Status: proposed Phase 05 model; not implemented. Preserve existing
-`platform.accounts`, authentication/session records, role/permission data,
-security notifications and audit event structures. Domain objects do not
-depend on Spring, JDBC, JPA or API DTOs.
+Status: proposed Phase 05 model; lifecycle/policy foundations, partial Stage 04
+catalogue and partial Stage 05 membership workflows are implemented, while
+administrator session provisioning, platform-scoped step-up and ownership
+transfer remain incomplete. Preserve existing `platform.accounts`,
+authentication/session records, role/permission data, security notifications
+and audit event structures. Domain objects do not depend on Spring, JDBC, JPA
+or API DTOs.
 
 ## Identity and customer lifecycle
 
@@ -28,11 +31,9 @@ States proposed for lifecycle behavior:
 - `CLOSED`: customer account closed subject to approved retention/legal
   handling; no authentication.
 
-The existing database states are only `PENDING`, `ACTIVE`, and `DISABLED`.
-Stage 03 must map `PENDING` to the new restricted lifecycle without granting
-access, map `DISABLED` only through reviewed explicit semantics, and use an
-additive migration. There is no assumption that historical verified/pending
-records exist. A migration must not turn old pending records active.
+The historical database states were `PENDING`, `ACTIVE`, and `DISABLED`.
+Platform migration V11 maps `PENDING` to a restricted lifecycle state and
+`DISABLED` to `SUSPENDED`; no pending or disabled account is activated.
 
 `RegistrationDecisionSnapshot` captures the policy version and manual
 approval boolean read atomically when a new registration is inserted. It is
@@ -59,11 +60,24 @@ business profile, contact and billing-contact references, address/country,
 currency/timezone, administrative status and timestamps. Do not copy ERP
 inventory, sales, staff or customer-business records into `platform`.
 
-`CompanyOwnership` and `CompanyMembership` explicitly relate account/company
-identity and lifecycle/role. Initial owner membership follows account
-eligibility, company authorization and security checks; account approval alone
-does not create membership. Membership/invitation acceptance uses the existing
-Phase 04 role/approval controls and increments the relevant security version.
+`CompanyMembership` is the authoritative account/company relationship and
+contains the role, MFA policy and lifecycle state. V15 replaces the legacy
+`active` boolean with `PENDING_ENROLLMENT`, `ACTIVE`, `SUSPENDED` and `REMOVED`;
+legacy false rows map to `SUSPENDED` so the migration never adds authority.
+`OWNER` remains a company role on this row; no second ownership record can
+contradict it. Last-owner protection remains transactional in role changes and
+member transitions.
+
+V15 invitations are company-bound, single-use, 24-hour employee invitations.
+The target role is fixed to `EMPLOYEE`; a target must have an active,
+email-verified account and prove its password along with the opaque token.
+When the company's or account's MFA policy requires a factor, acceptance
+creates only a `PENDING_ENROLLMENT` membership. That state grants no session or
+company permissions. The existing restricted MFA enrollment flow activates
+it only after factor enrollment; password-only access remains denied. Role
+changes reuse existing operation-bound WebAuthn step-up and independent
+dual-approval. Ownership transfer is not implemented because no atomic target
+acceptance plus independent-approval workflow exists.
 
 Subdomain reservation has a unique normalized label and a reservation state
 (`RESERVED`, `ACTIVE`, `HELD`, `RELEASED`). Labels are ASCII lowercase DNS
@@ -80,6 +94,14 @@ after publication and owns exact-decimal or integer-minor-unit amount,
 currency, duration, feature/limit snapshot and lifecycle (`DRAFT`,
 `PUBLISHED`, `RETIRED`). Features are entitlement data, not executable module
 creation. Existing published purchase terms are not rewritten.
+
+Platform V14 implements four stable product identities (`mobile_shop`,
+`salon`, `bookshop`, `vehicle`) and Plus/Premium plan families as unconfigured
+drafts. It stores price in integer minor units, ISO currency, duration,
+employee/storage limits with explicit unlimited flags, support tier and
+typed feature values. No prices, limits, support tiers or feature allocations
+are seeded. Current product records explicitly deny provisioning support;
+catalogue presence is not a claim that the vertical is implemented.
 
 Subscription/payment state belongs to Phase 06 billing. Tenant provisioning,
 schema state and ERP activation belong to Phase 07. Phase 05 catalog metadata

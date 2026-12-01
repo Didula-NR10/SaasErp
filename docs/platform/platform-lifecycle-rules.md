@@ -69,7 +69,7 @@ otherwise invalid rows abort the entire operation. Never expand a stored
 search filter at execution time or allow partial success disguised as full
 success.
 
-Global policy changes require `platform.registration_policy.manage`, a
+Global policy changes require `platform.registration.policy.manage`, a
 hardware-attested platform session, and fresh step-up bound to old/new value
 and expected policy version. Persist an append-only policy-history row with
 the exact value/version and a correlated security-audit event in the same
@@ -81,18 +81,30 @@ update account registrations, memberships or session states.
 
 ## Company, membership and catalogue rules
 
-- Initial owner and every employee membership require a verified active
-  account, accepted company-bound invitation or reviewed ownership flow, and
-  explicit current company authority.
-- Invitation tokens are random, purpose/target/company/role-bound, expiring,
-  hashed at rest and consumed once under row lock. Do not accept client role
-  claims or permit a member to invite across companies.
-- Role changes reuse the existing Phase 04 step-up/dual-approval and atomic
-  company authorization path. Preserve no-self-promotion, no target as
-  requester/approver, expected old role, owner invariant and security-version
-  invalidation.
-- Ownership transfer is an explicit, operation-bound and independently
-  approved process. Never remove the last required owner.
+- V15 uses one authoritative membership state: `PENDING_ENROLLMENT`, `ACTIVE`,
+  `SUSPENDED`, or `REMOVED`. Legacy `active=false` rows are migrated to
+  `SUSPENDED`, never to an authority-bearing state. Session and authorization
+  queries require `ACTIVE`; status changes increment the membership security
+  version and invalidate old sessions.
+- An invitation is company-bound and expires within 24 hours. It is fixed to
+  `EMPLOYEE`, stores only a token digest, and queues encrypted delivery in the
+  same transaction. Acceptance locks the company, invitation, account and
+  inviter membership; checks active/verified account state, target email,
+  expiry, one-use status and the inviter's current invite permission/version;
+  then consumes the invitation and creates membership atomically.
+- When account/company policy requires MFA, invitation acceptance creates
+  only `PENDING_ENROLLMENT`. Existing MFA registration is narrowly allowed for
+  that state; only successful factor enrollment changes the membership to
+  `ACTIVE`. Password-only sign-in and company authorization are not allowed
+  while enrollment is pending.
+- Role changes reuse existing Phase 04 step-up/dual-approval and atomic
+  company authorization. Suspend, reactivate and remove transitions require
+  fresh step-up, independent dual approval, expected state and distinct
+  requester/approver/target. Preserve no self-transition, last-owner
+  protection and security-version invalidation.
+- Ownership transfer is not exposed. The existing OWNER role remains
+  authoritative; a dedicated operation must bind target acceptance and
+  independent approval atomically before transfer APIs can be added.
 - Subdomain labels are normalized and reserved atomically against a global
   unique key. No user label becomes a schema identifier. Hold/quarantine
   abandoned labels until an owner-approved reuse policy exists.
@@ -116,3 +128,28 @@ Audit policy old/new values, actor, permission, target, version, result,
 reason code and correlation. Audit denied decisions and bulk summary without
 logging raw token, password, sensitive message or hidden tenant business data.
 Audit is append-only and subject to independent preservation requirements.
+
+## Catalogue release boundary (Stage 04)
+
+- The public catalogue reads only available product metadata and published
+  plan versions. Drafts are never public; missing product/plan configuration
+  is unavailable, not a fabricated zero price or feature set.
+- Product and plan-family identities are stable. Draft edits require the
+  current revision and are serialized with a row lock; duplicate draft
+  creation is idempotency-keyed. Integer minor units avoid floating-point
+  prices and ISO currency codes are validated.
+- Publication must validate all required pricing, period, support-tier,
+  limits and implemented feature definitions. Published terms and feature
+  allocations cannot be edited or deleted; retirement is a separate
+  state-only transition.
+- Product availability does not establish entitlement. Disabled products do
+  not revoke existing paid access, and company product assignment is rejected
+  unless the product is explicitly supported for provisioning.
+- Current seed records are unconfigured and none of the four ERP products is
+  declared provisioning-supported. Payment, entitlement and tenant creation
+  remain Phase 06/07 responsibilities.
+- Catalogue administration functions recheck the exact platform permission
+  in PostgreSQL. HTTP routes require a platform-session authority which the
+  current application cannot issue. Publication/retirement remain unavailable
+  until platform-scoped step-up is implemented; company-scoped grants are not
+  substitutes.

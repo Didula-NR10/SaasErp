@@ -69,6 +69,7 @@ public class FlywayConfig {
                 .locations(location)
                 .schemas(schema)
                 .defaultSchema(schema)
+                .failOnMissingLocations(true)
                 .validateOnMigrate(true)
                 .baselineOnMigrate(false)
                 .cleanDisabled(true)

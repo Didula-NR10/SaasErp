@@ -1,6 +1,6 @@
 # Security requirements traceability matrix
 
-Phase 04 session-foundation traceability revision, 2026-11-27, with Stage 05 implementation disposition and the V9 authorization correction appended 2026-11-28. [ADR-0004](../adr/0004-authentication-and-session-architecture.md) is owner-approved. All 98 canonical IDs are retained, including five retired browser-token records. Source and test definitions are not executed results.
+Phase 04 session-foundation traceability revision, 2026-11-27, with Stage 05 implementation disposition, the V9 authorization correction appended 2026-11-28, and partial Stage 02 metadata-trust evidence added 2026-11-30. [ADR-0004](../adr/0004-authentication-and-session-architecture.md) is owner-approved. All 98 canonical IDs are retained, including five retired browser-token records. Source and test definitions are not executed results.
 
 The matrix uses one entry per requirement to keep all required fields readable. Planned task IDs IMP-<requirement suffix> are local backlog candidates, not invented issue links or claims of verified implementation. Owners are accountable roles requiring assignment to named people. Threat treatments are proposed; source evidence does not establish a green test or deployed control. The underlying canonical positive/negative criteria remain mandatory even when an integrated scenario covers several controls.
 
@@ -27,7 +27,7 @@ P4 labels stay in canonical records to preserve the baseline; every matrix row b
 
 ## Status, conditional scope and release rules
 
-Statuses follow the canonical source records. Partial implementation means a bounded foundation exists but the full canonical control and/or release evidence remains incomplete. SEC-TOKEN-001–005 are retired for browser sessions. Stages 04–05 include tested company authorization, a fail-closed platform authorization gate, operation-bound WebAuthn step-up, dual approval, an atomic company-role assignment foundation, audit and API quotas/boundaries. These do not constitute production authorization of future business mutations or satisfy remaining operational and owner gates. Platform-admin session provisioning and attestation verification remain unavailable, so privileged platform access is denied. Valid stolen cookies may replay; no browser proof-of-possession equivalence is claimed.
+Statuses follow the canonical source records. Partial implementation means a bounded foundation exists but the full canonical control and/or release evidence remains incomplete. SEC-TOKEN-001–005 are retired for browser sessions. Stages 04–05 include tested company authorization, a fail-closed platform authorization gate, operation-bound WebAuthn step-up, dual approval, an atomic company-role assignment foundation, audit and API quotas/boundaries. These do not constitute production authorization of future business mutations or satisfy remaining operational and owner gates. A signed-MDS authenticator trust-policy foundation is implemented with focused tests, but it is not connected to platform credential enrollment or session provisioning; privileged platform access remains denied. Valid stolen cookies may replay; no browser proof-of-possession equivalence is claimed.
 
 Each entry’s release gate means P0 must pass before the applicable feature is exposed; P1 requires completion by its named phase or an approved bounded exception under the baseline policy. No exception silently downgrades mandatory MFA, independent production approval, verified payment or unsupported isolation claims. Existing Phase 03 evidence remains scoped to routed APIs, not fully hostile runtime containment.
 
@@ -50,6 +50,18 @@ The threat scenarios and controls are recorded as Phase 05 future-feature
 scenarios in the [platform threat extension](../platform/platform-security-and-threats.md).
 They remain subject to the canonical threat model's release gates and evidence
 rules.
+
+### Phase 05 Stage 06 operational-management controls — partial
+
+V16 implements support tickets and replies, announcements, notification delivery
+state, dashboard aggregates and operational health summaries. Platform dashboard,
+support, audit, notification, announcement and health operations require exact
+permissions through the existing platform-session authorizer. Public
+announcements expose only published, unexpired `ALL_CUSTOMERS` records. Support
+ticket ownership is account-based; internal replies are separately restricted.
+Notification delivery uses a provider-independent unavailable adapter until a
+reviewed provider is configured. This implementation does not expose tenant ERP
+data, billing/entitlement state or provisioning state.
 
 ## Per-requirement matrix
 

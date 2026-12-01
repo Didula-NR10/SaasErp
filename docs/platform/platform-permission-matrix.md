@@ -1,8 +1,13 @@
 # Platform permission matrix
 
-Status: proposed functional roles. The database currently defines
+Status: proposed functional roles. V14 seeds catalogue permissions for the
+existing platform roles. The database currently defines
 `PLATFORM_SUPER_ADMIN` and `PLATFORM_ADMIN`; Phase 05 must reconcile and
-explicitly grant the additional proposed roles. Company roles (`OWNER`,
+explicitly grant the additional proposed roles. V11 seeds lifecycle/policy
+permission codes. The registration policy read is enforced by a
+platform-session-authorized database function; no policy mutation API exists
+until platform-scoped fresh step-up/session provisioning is available.
+Company roles (`OWNER`,
 `ADMIN`, `MANAGER`, `CASHIER`, `EMPLOYEE`) are a separate scope and never imply
 platform authority. Permissions are exact allowlisted codes; no wildcard
 grants.
@@ -16,21 +21,38 @@ grants.
 | `platform.accounts.reject` | Platform | Reject one verified pending customer account. |
 | `platform.accounts.approve.bulk` | Platform | Request/execute controlled bounded bulk approval under dual control. |
 | `platform.accounts.manage` | Platform | Suspend/reactivate/close through lifecycle controls; not a substitute for approve/reject. |
-| `platform.registration_policy.read` | Platform | Read current global registration policy and version. |
-| `platform.registration_policy.manage` | Platform | Change policy prospectively with step-up and audit. |
+| `platform.registration.policy.read` | Platform | Read current global registration policy and version. |
+| `platform.registration.policy.manage` | Platform | Change policy prospectively with step-up and audit; not currently exposed. |
 | `platform.companies.read` | Platform | Read platform company metadata and lifecycle summaries, not ERP data. |
 | `platform.companies.manage` | Platform | Manage platform company metadata/status under state machine. |
 | `platform.catalog.read` | Platform | Read product and plan catalogue. |
 | `platform.catalog.manage` | Platform | Create/edit drafts and product metadata. |
-| `platform.catalog.publish` | Platform | Publish/retire immutable plan versions. |
+| `platform.catalog.publish` | Platform | Publish/retire immutable plan versions; requires unavailable platform-scoped step-up before an operation can commit. |
 | `platform.admins.read` | Platform | Read platform administrator summaries. |
 | `platform.admins.invite` | Platform | Issue restricted administrator invitation. |
 | `platform.admins.roles.manage` | Platform | Change platform roles through independent controlled authorization. |
 | `platform.admins.sessions.revoke` | Platform | Revoke administrator sessions. |
 | `platform.dashboard.read` | Platform | Read authorized aggregates and explicitly available metrics. |
 | `platform.audit.read` | Platform | Read redacted, paginated platform audit history. |
+| `platform.support.read` | Platform | Read authorized support ticket scope. |
+| `platform.support.manage` | Platform | Assign/update/reply to support tickets without tenant access. |
+| `platform.support.notes` | Platform | Read/create internal support notes. |
+| `platform.notification.read` | Platform | Read notification queue and delivery status. |
+| `platform.notification.manage` | Platform | Manage bounded notification delivery operations. |
+| `platform.announcements.read` | Platform | Read announcement records. |
+| `platform.announcements.manage` | Platform | Create and withdraw announcements. |
+| `platform.announcements.publish` | Platform | Publish announcements under exact permission and step-up policy. |
+| `platform.operations.health.read` | Platform | Read operational health summaries. |
 | `platform.support.read` | Platform | Read tickets within assigned/authorized support scope. |
 | `platform.support.manage` | Platform | Assign/update/reply to support tickets without tenant access. |
+| `company.members.invite` | Company | Invite one employee into the current company; target role is fixed to `EMPLOYEE`. |
+| `company.members.suspend` | Company | Suspend/reactivate a member with operation-bound step-up and independent dual approval. |
+| `company.members.remove` | Company | Remove a member with operation-bound step-up, independent approval and last-owner protection. |
+
+V15 maps these company permissions only to OWNER and ADMIN. Membership reads
+continue to use existing `company.members.read` role mappings. Role changes
+continue to use `company.roles.manage`; no ownership-transfer permission or
+API is granted until its atomic acceptance/approval flow is implemented.
 
 ## Proposed role mapping
 

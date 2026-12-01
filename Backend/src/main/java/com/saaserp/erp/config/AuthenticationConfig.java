@@ -34,16 +34,12 @@ import org.springframework.security.web.authentication.session.CompositeSessionA
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.csrf.*;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
-import org.springframework.session.FlushMode;
-import org.springframework.session.data.redis.config.annotation.web.http.EnableRedisHttpSession;
 import org.springframework.session.web.http.CookieSerializer;
 import org.springframework.session.web.http.DefaultCookieSerializer;
 import org.springframework.session.web.http.SessionRepositoryFilter;
 import org.springframework.web.cors.CorsConfiguration;
 
 @Configuration(proxyBeanMethods = false)
-@EnableRedisHttpSession(maxInactiveIntervalInSeconds = 1800,
-    redisNamespace = "${app.security.session-namespace:hich:auth:sessions}", flushMode = FlushMode.IMMEDIATE)
 public class AuthenticationConfig {
     @Bean IdentityRepository identityRepository(JdbcTemplate jdbc) { return new JdbcIdentityRepository(jdbc); }
     @Bean Clock securityClock() { return Clock.systemUTC(); }
@@ -59,8 +55,9 @@ public class AuthenticationConfig {
             @Value("${app.security.session-namespace:hich:auth:sessions}") String namespace) {
         return new RedisApiRequestQuota(new AuthenticationThrottle(redis, namespace + ":requests"));
     }
-    @Bean RegistrationService registrationService(IdentityRepository identities, PasswordPolicy policy, PasswordEncoder encoder) {
-        return new RegistrationService(identities, policy, encoder::encode);
+    @Bean RegistrationService registrationService(IdentityRepository identities, PasswordPolicy policy,
+            PasswordEncoder encoder, FactorCryptography cryptography) {
+        return new RegistrationService(identities, policy, encoder::encode, cryptography);
     }
     @Bean AuthenticationManager authenticationManager(IdentityRepository identities, PasswordEncoder encoder) {
         return new ProviderManager(new CompanyAuthenticationProvider(passwordProvider(identities,encoder), identities));
@@ -151,8 +148,8 @@ public class AuthenticationConfig {
                 var config = new CorsConfiguration();
                 try { config.setAllowedOrigins(List.of("https://" + hosts.requireHost(request))); }
                 catch (IllegalArgumentException invalid) { return config; }
-                config.setAllowedMethods(List.of("GET", "POST"));
-                config.setAllowedHeaders(List.of("Content-Type", "X-CSRF-TOKEN"));
+                config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE"));
+                config.setAllowedHeaders(List.of("Content-Type", "X-CSRF-TOKEN", "Idempotency-Key"));
                 config.setAllowCredentials(true);
                 return config;
             }))
@@ -183,6 +180,23 @@ public class AuthenticationConfig {
                     "/api/v1/auth/account/password/request-reset",
                     "/api/v1/auth/account/password/reset").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/auth/session").hasAuthority("COMPANY_SESSION")
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/catalog/**").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/announcements").permitAll()
+                .requestMatchers("/api/v1/platform/auth/**").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/platform/bootstrap/enroll", "/api/v1/platform/bootstrap/enroll/options",
+                    "/api/v1/platform/administrators/invitations/accept", "/api/v1/platform/administrators/invitations/accept/options").permitAll()
+                .requestMatchers("/api/v1/platform/step-up/**", "/api/v1/platform/registration-policy/**",
+                    "/api/v1/platform/administrators/**").hasAuthority("PLATFORM_SESSION")
+                .requestMatchers("/api/v1/platform/catalog/**").hasAuthority("PLATFORM_SESSION")
+                .requestMatchers("/api/v1/platform/dashboard").hasAuthority("PLATFORM_SESSION")
+                .requestMatchers("/api/v1/platform/audit-events").hasAuthority("PLATFORM_SESSION")
+                .requestMatchers("/api/v1/platform/support/**").hasAuthority("PLATFORM_SESSION")
+                .requestMatchers("/api/v1/platform/notifications/**").hasAuthority("PLATFORM_SESSION")
+                .requestMatchers("/api/v1/platform/announcements/**").hasAuthority("PLATFORM_SESSION")
+                .requestMatchers("/api/v1/platform/operations/**").hasAuthority("PLATFORM_SESSION")
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/company/invitations/accept").permitAll()
+                .requestMatchers("/api/v1/company/**").hasAuthority("COMPANY_SESSION")
+                .requestMatchers("/api/v1/support/**").hasAuthority("COMPANY_SESSION")
                 .anyRequest().denyAll())
             .exceptionHandling(e -> e
                 .authenticationEntryPoint((request, response, failure) -> SecurityResponses.error(response, 401))
@@ -196,6 +210,9 @@ public class AuthenticationConfig {
                     if(pending!=null && pending.getAttribute(ProtectionSessionState.TRANSACTION) instanceof java.util.UUID transaction
                             && pending.getAttribute(ProtectionSessionState.BINDING) instanceof String binding) {
                         protection.cancel(transaction,binding,request.getHeader("Host"));
+                    }
+                    if(authentication!=null && authentication.getPrincipal() instanceof com.saaserp.erp.platform.identity.domain.PlatformSessionPrincipal platform) {
+                        identities.revokePlatform(platform);
                     }
                     if (authentication != null && authentication.getPrincipal() instanceof SessionGrant grant) {
                         // Commit PostgreSQL revocation before the framework invalidates Redis state or acknowledges logout.

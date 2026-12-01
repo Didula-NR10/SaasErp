@@ -3,6 +3,7 @@ package com.saaserp.erp.platform.identity;
 import com.saaserp.erp.platform.identity.application.IdentityRepository;
 import com.saaserp.erp.platform.identity.domain.SessionGrant;
 import com.saaserp.erp.shared.tenant.application.TenantContextHolder;
+import com.saaserp.erp.ErpApplication;
 import jakarta.servlet.http.Cookie;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -33,7 +34,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /** Owner-run tests: real existing PostgreSQL/Redis, no container creation or administrator login. */
-@SpringBootTest
+@SpringBootTest(classes = ErpApplication.class)
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class AuthenticationIntegrationTest {
@@ -71,9 +72,9 @@ class AuthenticationIntegrationTest {
         assertThat(fixtures.queryForObject("SELECT current_database()", String.class)).isEqualTo("hich_erp_test");
         account = UUID.randomUUID(); companyA = UUID.randomUUID(); companyB = UUID.randomUUID();
         email = account + "@example.test"; source = "source-" + account; ownedLimiterIdentities.add(email);
-        fixtures.update("INSERT INTO platform.accounts(id, normalized_email, password_hash, status, email_verified) VALUES (?,?,?,'ACTIVE',true)", account,email,encoder.encode(PASSWORD));
+        fixtures.update("INSERT INTO platform.accounts(id, normalized_email, password_hash, status, email_verified,email_verified_at) VALUES (?,?,?,'ACTIVE',true,CURRENT_TIMESTAMP)", account,email,encoder.encode(PASSWORD));
         fixtures.update("INSERT INTO platform.auth_companies(id,hostname,status,entitled,mfa_required) VALUES (?,?,'ACTIVE',true,false),(?,?,'ACTIVE',true,false)",companyA,A,companyB,B);
-        fixtures.update("INSERT INTO platform.company_memberships(account_id,company_id,active,mfa_required) VALUES (?,?,true,false),(?,?,true,false)",account,companyA,account,companyB);
+        fixtures.update("INSERT INTO platform.company_memberships(account_id,company_id,membership_status,mfa_required) VALUES (?,?, 'ACTIVE',false),(?,?, 'ACTIVE',false)",account,companyA,account,companyB);
     }
     @AfterEach void deleteOnlyOwnedRowsAndKeys() throws Exception {
         try {
@@ -82,7 +83,6 @@ class AuthenticationIntegrationTest {
                 fixtures.update("DELETE FROM platform.authentication_sessions WHERE account_id = ?", account);
                 fixtures.update("DELETE FROM platform.company_memberships WHERE account_id = ?", account);
                 fixtures.update("DELETE FROM platform.accounts WHERE id = ?", account);
-                fixtures.update("DELETE FROM platform.accounts WHERE normalized_email = ?", "new-" + email);
                 fixtures.update("DELETE FROM platform.auth_companies WHERE id IN (?,?)",companyA,companyB);
                 for (String value : ownedLimiterIdentities) redis.delete(NS + ":limits:account:" + digest(value));
                 redis.delete(NS + ":limits:source:" + digest(source));
@@ -151,6 +151,25 @@ class AuthenticationIntegrationTest {
         Cookie cookie = authenticated();
         mvc.perform(request(get("/api/v1/anything"),A).cookie(cookie)).andExpect(status().isForbidden());
     }
+    @Test void publicCatalogueListsProductsButNeverUnconfiguredPlansAsPurchasable() throws Exception {
+        var productsResponse = mvc.perform(request(get("/api/v1/catalog/products"),A))
+            .andExpect(status().isOk()).andReturn();
+        var products = json.readTree(productsResponse.getResponse().getContentAsString()).path("items");
+        assertThat(products.size()).isEqualTo(4);
+        for (var product : products) {
+            assertThat(product.path("purchaseAvailable").asBoolean()).isFalse();
+        }
+
+        var plansResponse = mvc.perform(request(get("/api/v1/catalog/products/mobile_shop/plans"),A))
+            .andExpect(status().isOk()).andReturn();
+        var plans = json.readTree(plansResponse.getResponse().getContentAsString());
+        assertThat(plans.path("items")).isEmpty();
+        assertThat(plans.path("totalElements").asLong()).isZero();
+    }
+    @Test void catalogueAdministrationRequiresAPlatformSession() throws Exception {
+        mvc.perform(request(get("/api/v1/platform/catalog/products"),A))
+            .andExpect(status().isUnauthorized());
+    }
     @Test void cookieCannotBeManuallyReusedAtAnotherCompany() throws Exception {
         Cookie cookie = authenticated();
         mvc.perform(request(get("/api/v1/auth/session"),B).cookie(cookie)).andExpect(status().isUnauthorized());
@@ -167,13 +186,13 @@ class AuthenticationIntegrationTest {
     }
     @Test void membershipRemovalAndReactivationCannotResurrectAnOldSession() throws Exception {
         Cookie cookie = authenticated();
-        fixtures.update("UPDATE platform.company_memberships SET active = false WHERE account_id = ?",account);
-        fixtures.update("UPDATE platform.company_memberships SET active = true WHERE account_id = ?",account);
+        fixtures.update("UPDATE platform.company_memberships SET membership_status = 'SUSPENDED' WHERE account_id = ?",account);
+        fixtures.update("UPDATE platform.company_memberships SET membership_status = 'ACTIVE' WHERE account_id = ?",account);
         mvc.perform(request(get("/api/v1/auth/session"),A).cookie(cookie)).andExpect(status().isUnauthorized());
     }
     @Test void accountDisabledAndReenabledCannotResurrectAnOldSession() throws Exception {
         Cookie cookie = authenticated();
-        fixtures.update("UPDATE platform.accounts SET status = 'DISABLED' WHERE id = ?",account);
+        fixtures.update("UPDATE platform.accounts SET status = 'SUSPENDED' WHERE id = ?",account);
         fixtures.update("UPDATE platform.accounts SET status = 'ACTIVE' WHERE id = ?",account);
         mvc.perform(request(get("/api/v1/auth/session"),A).cookie(cookie)).andExpect(status().isUnauthorized());
     }
@@ -225,11 +244,12 @@ class AuthenticationIntegrationTest {
     @Test void runtimeCannotSelfActivateAccountsOrGrantMembership() {
         assertThatThrownBy(() -> runtime.update("UPDATE platform.accounts SET status = 'ACTIVE' WHERE id = ?",account))
             .isInstanceOf(org.springframework.dao.DataAccessException.class);
-        assertThatThrownBy(() -> runtime.update("UPDATE platform.company_memberships SET active = true WHERE account_id = ?",account))
+        assertThatThrownBy(() -> runtime.update("UPDATE platform.company_memberships SET membership_status = 'ACTIVE' WHERE account_id = ?",account))
             .isInstanceOf(org.springframework.dao.DataAccessException.class);
     }
     @Test void normalizedUniqueConstraintPreventsDuplicateAccounts() {
-        assertThat(identities.registerPending(UUID.randomUUID(),email,encoder.encode(PASSWORD))).isFalse();
+        assertThat(identities.registerCustomer(UUID.randomUUID(),email,encoder.encode(PASSWORD),
+            A,"d".repeat(64),"test-encrypted-delivery")).isFalse();
         assertThat(runtime.queryForObject("SELECT count(*) FROM platform.accounts WHERE normalized_email = ?",Long.class,email)).isEqualTo(1L);
     }
     @Test void registrationIsPendingUnverifiedAndGenericOnDuplicate() throws Exception {
@@ -241,10 +261,13 @@ class AuthenticationIntegrationTest {
                 .andExpect(status().isAccepted()).andExpect(content().string(""));
         }
         var row = runtime.queryForMap("SELECT status,email_verified,password_hash,id FROM platform.accounts WHERE normalized_email = ?",registered);
-        assertThat(row.get("status")).isEqualTo("PENDING");
+        assertThat(row.get("status")).isEqualTo("PENDING_EMAIL");
         assertThat(row.get("email_verified")).isEqualTo(false);
         assertThat((String)row.get("password_hash")).startsWith("$argon2id$");
         assertThat(runtime.queryForObject("SELECT count(*) FROM platform.company_memberships WHERE account_id = ?",Long.class,row.get("id"))).isZero();
+        assertThat(runtime.queryForObject("SELECT count(*) FROM platform.account_registrations WHERE account_id = ?",Long.class,row.get("id"))).isEqualTo(1L);
+        assertThat(runtime.queryForObject("SELECT manual_approval_required FROM platform.account_registrations WHERE account_id = ?",Boolean.class,row.get("id"))).isTrue();
+        assertThat(runtime.queryForObject("SELECT count(*) FROM platform.account_tokens WHERE account_id=? AND purpose='EMAIL_VERIFY'",Long.class,row.get("id"))).isEqualTo(1L);
     }
     @Test void invalidAndCompromisedRegistrationIsRejected() throws Exception {
         var csrf = csrf(A);
@@ -275,13 +298,18 @@ class AuthenticationIntegrationTest {
         String hash = encoder.encode(PASSWORD);
         var ready = new java.util.concurrent.CountDownLatch(1);
         try (var workers = java.util.concurrent.Executors.newFixedThreadPool(2)) {
-            var first = workers.submit(() -> { ready.await(); return identities.registerPending(UUID.randomUUID(),registered,hash); });
-            var second = workers.submit(() -> { ready.await(); return identities.registerPending(UUID.randomUUID(),registered,hash); });
+            var first = workers.submit(() -> { ready.await(); return registerCustomer(registered,hash); });
+            var second = workers.submit(() -> { ready.await(); return registerCustomer(registered,hash); });
             ready.countDown();
             int winners = (first.get(10,java.util.concurrent.TimeUnit.SECONDS) ? 1 : 0)
                 + (second.get(10,java.util.concurrent.TimeUnit.SECONDS) ? 1 : 0);
             assertThat(winners).isEqualTo(1);
         }
+    }
+
+    private boolean registerCustomer(String normalizedEmail,String encodedPassword) {
+        return identities.registerCustomer(UUID.randomUUID(),normalizedEmail,encodedPassword,
+            A,digest(UUID.randomUUID().toString()),"test-encrypted-delivery");
     }
     private Cookie authenticated() throws Exception { return cookie(login(A,csrf(A),PASSWORD).andExpect(status().isNoContent()).andReturn()); }
     private Csrf csrf(String host) throws Exception {

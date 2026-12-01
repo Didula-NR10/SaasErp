@@ -1,7 +1,10 @@
 # Phase 05 test strategy
 
-Stage 01 adds no tests or code. This is the required verification plan for
-implementation. Use current JUnit/Spring/MockMvc, PostgreSQL and Redis test
+The Stage 01 design was documentation-only. Stage 03 adds lifecycle/policy
+foundation tests, Stage 04 adds catalogue service, PostgreSQL migration/
+privilege and public/admin route coverage, and Stage 05 adds membership state,
+invitation and restricted MFA-enrollment coverage. Remaining items below are required
+before Phase 05 acceptance. Use current JUnit/Spring/MockMvc, PostgreSQL and Redis test
 infrastructure, migration/privilege fixtures and ArchUnit rules. Keep tests
 focused on new behavior and preserve the complete Phase 04 suite.
 
@@ -11,8 +14,10 @@ focused on new behavior and preserve the complete Phase 04 suite.
 | --- | --- |
 | Domain unit | Registration snapshot and lifecycle transition matrix; email verification separate from admin approval; no transitions from rejected/closed; company/entitlement/provisioning separation; subdomain normalization/reserved labels; plan version immutability; ownership and invitation invariants. |
 | Application unit | Use-case permission requirements, fail-closed policy port, expected-version checks, idempotency and DTO allowlist; notification/audit interaction occurs exactly once; exceptions are surfaced rather than defaulted. |
+| Catalogue unit/API | Page and product-code bounds; public responses contain available products only and never present drafts as purchase terms; platform session/permission required for admin paths; unsupported currencies and invalid draft fields rejected. |
 | PostgreSQL migration/privilege integration | Apply every pending platform migration with restricted migrator; test singleton default/checks, FKs/unique/check constraints, version triggers, audit immutability, outbox writes, approved function behavior, runtime direct-DML denial, no history access, no cross-schema grants and no modified V1–V9 checksums. |
 | PostgreSQL transaction integration | Real concurrent transactions against registration/policy row; email verification versus approval; two approvals; reject versus approve; bulk overlaps; invite accept races; subdomain collision; owner transfer races. Assert committed rows, not mocked ordering. |
+| Stage 05 membership integration | Legacy `active` migration mapping; no runtime table DML; invitation target/email/company/role/expiry checks; idempotency; atomic acceptance/replay rejection; pending MFA enrollment grants no session; factor enrollment activates; suspension/removal fences sessions; dual approval enforces target/requester/approver distinction and last-owner invariant. |
 | HTTP/Spring security integration | Exact host/origin, CSRF, platform session hardware evidence, permissions, role removal/current state, idempotency, status codes, generic errors, quotas, no-cache headers, DTO fields and inaccessible IDs. Company session, anonymous, wrong host and stale Redis authority must fail. |
 | Notification/audit integration | State/audit/outbox atomic commit and rollback; deterministic deduplication; retries; provider failure; no token/secret in stored plaintext, logs, audit or DTO; rejection/approval notification template correctness. |
 | Architecture | Domain independence, API-to-application dependency, application port/infrastructure direction, no platform persistence access from other modules, no tenant schema side door, no dependency from account management to billing/provisioning implementations. |
