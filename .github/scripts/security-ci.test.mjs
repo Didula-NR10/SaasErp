@@ -366,9 +366,11 @@ test('automatic-analysis configuration excludes only exact immutable migrations 
   assert.ok(paths.every(path => !path.includes('*')));
 });
 
-test('Gitleaks exceptions contain only the two owner-reviewed historical fingerprints', () => {
+test('Gitleaks exceptions contain only the four owner-reviewed historical fingerprints', () => {
   assert.deepEqual(readFileSync('.gitleaksignore', 'utf8').trim().split('\n'), [
     'f8732921a9b1127064990557c2eb407c9efbc901:docs/security/phase04-authentication-foundation.md:generic-api-key:107',
     'f8732921a9b1127064990557c2eb407c9efbc901:docs/security/security-acceptance-criteria.md:generic-api-key:191',
+    'c37dab57a60697d5a2c32065200481cbafec813e:docs/security/phase04-authentication-foundation.md:generic-api-key:107',
+    'c37dab57a60697d5a2c32065200481cbafec813e:docs/security/security-acceptance-criteria.md:generic-api-key:191',
   ]);
 });

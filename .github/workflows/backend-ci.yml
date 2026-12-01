@@ -161,5 +161,11 @@ jobs:
             -Dapp.main-class=com.saaserp.erp.config.CentralSchemaBootstrap \
             "-Dspring-boot.run.arguments=--baseline-central-v1 hich_erp_test"
 
+      - name: Generate ephemeral administrator authenticator test certificates
+        run: |
+          set -euo pipefail
+          mvn -B -ntp clean
+          bash ../.github/scripts/generate-admin-test-authenticator-certificates.sh
+
       - name: Build and run tests
-        run: mvn -B -ntp clean verify
+        run: mvn -B -ntp verify
