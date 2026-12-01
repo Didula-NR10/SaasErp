@@ -13,6 +13,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
+import com.saaserp.erp.ErpApplication;
 import com.saaserp.erp.shared.tenant.application.TenantContext;
 import com.saaserp.erp.shared.tenant.application.TenantContextHolder;
 import com.saaserp.erp.shared.tenant.domain.TenantId;
@@ -38,7 +39,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /** Requires the explicitly reviewed test-only fixtures in docs/architecture/hibernate-tenant-routing.md. */
-@SpringBootTest
+@SpringBootTest(classes = ErpApplication.class)
 @ActiveProfiles("test")
 @Timeout(value = 30, unit = TimeUnit.SECONDS)
 class TenantRoutingDatabaseIntegrationTest {

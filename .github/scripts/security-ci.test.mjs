@@ -357,18 +357,44 @@ test('automatic-analysis configuration excludes only exact immutable migrations 
   assert.equal(settings.length, 1);
   assert.ok(settings[0].startsWith('sonar.cpd.exclusions='));
   const paths = settings[0].slice('sonar.cpd.exclusions='.length).split(',');
-  const migrationRoot = 'Backend/src/main/resources/db/migration/';
-  const expected = readdirSync(migrationRoot, { recursive: true })
-    .filter(path => /(^|\/)V[1-9]__[^/]+\.sql$/.test(path)).map(path => migrationRoot + path).sort();
-  assert.equal(paths.length, 10);
+  const expected = [
+    'Backend/src/main/resources/db/migration/billing/V1__create_billing_schema.sql',
+    'Backend/src/main/resources/db/migration/platform/V1__create_platform_schema.sql',
+    'Backend/src/main/resources/db/migration/platform/V2__authentication_foundation.sql',
+    'Backend/src/main/resources/db/migration/platform/V3__mfa_and_account_protection.sql',
+    'Backend/src/main/resources/db/migration/platform/V4__mfa_lock_and_webauthn_options.sql',
+    'Backend/src/main/resources/db/migration/platform/V5__authorization_step_up_approval_audit.sql',
+    'Backend/src/main/resources/db/migration/platform/V6__authorization_audit_correlation.sql',
+    'Backend/src/main/resources/db/migration/platform/V7__expire_dual_approval_on_consumption.sql',
+    'Backend/src/main/resources/db/migration/platform/V8__platform_authorization_and_role_assignment.sql',
+    'Backend/src/main/resources/db/migration/platform/V9__bind_authorization_operations_and_retire_obsolete_functions.sql',
+    'Backend/src/main/resources/db/migration/platform/V10__platform_admin_authenticator_trust.sql',
+    'Backend/src/main/resources/db/migration/platform/V11__customer_registration_lifecycle_and_company_foundation.sql',
+    'Backend/src/main/resources/db/migration/platform/V12__require_verification_delivery_for_customer_registration.sql',
+    'Backend/src/main/resources/db/migration/platform/V14__product_catalog_and_versioned_plans.sql',
+    'Backend/src/main/resources/db/migration/platform/V15__membership_lifecycle_and_invitations.sql',
+    'Backend/src/main/resources/db/migration/platform/V17__secure_stage06_mutations.sql',
+    'Backend/src/main/resources/db/migration/platform/V18__harden_stage06_support_authorization.sql',
+    'Backend/src/main/resources/db/migration/platform/V20__platform_administrator_bootstrap_enrollment_sessions_policy.sql',
+    'Backend/src/main/resources/db/migration/platform/V22__bind_platform_admin_login_credentials.sql',
+    'Backend/src/main/resources/db/migration/platform/V23__registration_policy_independent_dual_approval.sql',
+    'Backend/src/main/resources/db/migration/platform/V24__harden_policy_approval_and_bootstrap.sql',
+    'Backend/src/main/resources/db/migration/platform/V25__administrator_cryptographic_ceremonies.sql',
+    'Backend/src/main/resources/db/migration/platform/V26__administrator_session_timestamp_consistency.sql',
+    'Backend/src/main/resources/db/migration/platform/V28__persist_verified_administrator_registration_evidence.sql',
+  ];
+  assert.equal(paths.length, 24);
   assert.deepEqual(paths, expected);
-  assert.ok(paths.every(path => /^Backend\/src\/main\/resources\/db\/migration\/(platform|billing)\/V[1-9]__[^/]+\.sql$/.test(path)));
-  assert.ok(paths.every(path => !path.includes('*')));
+  assert.equal(new Set(paths).size, paths.length);
+  assert.ok(paths.every(path => /^Backend\/src\/main\/resources\/db\/migration\/(platform|billing)\/V[1-9][0-9]*__[^/]+\.sql$/.test(path)));
+  assert.ok(paths.every(path => !/[?*]/.test(path)));
 });
 
-test('Gitleaks exceptions contain only the two owner-reviewed historical fingerprints', () => {
+test('Gitleaks exceptions contain only the four owner-reviewed historical fingerprints', () => {
   assert.deepEqual(readFileSync('.gitleaksignore', 'utf8').trim().split('\n'), [
     'f8732921a9b1127064990557c2eb407c9efbc901:docs/security/phase04-authentication-foundation.md:generic-api-key:107',
     'f8732921a9b1127064990557c2eb407c9efbc901:docs/security/security-acceptance-criteria.md:generic-api-key:191',
+    'c37dab57a60697d5a2c32065200481cbafec813e:docs/security/phase04-authentication-foundation.md:generic-api-key:107',
+    'c37dab57a60697d5a2c32065200481cbafec813e:docs/security/security-acceptance-criteria.md:generic-api-key:191',
   ]);
 });

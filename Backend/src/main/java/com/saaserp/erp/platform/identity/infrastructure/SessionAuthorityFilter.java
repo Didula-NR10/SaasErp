@@ -2,6 +2,7 @@ package com.saaserp.erp.platform.identity.infrastructure;
 
 import com.saaserp.erp.platform.identity.application.IdentityRepository;
 import com.saaserp.erp.platform.identity.domain.SessionGrant;
+import com.saaserp.erp.platform.identity.domain.PlatformSessionPrincipal;
 import com.saaserp.erp.platform.audit.application.SecurityAudit;
 import com.saaserp.erp.platform.audit.application.SecurityAuditEvent;
 import com.saaserp.erp.platform.audit.application.SecurityAuditEvent.Action;
@@ -18,6 +19,8 @@ import java.io.IOException;
 import java.time.Clock;
 import java.time.Instant;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /** Mediate every restored session before logout, authentication or endpoint authorization. */
@@ -56,8 +59,30 @@ public final class SessionAuthorityFilter extends OncePerRequestFilter {
             }
         }
         var auth = SecurityContextHolder.getContext().getAuthentication();
+        Object savedPlatform = request.getSession(false)==null?null:
+            request.getSession(false).getAttribute("HICH_PLATFORM_SESSION");
+        if(savedPlatform instanceof PlatformSessionPrincipal platform
+            && (auth==null||!auth.isAuthenticated())) {
+            if(!"admin.hich.com".equals(hostname)||!platform.hostname().equals(hostname)||!identities.isCurrent(platform)) {
+                SecurityResponses.error(response,401);return;
+            }
+            var authentication=new UsernamePasswordAuthenticationToken(platform,null,
+                java.util.List.of(new SimpleGrantedAuthority("PLATFORM_SESSION")));
+            SecurityContextHolder.getContext().setAuthentication(authentication);
+            auth=authentication;
+        }
         if (auth != null && auth.isAuthenticated()) {
             var session = request.getSession(false);
+            if(auth.getPrincipal() instanceof PlatformSessionPrincipal platform) {
+                if(!"admin.hich.com".equals(hostname)||session==null
+                    ||!platform.hostname().equals(hostname)||!identities.isCurrent(platform)) {
+                    SecurityContextHolder.clearContext();
+                    if(session!=null)session.invalidate();
+                    SecurityResponses.error(response,401);return;
+                }
+                chain.doFilter(request,response);
+                return;
+            }
             if (!(auth.getPrincipal() instanceof SessionGrant grant) || session == null
                     || !grant.hostname().equals(hostname)
                     || grant.expired(clock.instant(), Instant.ofEpochMilli(session.getLastAccessedTime()))

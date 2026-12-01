@@ -1,6 +1,6 @@
 # Security requirements traceability matrix
 
-Phase 04 session-foundation traceability revision, 2026-11-27, with Stage 05 implementation disposition and the V9 authorization correction appended 2026-11-28. [ADR-0004](../adr/0004-authentication-and-session-architecture.md) is owner-approved. All 98 canonical IDs are retained, including five retired browser-token records. Source and test definitions are not executed results.
+Phase 04 session-foundation traceability revision, 2026-11-27, with Stage 05 implementation disposition, the V9 authorization correction appended 2026-11-28, and partial Stage 02 metadata-trust evidence added 2026-11-30. [ADR-0004](../adr/0004-authentication-and-session-architecture.md) is owner-approved. All 98 canonical IDs are retained, including five retired browser-token records. Source and test definitions are not executed results.
 
 The matrix uses one entry per requirement to keep all required fields readable. Planned task IDs IMP-<requirement suffix> are local backlog candidates, not invented issue links or claims of verified implementation. Owners are accountable roles requiring assignment to named people. Threat treatments are proposed; source evidence does not establish a green test or deployed control. The underlying canonical positive/negative criteria remain mandatory even when an integrated scenario covers several controls.
 
@@ -14,7 +14,7 @@ The supplied numbered roadmap is authoritative for scheduling. Existing Task 01 
 | Phase 02 — Software architecture foundation (completed milestone) | Shared ADR/module/ArchUnit rules and principles; maintain dependencies. | No API-to-infrastructure bypass, speculative service boundaries or weakened architecture tests. |
 | Phase 03 — Database and multi-tenancy (completed milestone) | P3-MAINTAIN. | Preserve scoped context/routing/reset/cache tests; do not mislabel inactive persistence/authenticated resolution as delivered. |
 | Phase 04 — Authentication, authorization and security architecture | P4-DESIGN, P4-IMPLEMENT, identity cryptography/recovery/audit primitives. | Approved native session architecture; identity/MFA/session/security-state tests before exposure. |
-| Phase 05 — Platform management | Account, company membership/roles, notification, audit and privileged assignment management. | Current membership/permission enforcement, independent privileged/recovery approvals and audit. |
+| Phase 05 — Platform management | Account lifecycle and prospective registration approval policy, company membership/roles, notification, audit and privileged assignment management. See the [Phase 05 platform design set](../platform/phase05-implementation-plan.md). | Preserve Phase 04 controls; fail-closed PostgreSQL policy reads, explicit platform permissions, verified-email/admin-approval separation, operation-bound step-up, independent approvals where required, transactional audit/outbox and race-safe state transitions. |
 | Phase 06 — Billing, payment gateway and subscriptions | BILLING, ERP-SALES/BILLING billing portion, entitlement eligibility. | Signature/original-byte verification, freshness/replay/idempotency, authoritative settlement/price and server entitlements before paid activation. |
 | Phase 07 — Tenant provisioning | TENANT-ACTIVATION and TENANT-HARDENING; async tenant boundary. | Restricted verified provisioning, separate tenant persistence, proven central-authority/tenant transaction fence and stronger database-enforced privilege design. Earlier gate applies if stronger assurance is claimed earlier. |
 | Phase 08 — Shared ERP core | ERP, ERP-INVENTORY/PURCHASING, ERP-SALES/BILLING sales portion, shared files. | Object/field/company checks, ledger/stock/financial invariants, bound approvals and upload safety before module exposure. |
@@ -27,9 +27,41 @@ P4 labels stay in canonical records to preserve the baseline; every matrix row b
 
 ## Status, conditional scope and release rules
 
-Statuses follow the canonical source records. Partial implementation means a bounded foundation exists but the full canonical control and/or release evidence remains incomplete. SEC-TOKEN-001–005 are retired for browser sessions. Stages 04–05 include tested company authorization, a fail-closed platform authorization gate, operation-bound WebAuthn step-up, dual approval, an atomic company-role assignment foundation, audit and API quotas/boundaries. These do not constitute production authorization of future business mutations or satisfy remaining operational and owner gates. Platform-admin session provisioning and attestation verification remain unavailable, so privileged platform access is denied. Valid stolen cookies may replay; no browser proof-of-possession equivalence is claimed.
+Statuses follow the canonical source records. Partial implementation means a bounded foundation exists but the full canonical control and/or release evidence remains incomplete. SEC-TOKEN-001–005 are retired for browser sessions. Stages 04–05 include tested company authorization, a fail-closed platform authorization gate, operation-bound WebAuthn step-up, dual approval, an atomic company-role assignment foundation, audit and API quotas/boundaries. These do not constitute production authorization of future business mutations or satisfy remaining operational and owner gates. A signed-MDS authenticator trust-policy foundation is implemented with focused tests, but it is not connected to platform credential enrollment or session provisioning; privileged platform access remains denied. Valid stolen cookies may replay; no browser proof-of-possession equivalence is claimed.
 
 Each entry’s release gate means P0 must pass before the applicable feature is exposed; P1 requires completion by its named phase or an approved bounded exception under the baseline policy. No exception silently downgrades mandatory MFA, independent production approval, verified payment or unsupported isolation claims. Existing Phase 03 evidence remains scoped to routed APIs, not fully hostile runtime containment.
+
+### Phase 05 customer registration approval traceability — proposed
+
+This feature-level mapping supplements, and does not replace or weaken, any of
+the 98 canonical security requirements or their positive/negative criteria.
+The controls below are planned; no Phase 05 registration-approval route or
+policy store is implemented by this documentation.
+
+| Requirement | Planned control and verification | Design reference |
+| --- | --- | --- |
+| Default-on, centrally managed policy | Seed one platform-schema policy row with manual approval enabled; runtime changes require exact permission and fresh platform step-up; direct runtime DML denied. | [Database design](../platform/platform-database-design.md), [permission matrix](../platform/platform-permission-matrix.md), [API contracts](../platform/platform-api-contracts.md). |
+| Email verification remains distinct from approval | Every registration starts unverified; verified manual-policy registrations remain pending; disabled policy permits activation only after verification and all Phase 04 requirements. | [Lifecycle rules](../platform/platform-lifecycle-rules.md), [acceptance criteria](../platform/platform-acceptance-criteria.md). |
+| Prospective-only policy change and fail-closed behavior | Immutable registration policy snapshot/version; policy read and mutation serialize on the PostgreSQL writer; missing/unavailable state denies registration; existing account states do not change. | [Domain model](../platform/platform-domain-model.md), [database design](../platform/platform-database-design.md), [test strategy](../platform/platform-test-strategy.md). |
+| Authorized individual/bulk decisions | Dedicated approve/reject/bulk permissions, verified pending-state check, expected-version locking, bounded explicit bulk set, operation digest and independent approval. | [Permission matrix](../platform/platform-permission-matrix.md), [API contracts](../platform/platform-api-contracts.md), [security extension](../platform/platform-security-and-threats.md). |
+| Audit, notifications and administration dashboard | State/audit/outbox commit together; no secret-bearing notifications; pending count/search/filter/page is permission checked and bounded. | [Lifecycle rules](../platform/platform-lifecycle-rules.md), [acceptance criteria](../platform/platform-acceptance-criteria.md), [test strategy](../platform/platform-test-strategy.md). |
+
+The threat scenarios and controls are recorded as Phase 05 future-feature
+scenarios in the [platform threat extension](../platform/platform-security-and-threats.md).
+They remain subject to the canonical threat model's release gates and evidence
+rules.
+
+### Phase 05 Stage 06 operational-management controls — partial
+
+V16 implements support tickets and replies, announcements, notification delivery
+state, dashboard aggregates and operational health summaries. Platform dashboard,
+support, audit, notification, announcement and health operations require exact
+permissions through the existing platform-session authorizer. Public
+announcements expose only published, unexpired `ALL_CUSTOMERS` records. Support
+ticket ownership is account-based; internal replies are separately restricted.
+Notification delivery uses a provider-independent unavailable adapter until a
+reviewed provider is configured. This implementation does not expose tenant ERP
+data, billing/entitlement state or provisioning state.
 
 ## Per-requirement matrix
 

@@ -28,6 +28,7 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
+		<app.main-class>com.saaserp.erp.ErpApplication</app.main-class>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -124,6 +125,11 @@
             <artifactId>spring-security-webauthn</artifactId>
         </dependency>
         <dependency>
+            <groupId>com.webauthn4j</groupId>
+            <artifactId>webauthn4j-metadata</artifactId>
+            <version>0.31.11.RELEASE</version>
+        </dependency>
+        <dependency>
             <groupId>com.eatthepath</groupId>
             <artifactId>java-otp</artifactId>
             <version>1.0.0</version>
@@ -131,10 +137,21 @@
 	</dependencies>
 
 	<build>
+		<testResources>
+			<testResource>
+				<directory>src/test/resources</directory>
+			</testResource>
+			<testResource>
+				<directory>${project.build.directory}/generated-test-resources</directory>
+			</testResource>
+		</testResources>
 		<plugins>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+				<configuration>
+					<mainClass>${app.main-class}</mainClass>
+				</configuration>
 			</plugin>
 		</plugins>
 	</build>

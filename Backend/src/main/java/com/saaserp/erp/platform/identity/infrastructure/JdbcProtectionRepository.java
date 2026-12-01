@@ -41,7 +41,8 @@ public final class JdbcProtectionRepository implements ProtectionRepository {
             WHERE s.id=? AND s.account_id=? AND s.company_id=? AND s.hostname=?
                 AND s.revoked_at IS NULL AND s.account_version=a.security_version
                 AND s.membership_version=m.security_version AND s.company_version=c.security_version
-                AND a.status='ACTIVE' AND a.email_verified AND m.active AND c.status='ACTIVE' AND c.entitled
+                AND a.status='ACTIVE' AND a.email_verified AND m.membership_status='ACTIVE'
+                AND c.status='ACTIVE' AND c.entitled
                 AND c.hostname=s.hostname AND a.security_version=? AND m.security_version=? AND c.security_version=?
                 AND s.created_at + CASE WHEN s.privileged_session THEN INTERVAL '8 hours' ELSE INTERVAL '12 hours' END > CURRENT_TIMESTAMP
             """,(rs,n)->{
@@ -60,13 +61,15 @@ public final class JdbcProtectionRepository implements ProtectionRepository {
             INSERT INTO platform.mfa_transactions(id,account_id,company_id,hostname,binding_hash,
                 account_version,membership_version,company_version,initial_enrollment)
             SELECT ?,a.id,c.id,c.hostname,?,a.security_version,m.security_version,c.security_version,
-                NOT EXISTS(SELECT 1 FROM platform.webauthn_credentials w WHERE w.account_id=a.id AND w.company_id=c.id)
-                AND NOT EXISTS(SELECT 1 FROM platform.account_totp o WHERE o.account_id=a.id AND o.company_id=c.id AND o.enabled)
-                AND NOT m.mfa_enrolled AND COALESCE(pg_catalog.clock_timestamp()<m.mfa_enrollment_until,false)
+                (m.membership_status='PENDING_ENROLLMENT'
+                OR (NOT EXISTS(SELECT 1 FROM platform.webauthn_credentials w WHERE w.account_id=a.id AND w.company_id=c.id)
+                    AND NOT EXISTS(SELECT 1 FROM platform.account_totp o WHERE o.account_id=a.id AND o.company_id=c.id AND o.enabled)
+                    AND NOT m.mfa_enrolled AND COALESCE(pg_catalog.clock_timestamp()<m.mfa_enrollment_until,false)))
             FROM platform.accounts a JOIN platform.company_memberships m ON m.account_id=a.id
             JOIN platform.auth_companies c ON c.id=m.company_id
             WHERE a.id=? AND a.security_version=? AND c.hostname=? AND a.status='ACTIVE'
-                AND a.email_verified AND m.active AND c.status='ACTIVE' AND c.entitled RETURNING id
+                AND a.email_verified AND m.membership_status IN ('ACTIVE','PENDING_ENROLLMENT')
+                AND c.status='ACTIVE' AND c.entitled RETURNING id
             """,(rs,n)->rs.getObject(1,UUID.class),id,binding,account,version,host);
         if(ids.size()!=1)throw new ProtectionFailure();return ids.getFirst();
     }
@@ -84,10 +87,14 @@ public final class JdbcProtectionRepository implements ProtectionRepository {
             JOIN platform.auth_companies c ON c.id=m.company_id
             WHERE t.id=? AND t.binding_hash=? AND t.hostname=? AND c.hostname=t.hostname
                 AND NOT t.completed AND pg_catalog.clock_timestamp()<t.expires_at AND t.attempts<=10
-                AND a.status='ACTIVE' AND a.email_verified AND m.active AND c.status='ACTIVE' AND c.entitled
+                AND a.status='ACTIVE' AND a.email_verified
+                AND m.membership_status IN ('ACTIVE','PENDING_ENROLLMENT')
+                AND c.status='ACTIVE' AND c.entitled
                 AND a.security_version=t.account_version AND m.security_version=t.membership_version
                 AND c.security_version=t.company_version
-                AND (NOT t.initial_enrollment OR t.recovery_only OR pg_catalog.clock_timestamp()<m.mfa_enrollment_until)
+                AND (NOT t.initial_enrollment OR t.recovery_only
+                    OR m.membership_status='PENDING_ENROLLMENT'
+                    OR pg_catalog.clock_timestamp()<m.mfa_enrollment_until)
             """,(rs,n)->state(rs),id,binding,host);
         if(states.size()!=1)throw new ProtectionFailure();
         if(lock && !Boolean.TRUE.equals(jdbc.queryForObject("SELECT NOT completed AND pg_catalog.clock_timestamp()<expires_at FROM platform.mfa_transactions WHERE id=?",Boolean.class,id)))throw new ProtectionFailure();
@@ -233,8 +240,10 @@ public final class JdbcProtectionRepository implements ProtectionRepository {
             SELECT ?,a.id,?,?,a.normalized_email,a.security_version,c.id,c.security_version,m.security_version
             FROM platform.accounts a LEFT JOIN platform.auth_companies c ON c.hostname=?
             LEFT JOIN platform.company_memberships m ON m.account_id=a.id AND m.company_id=c.id
-            WHERE a.normalized_email=? AND a.status<>'DISABLED'
-                AND (?='EMAIL_VERIFY' AND NOT a.email_verified OR ?='PASSWORD_RESET' AND a.email_verified OR ?='MFA_ENROLL' AND a.email_verified)
+            WHERE a.normalized_email=?
+                AND (?='EMAIL_VERIFY' AND a.status='PENDING_EMAIL' AND NOT a.email_verified
+                    OR ?='PASSWORD_RESET' AND a.status IN ('ACTIVE','PENDING_ADMIN_APPROVAL') AND a.email_verified
+                    OR ?='MFA_ENROLL' AND a.status='ACTIVE' AND a.email_verified)
             RETURNING account_id
             """,(rs,n)->rs.getObject(1,UUID.class),hash,purpose,host,host,email,purpose,purpose,purpose);
         if(!ids.isEmpty())jdbc.update("""

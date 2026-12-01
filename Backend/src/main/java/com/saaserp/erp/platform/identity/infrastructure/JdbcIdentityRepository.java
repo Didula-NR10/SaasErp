@@ -14,6 +14,14 @@ public final class JdbcIdentityRepository implements IdentityRepository {
     private final JdbcTemplate jdbc;
     public JdbcIdentityRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
+    @Override public boolean isCurrent(com.saaserp.erp.platform.identity.domain.PlatformSessionPrincipal session) {
+        return jdbc.queryForObject("SELECT platform.administrator_session_credential(?,?,?,?)",String.class,
+            session.sessionId(),session.accountId(),session.sessionBindingDigest(),session.hostname())!=null;
+    }
+    @Override public void revokePlatform(com.saaserp.erp.platform.identity.domain.PlatformSessionPrincipal session) {
+        jdbc.queryForObject("SELECT platform.revoke_own_administrator_session(?,?,?,?)",Boolean.class,
+            session.sessionId(),session.accountId(),session.sessionBindingDigest(),session.hostname());
+    }
     @Override public Optional<Account> findAccount(String email) {
         return jdbc.query("SELECT * FROM platform.accounts WHERE normalized_email = ?",
             (rs, n) -> new Account(rs.getObject("id", UUID.class), rs.getString("normalized_email"),
@@ -21,11 +29,11 @@ public final class JdbcIdentityRepository implements IdentityRepository {
                 rs.getBoolean("mfa_required"), rs.getBoolean("privileged"), rs.getLong("security_version")), email)
             .stream().findFirst();
     }
-    @Override public boolean registerPending(UUID id, String email, String hash) {
-        return jdbc.update("""
-            INSERT INTO platform.accounts (id, normalized_email, password_hash)
-            VALUES (?, ?, ?) ON CONFLICT (normalized_email) DO NOTHING
-            """, id, email, hash) == 1;
+    @Override public boolean registerCustomer(UUID id, String email, String hash, String hostname,
+            String verificationTokenDigest, String encryptedVerificationDelivery) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+            SELECT platform.register_customer(?,?,?,?,?,?)
+            """, Boolean.class, id, email, hash, hostname, verificationTokenDigest, encryptedVerificationDelivery));
     }
     @Override public boolean upgradePassword(UUID id, String previous, String encoded) {
         return jdbc.update("UPDATE platform.accounts SET password_hash = ? WHERE id = ? AND password_hash = ?",
@@ -42,7 +50,8 @@ public final class JdbcIdentityRepository implements IdentityRepository {
             JOIN platform.auth_companies c ON c.id = m.company_id
             WHERE a.id = ? AND a.security_version = ? AND c.hostname = ?
                 AND a.status = 'ACTIVE' AND a.email_verified AND NOT a.mfa_required AND NOT a.privileged
-                AND m.active AND NOT m.mfa_required AND NOT m.mfa_enrolled AND NOT m.privileged AND m.auth_role='EMPLOYEE'
+                AND m.membership_status='ACTIVE' AND NOT m.mfa_required AND NOT m.mfa_enrolled
+                AND NOT m.privileged AND m.auth_role='EMPLOYEE'
                 AND c.status = 'ACTIVE' AND c.entitled AND NOT c.mfa_required
                 AND NOT EXISTS(SELECT 1 FROM platform.webauthn_credentials w WHERE w.account_id=a.id AND w.company_id=c.id)
                 AND NOT EXISTS(SELECT 1 FROM platform.account_totp o WHERE o.account_id=a.id AND o.company_id=c.id AND o.enabled)
@@ -61,7 +70,7 @@ public final class JdbcIdentityRepository implements IdentityRepository {
                     AND CURRENT_TIMESTAMP < s.created_at + CASE WHEN s.privileged_session THEN INTERVAL '8 hours' ELSE INTERVAL '12 hours' END
                     AND s.privileged_session=?
                     AND a.status = 'ACTIVE' AND a.email_verified AND NOT a.privileged
-                    AND m.active AND NOT m.privileged AND m.auth_role<>'PLATFORM_ADMIN'
+                    AND m.membership_status='ACTIVE' AND NOT m.privileged AND m.auth_role<>'PLATFORM_ADMIN'
                     AND c.status = 'ACTIVE' AND c.entitled AND s.assurance=?
                     AND (
                         (s.assurance='PASSWORD' AND NOT a.mfa_required AND NOT m.mfa_required AND NOT m.mfa_enrolled AND NOT c.mfa_required

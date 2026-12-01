@@ -44,10 +44,12 @@ class CompanyAuthenticationProviderTest {
         assertThatThrownBy(() -> manager.authenticate(input("wrong"))).isInstanceOf(BadCredentialsException.class);
         verify(repository, never()).createGrant(any(), anyLong(), anyString());
     }
-    @Test void disabledPendingUnverifiedMfaAndPrivilegedAccountsCannotCreateSessions() {
+    @Test void suspendedPendingApprovalUnverifiedMfaAndPrivilegedAccountsCannotCreateSessions() {
         var encoder = config.passwordEncoder();
         String hash = encoder.encode("a sufficiently long password");
-        for (var account : new Account[] {account(hash, "DISABLED", false, false, true), account(hash, "PENDING", false, false, true),
+        for (var account : new Account[] {account(hash, "SUSPENDED", false, false, true),
+                account(hash, "PENDING_EMAIL", false, false, true),
+                account(hash, "PENDING_ADMIN_APPROVAL", false, false, true),
                 account(hash, "ACTIVE", false, false, false), account(hash, "ACTIVE", true, false, true), account(hash, "ACTIVE", false, true, true)}) {
             var repository = mock(IdentityRepository.class);
             when(repository.findAccount("alice@example.com")).thenReturn(Optional.of(account));

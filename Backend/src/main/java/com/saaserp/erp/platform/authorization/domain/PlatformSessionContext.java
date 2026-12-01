@@ -1,9 +1,13 @@
 package com.saaserp.erp.platform.authorization.domain;
 
+import com.saaserp.erp.platform.identity.domain.PlatformSessionPrincipal;
 import java.util.Objects;
 import java.util.UUID;
 
-public record PlatformSessionContext(UUID sessionId, UUID accountId, String sessionBindingDigest, String hostname) {
+public record PlatformSessionContext(UUID sessionId, UUID accountId, String sessionBindingDigest, String hostname)
+        implements PlatformSessionPrincipal, java.io.Serializable {
+    @Override public String toString() { return "PlatformSessionContext[REDACTED]"; }
+
     public PlatformSessionContext {
         Objects.requireNonNull(sessionId);
         Objects.requireNonNull(accountId);

@@ -17,7 +17,7 @@ public final class JdbcCompanyRoleAssignmentRepository implements CompanyRoleAss
     @Override public java.util.Optional<CompanyRole> currentRole(UUID companyId, UUID accountId) {
         return jdbc.query("""
             SELECT auth_role FROM platform.company_memberships
-            WHERE company_id=? AND account_id=? AND active AND NOT privileged
+            WHERE company_id=? AND account_id=? AND membership_status='ACTIVE' AND NOT privileged
               AND auth_role<>'PLATFORM_ADMIN'
             """, (rs, row) -> CompanyRole.valueOf(rs.getString(1)), companyId, accountId)
             .stream().findFirst();

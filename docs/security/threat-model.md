@@ -1135,3 +1135,23 @@ THR-S-001/002/003/004, THR-T-002/006/007, THR-I-004/005, THR-D-001/004 and THR-E
 These are unverified controls, not measured risk reductions. Synced/software authenticators and none attestation do not prove hardware; every hardware-required role/recovery path still denies. Email delivery is queued but not externally implemented. Initial enrollment approval depends on actual mailbox ownership/delivery or a trusted provisioning process; no client-supplied approval is trusted. Recovery codes are possession secrets and may be stolen; they yield only restricted reenrollment with a fresh password. MFA or enrollment state cannot act as independent approval for business transactions. A valid stolen session cookie and compromised same-origin code remain powerful inside current authority; no equivalent browser proof-of-possession is claimed. Shared runtime/process/Redis authority, restore reconciliation, independent audit, policy assignment and remaining business/infrastructure protections retain their earlier limitations and release gates.
 
 Stage 03 additionally persists enrollment history/MFA opt-in, rejects first-enrollment email approval for previously enrolled identities, and revokes a completed grant when cancellation wins after completion. Global password replacement cannot use ordinary company MFA to bypass an account’s hardware-privileged scope. Token, challenge and transaction deadlines are not runtime-writable; delivery status is not runtime-writable. These guards and new regression definitions are unexecuted, and do not remove the operational release gates above.
+
+## Phase 05 platform-management threat extension — proposed
+
+The [Phase 05 security and threat design](../platform/platform-security-and-threats.md)
+adds future-feature scenarios for registration-policy tampering and outage,
+policy-change/registration races, unauthorized or replayed account approvals,
+bulk-operation broadening/partial commit, silent legacy-account activation,
+notification leakage, platform privilege escalation, subdomain takeover,
+invitation/ownership races, catalog/entitlement manipulation, support misuse
+and sensitive-data disclosure. These are design risks, not findings of
+exploitable current endpoints. Their required preventive, detective,
+containment and regression controls are documented in the linked extension.
+
+Customer registration approval must fail closed on missing policy or
+PostgreSQL authority, preserve email verification as a separate transition,
+and snapshot policy per registration. A policy change is prospective and
+cannot mutate existing account states. The relevant Phase 05 feature-level
+traceability is in the [security requirements traceability matrix](security-requirements-traceability-matrix.md);
+all canonical Phase 04 requirements and existing risk/release rules remain
+unchanged.
