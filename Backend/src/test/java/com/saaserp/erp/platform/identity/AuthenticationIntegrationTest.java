@@ -975,6 +975,62 @@ class AuthenticationIntegrationTest {
     }
 
     @Test
+    void stage04aPaymentClaimLimitRemainsBoundedAcrossRepeatedConcurrentWorkers() throws Exception {
+        UUID planVersion=prepareBillingCatalogueFixture(12345,7);
+        fixtures.update("UPDATE platform.company_memberships SET auth_role='OWNER' WHERE account_id=? AND company_id=?",
+            account,companyA);
+        BrowserAuthentication authenticated=authenticateOwner();
+        PaymentFixture payment=createPaymentFixture(authenticated,planVersion,"bounded-claims");
+        for(int i=0;i<16;i++) {
+            var event=signPaymentEvent("bounded-claim-"+i+"-"+RUN,
+                payment.providerOrderReference(),null,new java.math.BigDecimal("123.45"),"LKR","PENDING");
+            paymentEvents.accept(event.payload(),event.keyId(),event.issuedAt(),event.signature());
+        }
+        Set<UUID> receiptIds=new HashSet<>();
+        Set<UUID> workerIds=new HashSet<>();
+        try(var workers=java.util.concurrent.Executors.newFixedThreadPool(4)) {
+            for(int round=0;round<4;round++) {
+                var ready=new java.util.concurrent.CountDownLatch(4);
+                var start=new java.util.concurrent.CountDownLatch(1);
+                var claims=new ArrayList<java.util.concurrent.Future<List<PaymentEventRepository.ClaimedEvent>>>();
+                for(int i=0;i<4;i++) {
+                    UUID workerId=UUID.randomUUID();
+                    workerIds.add(workerId);
+                    claims.add(workers.submit(()->{
+                        ready.countDown();
+                        if(!start.await(10,java.util.concurrent.TimeUnit.SECONDS))
+                            throw new IllegalStateException("Bounded claim start timed out");
+                        return paymentEventRepository.claim(workerId,1);
+                    }));
+                }
+                assertThat(ready.await(10,java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+                start.countDown();
+                for(var claim:claims) {
+                    var events=claim.get(20,java.util.concurrent.TimeUnit.SECONDS);
+                    assertThat(events).singleElement().satisfies(event->{
+                        assertThat(event.providerOrderReference()).isEqualTo(payment.providerOrderReference());
+                        assertThat(receiptIds.add(event.receiptId())).isTrue();
+                    });
+                }
+            }
+        }
+        assertThat(receiptIds).hasSize(16);
+        assertThat(fixtures.queryForObject("""
+            SELECT count(*) FROM billing.payment_event_receipts
+            WHERE attempt_id=? AND processing_state='PROCESSING' AND claim_count=1
+            """,Long.class,payment.attemptId())).isEqualTo(16L);
+        assertThat(fixtures.queryForList("""
+            SELECT lease_owner FROM billing.payment_event_receipts WHERE attempt_id=?
+            """,UUID.class,payment.attemptId())).containsExactlyInAnyOrderElementsOf(workerIds);
+        assertThat(paymentEventRepository.claim(UUID.randomUUID(),1)).isEmpty();
+        assertThat(billingPayments.getAttempt(ownerGrant(authenticated),companyA,
+            payment.orderId(),payment.attemptId()).state().name()).isEqualTo("PENDING");
+        assertOrderState(authenticated,payment.orderId(),"PENDING_PAYMENT");
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.payment_transactions WHERE order_id=?",
+            Long.class,payment.orderId())).isZero();
+    }
+
+    @Test
     void stage03ConcurrentDifferentEventIdsForSameSuccessfulTransactionApplyOnlyOnce() throws Exception {
         assertSameSuccessfulTransactionAppliesOnce(true);
     }

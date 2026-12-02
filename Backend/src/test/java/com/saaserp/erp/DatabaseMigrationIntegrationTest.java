@@ -1071,7 +1071,7 @@ class DatabaseMigrationIntegrationTest {
 
     @Test
     void simulatedPaymentInboxIsIsolatedAndRuntimeAccessUsesOnlyScopedFunctions() {
-        assertThat(appliedMigrationVersions(billingFlyway)).contains("8", "9", "10", "11");
+        assertThat(appliedMigrationVersions(billingFlyway)).contains("8", "9", "10", "11", "12");
         for (String table : List.of(
                 "payment_attempt_idempotency", "payment_event_receipts", "payment_transactions")) {
             for (String privilege : List.of("SELECT", "INSERT", "UPDATE", "DELETE")) {

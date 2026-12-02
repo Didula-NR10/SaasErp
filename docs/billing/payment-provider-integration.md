@@ -1,5 +1,12 @@
 # Payment provider integration
 
+Stage 04A now implements configuration and PayHere compatibility primitives
+only; it performs no provider communication. The [Stage 04A handoff](phase06-stage04a-payhere-foundation.md)
+is canonical for settings, independent checksum vectors, A01–A30 evidence and
+unsigned-field limitations. MD5 compatibility validation is not financial
+authority or resolution of SEC-BUSINESS-002. LIVE mode remains blocked;
+Merchant Retrieval API credentials/transport are deferred to Stage 04C.
+
 Status: Stage 03 implements only an internal development/test simulator.
 PayHere remains the intended external provider, but no account or
 communication has been tested. Official PayHere knowledge-base pages below

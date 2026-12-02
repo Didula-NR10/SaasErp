@@ -1,5 +1,11 @@
 # Billing architecture
 
+Stage 04A adds isolated PayHere configuration and field-checksum/status primitives
+inside billing infrastructure. They register no payment gateway, event
+authenticator or HTTP route and cannot mutate financial or tenant state.
+Enabled LIVE/production configurations remain blocked. Current scope and
+canonical acceptance evidence are in the [Stage 04A handoff](phase06-stage04a-payhere-foundation.md).
+
 Status: Phase 06 Stages 02-03 have source implementations. The current module
 supports server-priced orders and an explicitly enabled development/test
 simulator only. No external provider communication, subscription activation

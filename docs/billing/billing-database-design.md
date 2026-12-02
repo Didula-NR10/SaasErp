@@ -212,6 +212,13 @@ actual Flyway history and role ownership before deployment.
   `attempt_number` column, which otherwise conflicts with the function's
   output-column name in PL/pgSQL.
 
+Billing V11 subsequently binds matching event receipts to attempts on receipt
+and backfills existing matches. Stage 04A mandatory regression then exposed a
+claim-limit concurrency defect; additive billing V12 materializes candidate
+IDs once before UPDATE. It changes no tables, indexes or earlier migrations.
+The [Stage 04A handoff](phase06-stage04a-payhere-foundation.md) records the
+observed failure, correction and regression evidence.
+
 These migrations do not add PayHere communication, subscription periods,
 entitlement grants or tenant provisioning. PayHere signature compatibility
 and populated V11/V15 migration gates remain open.
