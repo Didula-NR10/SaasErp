@@ -23,7 +23,30 @@ The CPD-only `sonar.cpd.exclusions` property therefore retains its original ten 
 | `Backend/src/main/resources/db/migration/platform/V26__administrator_session_timestamp_consistency.sql` | `create_platform_administrator_session()` is recreated to use one captured timestamp consistently with the database constraint. |
 | `Backend/src/main/resources/db/migration/platform/V28__persist_verified_administrator_registration_evidence.sql` | Enrollment, credential eligibility, session lookup/authorization, and session creation functions are redefined to persist and require verified attestation evidence. |
 
-The previous exact ten paths remain unchanged. The updated security test contains a separately maintained literal 24-path expected list, checks equality and uniqueness, and rejects wildcard paths; it does not derive expected paths from the configuration or migration directory.
+The previous exact ten paths remain unchanged. At the end of Phase 05, the
+security test contained a separately maintained literal 24-path expected list,
+checked equality and uniqueness, and rejected wildcard paths; it did not
+derive expected paths from the configuration or migration directory.
+
+### Subsequent billing migration exclusions
+
+The current configuration retains those 24 paths and adds only these three
+individually reviewed billing migrations. Their duplicated function bodies are
+necessary because applied Flyway migrations cannot be edited or refactored
+without changing checksums or the upgrade path. The exclusion remains
+`sonar.cpd.exclusions` only; reliability, security, and maintainability
+analysis remain enabled.
+
+| Exact added migration path | Duplication-only rationale |
+| --- | --- |
+| `Backend/src/main/resources/db/migration/billing/V4__commit_expired_order_cancellation_outcomes.sql` | Replaces immutable `billing.cancel_order` so expiry state, idempotency, and financial audit evidence commit together instead of being rolled back by an exception. |
+| `Backend/src/main/resources/db/migration/billing/V6__cast_order_read_results_to_text.sql` | Replaces the immutable order read/list functions with explicit PostgreSQL text casts required to match their declared table-function result types. |
+| `Backend/src/main/resources/db/migration/billing/V7__fix_create_order_feature_snapshot_coalesce.sql` | Replaces immutable `billing.create_order` to use SQL `COALESCE` syntax rather than the invalid `pg_catalog.coalesce` function call, preserving the existing transaction, authorization, idempotency, audit, and outbox logic. |
+
+The independent Node.js guard now asserts all 27 exact paths literally,
+including the original 24 plus these three billing paths. It checks exact
+order, uniqueness, and wildcard absence without reading its expected list
+from `.sonarcloud.properties`.
 
 ## Reliability findings and individual SonarCloud dispositions
 
@@ -78,6 +101,6 @@ Ready-to-paste explanation:
 
 ## Manual SonarCloud actions and verification boundary
 
-No SonarCloud issue status or project setting was changed remotely in this task. To apply the CPD correction to open PR #5 before the revised `.sonarcloud.properties` is active from the default branch, an authorized project administrator must set the exact 24 paths from that file at **Administration → General Settings → Analysis Scope → Duplication → Duplication Exclusions**. Do not substitute a wildcard. Individually review and accept the four issue dispositions above in the PR's SonarCloud issue list, then rerun analysis and verify both duplication and reliability gate conditions.
+No SonarCloud issue status or project setting was changed remotely in this task. To apply the CPD correction to open PR #5 before the revised `.sonarcloud.properties` is active from the default branch, an authorized project administrator must set the exact 27 paths from that file at **Administration → General Settings → Analysis Scope → Duplication → Duplication Exclusions**. Do not substitute a wildcard. Individually review and accept the four issue dispositions above in the PR's SonarCloud issue list, then rerun analysis and verify both duplication and reliability gate conditions.
 
 The repository-side Node.js guard suite and local diff checks are reported separately from this required remote SonarCloud rerun. No claim is made that the quality gate is now green.

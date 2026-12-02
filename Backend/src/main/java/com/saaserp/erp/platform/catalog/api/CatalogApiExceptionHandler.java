@@ -39,10 +39,10 @@ public final class CatalogApiExceptionHandler {
         throw error;
     }
 
-    @ExceptionHandler(CatalogService.PlatformStepUpUnavailable.class)
-    public ResponseEntity<Map<String, String>> stepUpUnavailable(
-            CatalogService.PlatformStepUpUnavailable error) {
-        return error(HttpStatus.SERVICE_UNAVAILABLE, "PLATFORM_STEP_UP_UNAVAILABLE");
+    @ExceptionHandler(CatalogService.PlatformStepUpRequired.class)
+    public ResponseEntity<Map<String, String>> stepUpRequired(
+            CatalogService.PlatformStepUpRequired error) {
+        return error(HttpStatus.FORBIDDEN, "PLATFORM_STEP_UP_REQUIRED");
     }
 
     @ExceptionHandler(DataAccessException.class)

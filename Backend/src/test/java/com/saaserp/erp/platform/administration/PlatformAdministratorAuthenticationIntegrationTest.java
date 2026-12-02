@@ -10,6 +10,7 @@ import com.webauthn4j.verifier.attestation.trustworthiness.certpath.DefaultCertP
 import com.webauthn4j.verifier.attestation.trustworthiness.self.DefaultSelfAttestationTrustworthinessVerifier;
 import jakarta.servlet.http.Cookie;
 import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
 import java.security.cert.TrustAnchor;
 import java.time.Instant;
 import java.util.*;
@@ -41,6 +42,8 @@ class PlatformAdministratorAuthenticationIntegrationTest {
     private static final String RUN=UUID.randomUUID().toString();
     private static final String PASSWORD="Administrator synthetic test passphrase 924!";
     private static final String TOKEN="B".repeat(43);
+    private static final long CATALOGUE_FIXTURE_LOCK=7310042002L;
+    private static final String CATALOGUE_FIXTURE_DIGEST_PREFIX="c302a11c";
     @DynamicPropertySource static void configure(DynamicPropertyRegistry r) {
         r.add("app.security.origins",()->"https://admin.hich.com");
         r.add("app.security.session-namespace",()->"hich:test:platform:"+RUN);
@@ -99,11 +102,14 @@ class PlatformAdministratorAuthenticationIntegrationTest {
     private final Set<String> sessionIds=ConcurrentHashMap.newKeySet();
     private final Set<UUID> ceremonyIds=ConcurrentHashMap.newKeySet();
     private JdbcTemplate fixtures;
+    private Connection catalogueFixtureLock;
+    private boolean catalogueProvisioningChanged;
     private SyntheticAdministratorAuthenticator authenticator;
     private String email;
     private UUID account;
     private UUID bootstrap;
     private final Set<UUID> invitedAccounts=ConcurrentHashMap.newKeySet();
+    private Connection bootstrapFixtureLock;
     @Autowired org.springframework.transaction.PlatformTransactionManager transactionManager;
     private record Browser(Cookie cookie,String csrf) {}
     private record Started(Browser browser,UUID id,String options) {}
@@ -112,6 +118,12 @@ class PlatformAdministratorAuthenticationIntegrationTest {
     @BeforeAll void trustedBootstrapAndActualHttpEnrollment() throws Exception {
         fixtures=new JdbcTemplate(new DriverManagerDataSource(url,user,databasePassword));
         assertThat(runtime.queryForObject("SELECT current_database()",String.class)).isEqualTo("hich_erp_test");
+        bootstrapFixtureLock=fixtures.getDataSource().getConnection();
+        try(var statement=bootstrapFixtureLock.createStatement();
+            var result=statement.executeQuery("SELECT pg_advisory_lock(7310042001::bigint)")) {
+            result.next();
+        }
+        cleanupAbandonedSyntheticAdministrators();
         authenticator=new SyntheticAdministratorAuthenticator();email="administrator-"+RUN+"@example.test";bootstrap=UUID.randomUUID();
         assertThat(fixtures.queryForObject("SELECT platform.initiate_first_administrator_bootstrap(?,?,?,?)",Boolean.class,
             bootstrap,digest(TOKEN),java.sql.Timestamp.from(Instant.now().plusSeconds(600)),UUID.randomUUID())).isTrue();
@@ -123,13 +135,44 @@ class PlatformAdministratorAuthenticationIntegrationTest {
         account=fixtures.queryForObject("SELECT id FROM platform.accounts WHERE normalized_email=?",UUID.class,email);
     }
     @AfterAll void cleanupOwnedFixtures() {
-        for(String id:sessionIds)sessions.deleteById(id);
-        if(fixtures==null)return;
-        new org.springframework.transaction.support.TransactionTemplate(new org.springframework.jdbc.datasource.DataSourceTransactionManager(fixtures.getDataSource())).execute(status->{
-            fixtures.queryForObject("SELECT set_config('hich.security.actor_id',?,true)",String.class,
-                account==null?"00000000-0000-0000-0000-000000000000":account.toString());
-            cleanupDatabase();return null;
-        });
+        try {
+            for(String id:sessionIds)sessions.deleteById(id);
+            if(fixtures==null)return;
+            new org.springframework.transaction.support.TransactionTemplate(new org.springframework.jdbc.datasource.DataSourceTransactionManager(fixtures.getDataSource())).execute(status->{
+                fixtures.queryForObject("SELECT set_config('hich.security.actor_id',?,true)",String.class,
+                    account==null?"00000000-0000-0000-0000-000000000000":account.toString());
+                cleanupDatabase();return null;
+            });
+        } finally {
+            if(bootstrapFixtureLock!=null) {
+                try { bootstrapFixtureLock.close(); }
+                catch(java.sql.SQLException failure) { throw new IllegalStateException("Unable to release administrator test fixture lock",failure); }
+            }
+        }
+    }
+    private void cleanupAbandonedSyntheticAdministrators() {
+        var abandoned=fixtures.query("""
+            SELECT a.id FROM platform.accounts a
+            JOIN platform.platform_account_roles r ON r.account_id=a.id
+            WHERE a.normalized_email LIKE 'administrator-%@example.test'
+              AND r.role_code='PLATFORM_SUPER_ADMIN' AND r.active
+            """,(row,index)->row.getObject(1,UUID.class));
+        for(UUID staleAccount:abandoned) {
+            account=staleAccount;
+            invitedAccounts.clear();
+            invitedAccounts.addAll(fixtures.query("""
+                SELECT account_id FROM platform.platform_admin_invitations
+                WHERE inviter_account_id=? AND account_id IS NOT NULL
+                """,(row,index)->row.getObject(1,UUID.class),staleAccount));
+            new org.springframework.transaction.support.TransactionTemplate(
+                    new org.springframework.jdbc.datasource.DataSourceTransactionManager(fixtures.getDataSource()))
+                .execute(status->{
+                    fixtures.queryForObject("SELECT set_config('hich.security.actor_id',?,true)",String.class,staleAccount.toString());
+                    cleanupDatabase();return null;
+                });
+            account=null;
+            invitedAccounts.clear();
+        }
     }
     private void cleanupDatabase() {
         for(UUID id:ceremonyIds)fixtures.update("DELETE FROM platform.administrator_ceremonies WHERE id=?",id);
@@ -154,7 +197,7 @@ class PlatformAdministratorAuthenticationIntegrationTest {
         fixtures.update("DELETE FROM platform.platform_step_up_authorizations WHERE account_id=?",account);
         fixtures.update("DELETE FROM platform.platform_admin_login_challenges WHERE account_id=?",account);
         fixtures.update("DELETE FROM platform.platform_administrator_sessions WHERE account_id=?",account);
-        fixtures.update("DELETE FROM platform.platform_bootstrap_authorizations WHERE id=?",bootstrap);
+        fixtures.update("DELETE FROM platform.platform_bootstrap_authorizations WHERE id=? OR account_id=?",bootstrap,account);
         fixtures.update("DELETE FROM platform.platform_admin_credentials WHERE account_id=?",account);
         fixtures.update("DELETE FROM platform.platform_account_roles WHERE account_id=?",account);
         fixtures.update("DELETE FROM platform.accounts WHERE id=?",account);
@@ -235,6 +278,44 @@ class PlatformAdministratorAuthenticationIntegrationTest {
         call("/step-up/"+step.id()+"/verify",auth.browser(),Map.of("assertion",authenticator.assertion(step.options(),true,"https://"+RP,RP))).andExpect(status().isNoContent());
         assertThat(fixtures.queryForObject("SELECT verified_at IS NOT NULL FROM platform.platform_step_up_authorizations WHERE id=?",Boolean.class,step.id())).isTrue();
         call("/step-up/"+step.id()+"/verify",auth.browser(),Map.of("assertion",authenticator.assertion(step.options(),true,"https://"+RP,RP))).andExpect(status().isUnauthorized());
+    }
+    @Test void cataloguePublicationRequiresVerifiedOperationBoundStepUp() throws Exception {
+        try {
+            var fixture=prepareCataloguePublicationFixture();
+            var auth=authenticate();
+            publishCatalogueVersion(auth.browser(),fixture.versionId(),UUID.randomUUID())
+                .andExpect(status().isForbidden())
+                .andExpect(content().json("{\"code\":\"PLATFORM_STEP_UP_REQUIRED\"}"));
+
+            UUID wrongOperation=verifiedCatalogueStep(auth.browser(),"RETIRE",fixture.versionId());
+            publishCatalogueVersion(auth.browser(),fixture.versionId(),wrongOperation)
+                .andExpect(status().isForbidden())
+                .andExpect(content().json("{\"code\":\"PLATFORM_STEP_UP_REQUIRED\"}"));
+            assertThat(fixtures.queryForObject("""
+                SELECT consumed_at IS NULL FROM platform.platform_step_up_authorizations WHERE id=?
+                """,Boolean.class,wrongOperation)).isTrue();
+
+            UUID publicationStep=verifiedCatalogueStep(auth.browser(),"PUBLISH",fixture.versionId());
+            publishCatalogueVersion(auth.browser(),fixture.versionId(),publicationStep)
+                .andExpect(status().isOk());
+
+            assertThat(fixtures.queryForObject("""
+                SELECT state='PUBLISHED' AND published_at IS NOT NULL
+                FROM platform.catalog_plan_versions WHERE id=?
+                """,Boolean.class,fixture.versionId())).isTrue();
+            assertThat(fixtures.queryForObject("""
+                SELECT consumed_at IS NOT NULL FROM platform.platform_step_up_authorizations WHERE id=?
+                """,Boolean.class,publicationStep)).isTrue();
+            assertThat(fixtures.queryForObject("""
+                SELECT count(*) FROM platform.catalog_operation_audit_details d
+                JOIN platform.security_audit_events e ON e.id=d.audit_event_id
+                WHERE d.entity_type='PLAN_VERSION' AND d.entity_id=? AND d.operation='PUBLISH'
+                  AND d.request_digest=? AND e.actor_id=? AND e.action='CATALOG_PLAN_PUBLISHED'
+                """,Long.class,fixture.versionId(),
+                digest("operation=PUBLISH&versionId="+fixture.versionId()),account)).isEqualTo(1L);
+        } finally {
+            cleanupCataloguePublicationFixture();
+        }
     }
     @Test void failedStepUpCannotReplay() throws Exception {
         var auth=authenticate();var step=step(auth.browser());
@@ -405,6 +486,156 @@ class PlatformAdministratorAuthenticationIntegrationTest {
         UUID id=UUID.fromString(result.required("id").asText());
         call("/step-up/"+id+"/verify",browser,Map.of("assertion",device.assertion(result.required("options").asText(),true,"https://"+RP,RP))).andExpect(status().isNoContent());
         return id;
+    }
+    private UUID verifiedCatalogueStep(Browser browser,String operation,UUID versionId) throws Exception {
+        Map<String,String> parameters=Map.of("operation",operation,"versionId",versionId.toString());
+        var result=body(call("/step-up",browser,Map.of("permission","platform.catalog.publish",
+            "targetType","RESOURCE","targetId",versionId.toString(),"parameters",parameters))
+            .andExpect(status().isOk()).andReturn());
+        UUID id=UUID.fromString(result.required("id").asText());
+        call("/step-up/"+id+"/verify",browser,Map.of("assertion",
+            authenticator.assertion(result.required("options").asText(),true,"https://"+RP,RP)))
+            .andExpect(status().isNoContent());
+        return id;
+    }
+    private ResultActions publishCatalogueVersion(Browser browser,UUID versionId,UUID stepUpId) throws Exception {
+        return call("/catalog/plans/versions/"+versionId+"/publish",browser,Map.of("stepUpId",stepUpId));
+    }
+    private record CatalogueFixture(UUID versionId,UUID familyId,UUID productId,String supportTierCode) {}
+    private CatalogueFixture prepareCataloguePublicationFixture() throws Exception {
+        catalogueFixtureLock=fixtures.getDataSource().getConnection();
+        try(var statement=catalogueFixtureLock.createStatement();
+            var result=statement.executeQuery("SELECT pg_catalog.pg_advisory_lock("
+                +CATALOGUE_FIXTURE_LOCK+"::bigint)")) {
+            result.next();
+        }
+        UUID productId=fixtures.queryForObject(
+            "SELECT id FROM platform.catalog_products WHERE code='mobile_shop'",UUID.class);
+        UUID familyId=fixtures.queryForObject("""
+            SELECT id FROM platform.catalog_plan_families WHERE product_id=? AND code='plus'
+            """,UUID.class,productId);
+        cleanupAbandonedCataloguePublicationFixtures(productId,familyId);
+        assertThat(fixtures.queryForObject("""
+            SELECT provisioning_supported FROM platform.catalog_products WHERE id=?
+            """,Boolean.class,productId)).isFalse();
+        assertThat(fixtures.queryForObject("""
+            SELECT count(*) FROM platform.catalog_plan_versions
+            WHERE plan_family_id=? AND state='PUBLISHED'
+            """,Long.class,familyId)).isZero();
+
+        String supportTierCode="s2pub."+RUN.replace("-","");
+        String fixtureDigest=CATALOGUE_FIXTURE_DIGEST_PREFIX
+            +UUID.randomUUID().toString().replace("-","")+"0".repeat(24);
+        UUID versionId=UUID.randomUUID();
+        int nextVersion=fixtures.queryForObject("""
+            SELECT COALESCE(max(version_number),0)+1
+            FROM platform.catalog_plan_versions WHERE plan_family_id=?
+            """,Integer.class,familyId);
+        fixtures.update("""
+            INSERT INTO platform.catalog_support_tiers(code,display_name,description,enabled)
+            VALUES(?, 'Synthetic test tier', 'Stage 02 synthetic publication fixture', true)
+            """,supportTierCode);
+        fixtures.update("""
+            INSERT INTO platform.catalog_plan_versions(
+                id,plan_family_id,version_number,state,idempotency_digest,price_minor_units,
+                currency_code,billing_period_days,employee_unlimited,storage_unlimited,support_tier_code,
+                created_by)
+            VALUES(?,?,?,'DRAFT',?,12345,'LKR',30,true,true,?,?)
+            """,versionId,familyId,nextVersion,fixtureDigest,supportTierCode,account);
+        setCatalogueProvisioning(productId,true);
+        catalogueProvisioningChanged=true;
+        return new CatalogueFixture(versionId,familyId,productId,supportTierCode);
+    }
+    private void cleanupAbandonedCataloguePublicationFixtures(UUID productId,UUID familyId) {
+        var stale=fixtures.query("""
+            SELECT id FROM platform.catalog_plan_versions
+            WHERE plan_family_id=? AND idempotency_digest LIKE ?
+            """,(row,index)->row.getObject(1,UUID.class),familyId,CATALOGUE_FIXTURE_DIGEST_PREFIX+"%");
+        boolean provisionable=fixtures.queryForObject("""
+            SELECT provisioning_supported FROM platform.catalog_products WHERE id=?
+            """,Boolean.class,productId);
+        if(provisionable&&stale.isEmpty()) {
+            throw new IllegalStateException("Catalogue product has unexpected provisioning state");
+        }
+        if(!stale.isEmpty()) {
+            removeCataloguePublicationVersions(familyId);
+            fixtures.update("""
+                DELETE FROM platform.catalog_support_tiers
+                WHERE description='Stage 02 synthetic publication fixture'
+                  AND code LIKE 's2pub.%'
+                """);
+            setCatalogueProvisioning(productId,false);
+        }
+    }
+    private void cleanupCataloguePublicationFixture() {
+        if(fixtures==null||catalogueFixtureLock==null)return;
+        try {
+            UUID productId=fixtures.queryForObject(
+                "SELECT id FROM platform.catalog_products WHERE code='mobile_shop'",UUID.class);
+            UUID familyId=fixtures.queryForObject("""
+                SELECT id FROM platform.catalog_plan_families WHERE product_id=? AND code='plus'
+                """,UUID.class,productId);
+            removeCataloguePublicationVersions(familyId);
+            fixtures.update("""
+                DELETE FROM platform.catalog_support_tiers
+                WHERE description='Stage 02 synthetic publication fixture'
+                  AND code LIKE 's2pub.%'
+                """);
+            if(catalogueProvisioningChanged) {
+                setCatalogueProvisioning(productId,false);
+                catalogueProvisioningChanged=false;
+            }
+        } finally {
+            try {
+                catalogueFixtureLock.close();
+                catalogueFixtureLock=null;
+            } catch(java.sql.SQLException failure) {
+                throw new IllegalStateException("Unable to release catalogue fixture lock",failure);
+            }
+        }
+    }
+    private void removeCataloguePublicationVersions(UUID familyId) {
+        new org.springframework.transaction.support.TransactionTemplate(
+            new org.springframework.jdbc.datasource.DataSourceTransactionManager(fixtures.getDataSource()))
+            .executeWithoutResult(status->{
+                fixtures.execute("ALTER TABLE platform.catalog_plan_versions "
+                    +"DISABLE TRIGGER catalog_plan_versions_immutable");
+                fixtures.execute("ALTER TABLE platform.catalog_plan_features "
+                    +"DISABLE TRIGGER catalog_plan_features_controlled_mutation");
+                try {
+                    fixtures.update("""
+                        DELETE FROM platform.catalog_plan_features
+                        WHERE plan_version_id IN (
+                            SELECT id FROM platform.catalog_plan_versions
+                            WHERE plan_family_id=? AND idempotency_digest LIKE ?)
+                        """,familyId,CATALOGUE_FIXTURE_DIGEST_PREFIX+"%");
+                    fixtures.update("""
+                        DELETE FROM platform.catalog_plan_versions
+                        WHERE plan_family_id=? AND idempotency_digest LIKE ?
+                        """,familyId,CATALOGUE_FIXTURE_DIGEST_PREFIX+"%");
+                } finally {
+                    fixtures.execute("ALTER TABLE platform.catalog_plan_features "
+                        +"ENABLE TRIGGER catalog_plan_features_controlled_mutation");
+                    fixtures.execute("ALTER TABLE platform.catalog_plan_versions "
+                        +"ENABLE TRIGGER catalog_plan_versions_immutable");
+                }
+            });
+    }
+    private void setCatalogueProvisioning(UUID productId,boolean supported) {
+        new org.springframework.transaction.support.TransactionTemplate(
+            new org.springframework.jdbc.datasource.DataSourceTransactionManager(fixtures.getDataSource()))
+            .executeWithoutResult(status->{
+                fixtures.execute("ALTER TABLE platform.catalog_products "
+                    +"DISABLE TRIGGER catalog_products_controlled_mutation");
+                try {
+                    assertThat(fixtures.update("""
+                        UPDATE platform.catalog_products SET provisioning_supported=? WHERE id=?
+                        """,supported,productId)).isEqualTo(1);
+                } finally {
+                    fixtures.execute("ALTER TABLE platform.catalog_products "
+                        +"ENABLE TRIGGER catalog_products_controlled_mutation");
+                }
+            });
     }
     private void rejectAssertion(String origin,String rp) throws Exception {
         var started=start();verify(started,authenticator.assertion(started.options(),true,origin,rp)).andExpect(status().isUnauthorized());

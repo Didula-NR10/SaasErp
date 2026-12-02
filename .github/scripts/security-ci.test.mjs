@@ -359,6 +359,9 @@ test('automatic-analysis configuration excludes only exact immutable migrations 
   const paths = settings[0].slice('sonar.cpd.exclusions='.length).split(',');
   const expected = [
     'Backend/src/main/resources/db/migration/billing/V1__create_billing_schema.sql',
+    'Backend/src/main/resources/db/migration/billing/V4__commit_expired_order_cancellation_outcomes.sql',
+    'Backend/src/main/resources/db/migration/billing/V6__cast_order_read_results_to_text.sql',
+    'Backend/src/main/resources/db/migration/billing/V7__fix_create_order_feature_snapshot_coalesce.sql',
     'Backend/src/main/resources/db/migration/platform/V1__create_platform_schema.sql',
     'Backend/src/main/resources/db/migration/platform/V2__authentication_foundation.sql',
     'Backend/src/main/resources/db/migration/platform/V3__mfa_and_account_protection.sql',
@@ -383,7 +386,7 @@ test('automatic-analysis configuration excludes only exact immutable migrations 
     'Backend/src/main/resources/db/migration/platform/V26__administrator_session_timestamp_consistency.sql',
     'Backend/src/main/resources/db/migration/platform/V28__persist_verified_administrator_registration_evidence.sql',
   ];
-  assert.equal(paths.length, 24);
+  assert.equal(paths.length, 27);
   assert.deepEqual(paths, expected);
   assert.equal(new Set(paths).size, paths.length);
   assert.ok(paths.every(path => /^Backend\/src\/main\/resources\/db\/migration\/(platform|billing)\/V[1-9][0-9]*__[^/]+\.sql$/.test(path)));

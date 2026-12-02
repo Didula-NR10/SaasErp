@@ -127,15 +127,27 @@ public class CatalogService {
             storageUnlimited, supportTierCode, featureConfigurationJson);
     }
 
-    public void requirePublishPermission(PlatformSessionContext session, UUID versionId) {
-        authorization.require(Objects.requireNonNull(session), CATALOG_PUBLISH);
-        if (versionId == null) {
-            throw new IllegalArgumentException("Invalid catalogue version");
+    public void publishVersion(PlatformSessionContext session, UUID versionId, UUID stepUpId) {
+        transitionPlanVersion(session, versionId, stepUpId, "PUBLISH");
+    }
+
+    public void retireVersion(PlatformSessionContext session, UUID versionId, UUID stepUpId) {
+        transitionPlanVersion(session, versionId, stepUpId, "RETIRE");
+    }
+
+    private void transitionPlanVersion(PlatformSessionContext session, UUID versionId, UUID stepUpId,
+            String operation) {
+        Objects.requireNonNull(session);
+        authorization.require(session, CATALOG_PUBLISH);
+        if (versionId == null || stepUpId == null) {
+            throw new IllegalArgumentException("Catalogue publication step-up is required");
         }
-        audit.record(new SecurityAuditEvent(session.accountId(), null,
-            SecurityAuditEvent.Action.STEP_UP_DENIED, SecurityAuditEvent.Target.STEP_UP,
-            versionId.toString(), SecurityAuditEvent.Outcome.DENIED));
-        throw new PlatformStepUpUnavailable();
+        if (!repository.transitionPlanVersion(session, versionId, operation, stepUpId)) {
+            audit.record(new SecurityAuditEvent(session.accountId(), null,
+                SecurityAuditEvent.Action.STEP_UP_DENIED, SecurityAuditEvent.Target.STEP_UP,
+                versionId.toString(), SecurityAuditEvent.Outcome.DENIED));
+            throw new PlatformStepUpRequired();
+        }
     }
 
     private static void validateProductCode(String code) {
@@ -154,7 +166,7 @@ public class CatalogService {
         public CatalogProductNotFound() { super("Catalogue product not found"); }
     }
 
-    public static final class PlatformStepUpUnavailable extends RuntimeException {
-        public PlatformStepUpUnavailable() { super("Platform step-up is unavailable"); }
+    public static final class PlatformStepUpRequired extends RuntimeException {
+        public PlatformStepUpRequired() { super("Verified operation-bound platform step-up is required"); }
     }
 }

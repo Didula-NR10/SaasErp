@@ -52,7 +52,7 @@ public final class JdbcIdentityRepository implements IdentityRepository {
                 AND a.status = 'ACTIVE' AND a.email_verified AND NOT a.mfa_required AND NOT a.privileged
                 AND m.membership_status='ACTIVE' AND NOT m.mfa_required AND NOT m.mfa_enrolled
                 AND NOT m.privileged AND m.auth_role='EMPLOYEE'
-                AND c.status = 'ACTIVE' AND c.entitled AND NOT c.mfa_required
+                AND c.status = 'ACTIVE' AND NOT c.mfa_required
                 AND NOT EXISTS(SELECT 1 FROM platform.webauthn_credentials w WHERE w.account_id=a.id AND w.company_id=c.id)
                 AND NOT EXISTS(SELECT 1 FROM platform.account_totp o WHERE o.account_id=a.id AND o.company_id=c.id AND o.enabled)
             RETURNING *
@@ -71,7 +71,7 @@ public final class JdbcIdentityRepository implements IdentityRepository {
                     AND s.privileged_session=?
                     AND a.status = 'ACTIVE' AND a.email_verified AND NOT a.privileged
                     AND m.membership_status='ACTIVE' AND NOT m.privileged AND m.auth_role<>'PLATFORM_ADMIN'
-                    AND c.status = 'ACTIVE' AND c.entitled AND s.assurance=?
+                    AND c.status = 'ACTIVE' AND s.assurance=?
                     AND (
                         (s.assurance='PASSWORD' AND NOT a.mfa_required AND NOT m.mfa_required AND NOT m.mfa_enrolled AND NOT c.mfa_required
                             AND m.auth_role='EMPLOYEE'

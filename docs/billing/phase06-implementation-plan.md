@@ -1,0 +1,101 @@
+# Phase 06 implementation plan
+
+Status: **Stage 03 PASS — accepted with documented checklist replacement**
+by the project owner on 2026-12-02 UTC (S03-ACCEPT-01). The reconstructed
+38-scenario checklist is the approved canonical Stage 03 baseline: 38/38 PASS,
+454/454 fresh Maven tests across 42 suites and 47/47 fresh Node guards.
+The original checklist remains unavailable after documented searches.
+
+**Stage 04: READY** for the next local development prompt; not started.
+Stage 03 remains simulator-only: no PayHere integration, subscription or
+entitlement activation, or provisioning. Readiness is not provider/security
+clearance or production approval. All production gates remain open, including
+PayHere external verification, SEC-BUSINESS-002, populated migrations,
+Phase 12 deployment isolation, outstanding business/security approvals,
+remote CI and SonarCloud. See the [owner decision](billing-business-decisions.md#stage-03-owner-acceptance--s03-accept-01)
+and [Stage 03 evidence](phase06-stage03-payment-simulator.md).
+
+## Repository baseline and non-negotiable gates
+
+- One Java 21/Spring Boot modular monolith, PostgreSQL, Redis-backed native
+  Spring sessions, React/Vite, and Flyway remain the architecture.
+- The Stage 02 implementation adds platform V29-V32 and billing V2-V7.
+  Stage 03 adds platform V33 and billing V8-V11; these are additive and must
+  retain their applied checksums.
+- Billing domain/application/API/infrastructure code now exists under the
+  modular monolith. No external provider adapter or entitlement integration
+  exists.
+- Phase 05 V14 defines stable product/plan-version records, but current plan
+  versions are unconfigured drafts, products do not support provisioning, and
+  publishing remains unavailable until trusted platform step-up exists.
+  Checkout must remain unavailable until a plan is published, price-approved,
+  and provisioning support is independently accepted.
+- The current authentication query uses `platform.auth_companies.entitled`.
+  This legacy boolean cannot become a second source of billing truth. Before
+  paid operations are enabled, replace/extend the authoritative entitlement
+  decision with current billing-period validation in a restricted database
+  contract; do not implement a best-effort flag synchronizer.
+- PayHere's official documented notification checksum is MD5 over selected
+  form fields, not an HMAC or a signature over the raw body. This conflicts
+  with `SEC-BUSINESS-002`'s current original-byte signature requirement.
+  The conflict requires a security-owner decision or a provider with a
+  compatible stronger contract. No production payment acceptance may proceed
+  while the requirement is unresolved.
+- Official Checkout documentation says the registered integration domain
+  must send a `Referer`, while the current API boundary sets `Referrer-Policy:
+  no-referrer`. Preserve the existing policy unless a narrow, verified
+  checkout-only solution is approved; test that no path/query data is exposed.
+- The project owner reports that merchant approval and sandbox account access
+  are currently unavailable. Do not create an account or claim provider tests.
+
+## Delivery stages
+
+Every implementation stage preserves the existing 426 Java tests, 47 Node.js
+security-guard tests, database privilege separation, security CI checks,
+SonarCloud thresholds and the four reviewed Gitleaks fingerprints. No stage
+may edit an applied migration or automatically exclude a new migration from
+duplication analysis.
+
+| Stage | Scope and dependencies | Deliverables | Security requirements | Mandatory tests | Acceptance and explicit exclusions |
+| --- | --- | --- | --- | --- | --- |
+| 01 - Architecture and security design | This stage; repository and official-document inspection. | Thirteen design artifacts listed in this plan; updated threat model, security traceability and acceptance register; business-decision register. | Preserve all canonical SEC requirements; document PayHere checksum conflict and no-referrer conflict without silently weakening either. | Documentation link/consistency checks and `git diff --check`; no Maven build. | Design is reviewed, limitations are explicit, and no code/migration/configuration changes exist. Excludes accounts, sandbox signup, implementation, migration and Phase 07. |
+| 02 - Billing database and order management | Implemented; commercial decisions and provider gates remain. | Platform V29-V32, billing V2-V7, order APIs, price snapshots and audited idempotency. | Current company permission/object checks; no client price or paid-state transition. | Stage 02 handoff records the executed real PostgreSQL/Redis and security regression evidence. | Orders work for an eligible published plan. No external payments or entitlements. |
+| 03 - Gateway contract and internal simulator | PASS — accepted by project owner under S03-ACCEPT-01; approved canonical replacement checklist 38/38, Maven 454/454 and Node 47/47. | Provider-neutral payment port, explicitly enabled dev/test simulator, HMAC event authentication, durable inbox/claims, independent retrieval, immutable simulated transactions and company checkout/status APIs. | Simulator absent in production; no simulator HTTP route; strict session/permission/CSRF boundaries; no subscription or entitlement grant. | HMAC tampering/replay, role/object boundary, idempotency, exact retrieval match and mismatch, DB grants and payment-state integration. | Only simulated transactions are recorded. PayHere and live checkout are excluded. |
+| 04 - PayHere hosted checkout and callback | READY for next development prompt; not started. Stage 03 accepted; still requires security approval of the checksum mismatch, registered merchant domain, credentials, tested callback host/referrer/CSP behavior, and sandbox access. | PayHere checkout adapter, fixed environment mapping, bounded form callback parser/inbox, retrieval verification and reconciliation hooks. | Secret only server-side; exact documented MD5 compatibility checksum described honestly; strict merchant/order/amount/currency/environment match; exact CSRF exception only on callback route; no IP-only trust. | Contract fixtures from official docs; tamper/replay/duplicate/out-of-order tests; retrieval mismatch and provider outage; later real sandbox evidence recorded separately. | No browser return can confirm payment. No PayHere communication is claimed until actually tested. Excludes recurring/automatic charging and unverified refund behavior. |
+| 05 - Subscription and entitlement | Requires verified-payment policy, 30 x 24-hour activation/renewal semantics, activation-time and refund/chargeback decisions, plus resolution of `auth_companies.entitled`. | Subscription/period aggregate, current-writer entitlement port, access checks, transactional integration outbox. | Entitlement follows a verified transaction and owner-approved activation rule; current access check is fail closed and time-bounded; no scheduler-only expiry. | Concurrency, exact UTC boundary, early/late renewal, clock, expiry, revoked/suspended and DB outage integration tests. | A period is granted once per paid order; validity is checked on every protected request. Excludes actual tenant schema provisioning. |
+| 06 - Billing administration, reconciliation and refunds | Requires platform billing roles/session, amount thresholds, refund/chargeback policy and verified provider capabilities. | Permission-gated dashboard, investigation cases, reconcile operations, refund request/approval/execution flows. | Separate request/approve/execute; operation-bound step-up and applicable independent approval; no blind retries on unknown provider result; append-only evidence. | Two-person controls, role revocation, provider unknown outcomes, refund caps, cross-company denial and reconciliation discrepancy cases. | Financial mutation has one auditable outcome and cannot exceed paid balance. Excludes automatic recurring charging, unsupported partial refunds and legal/accounting certification. |
+| 07 - Security and integration testing | Requires Stages 02-06 and available isolated PostgreSQL/Redis. | Full regression evidence, threat-model review, independent code/security review and recovery runbooks. | No weakened tests/scanners/privileges; verify DB privilege and callback bypass scope; preserve CI gates. | Full Maven verification plus Node guard suite; real PostgreSQL and Redis; concurrency/outage/restore, HTTP and architecture tests. | All applicable P0 controls have evidence; existing 401/47 baselines remain. Excludes claims of physical payment-provider/live review without evidence. |
+| 08 - Final acceptance and CI/CD | Requires Stage 07, owner/legal/operations decisions and live merchant readiness. | Owner acceptance, reviewed prices/policies, production secret and network readiness, CI/monitoring/recovery evidence. | Independent production release approval, environment separation, key rotation, backups, audit preservation and provider allowlisting. | GitHub Actions, staging/sandbox evidence, deployment/configuration checks, rollback/reconciliation exercise. | Security owner, business owner and operations approve; live integration is explicitly verified. Excludes automatic production enablement from a green unit-test result. |
+
+## Recommended implementation order
+
+1. Stage 03 local verification and owner acceptance are complete. Preserve
+   the accepted baseline, evidence and additive migration history; await the
+   Stage 04 implementation prompt.
+2. Resolve the decision and compatibility gates in
+   [billing-business-decisions.md](billing-business-decisions.md).
+3. Obtain explicit security acceptance of the PayHere protocol before Stage 04.
+   If not accepted, retain the provider-neutral interface and select a
+   compatible provider; do not claim PayHere meets the original-byte
+   signature requirement.
+6. Deliver entitlement/Phase 07 integration and administration under their
+   own approval gates.
+
+Each stage is independently reviewable. Stage 04 is READY for the next local
+development prompt and has not begun. Simulator acceptance is not PayHere
+verification or production approval.
+
+## Documentation set
+
+- [Business requirements](billing-business-requirements.md)
+- [Architecture](billing-architecture.md)
+- [Domain model](billing-domain-model.md)
+- [Database design](billing-database-design.md)
+- [API contracts](billing-api-contracts.md)
+- [Payment provider integration](payment-provider-integration.md)
+- [Subscription lifecycle](subscription-lifecycle-rules.md)
+- [Permission matrix](billing-permission-matrix.md)
+- [Security and threats](billing-security-and-threats.md)
+- [Test strategy](billing-test-strategy.md)
+- [Acceptance criteria](billing-acceptance-criteria.md)
+- [Business decisions](billing-business-decisions.md)

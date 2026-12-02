@@ -37,7 +37,10 @@ public class JdbcCatalogRepository implements CatalogRepository {
     }
 
     @Override public Optional<CatalogProduct> publicProduct(String code) {
-        return jdbc.query("SELECT * FROM platform.catalog_public_product(?)",
+        return jdbc.query("""
+            SELECT product_id,product_code,display_name,description,purchase_available
+            FROM platform.catalog_public_product(?)
+            """,
             (rs, row) -> new CatalogProduct(rs.getObject("product_id", UUID.class),
                 rs.getString("product_code"), rs.getString("display_name"), rs.getString("description"),
                 "AVAILABLE", false, 0, 1, rs.getBoolean("purchase_available")), code)
@@ -46,9 +49,16 @@ public class JdbcCatalogRepository implements CatalogRepository {
 
     @Override public CatalogPage<CatalogPlanVersion> publicPlans(String productCode, int page, int size) {
         int offset = offset(page, size);
-        var rows = jdbc.query("SELECT * FROM platform.catalog_public_plans(?,?,?)",
+        var rows = jdbc.query("""
+            SELECT plan_id,product_code,plan_code,plan_name,plan_description,version_id,version_number,
+                price_minor_units,currency_code,billing_period_days,employee_limit,employee_unlimited,
+                storage_limit_bytes,storage_unlimited,support_tier_code,features,total_count
+            FROM platform.catalog_public_plans(?,?,?)
+            """,
             publicPlanRow(), productCode, size, offset);
-        long total = firstCount("SELECT * FROM platform.catalog_public_plans(?,?,?)", productCode, 1, 0);
+        long total = firstCount("""
+            SELECT total_count FROM platform.catalog_public_plans(?,?,?)
+            """, productCode, 1, 0);
         return page(rows, page, size, total);
     }
 
@@ -107,6 +117,15 @@ public class JdbcCatalogRepository implements CatalogRepository {
             billingPeriodDays, employeeLimit, employeeUnlimited, storageLimitBytes, storageUnlimited,
             supportTierCode, featureConfigurationJson,
             com.saaserp.erp.platform.audit.application.CorrelationIdContext.current());
+    }
+
+    @Override public boolean transitionPlanVersion(PlatformSessionContext session, UUID versionId,
+            String operation, UUID stepUpId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+            SELECT platform.catalog_transition_plan_version(?,?,?,?,?,?,?,?)
+            """, Boolean.class, session.sessionId(), session.accountId(), session.sessionBindingDigest(),
+            session.hostname(), versionId, operation, stepUpId,
+            com.saaserp.erp.platform.audit.application.CorrelationIdContext.current()));
     }
 
     private RowMapper<CatalogProduct> productRow(boolean admin) {

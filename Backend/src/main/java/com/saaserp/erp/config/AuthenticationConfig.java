@@ -194,6 +194,7 @@ public class AuthenticationConfig {
                 .requestMatchers("/api/v1/platform/notifications/**").hasAuthority("PLATFORM_SESSION")
                 .requestMatchers("/api/v1/platform/announcements/**").hasAuthority("PLATFORM_SESSION")
                 .requestMatchers("/api/v1/platform/operations/**").hasAuthority("PLATFORM_SESSION")
+                .requestMatchers("/api/v1/billing/**").hasAuthority("COMPANY_SESSION")
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/company/invitations/accept").permitAll()
                 .requestMatchers("/api/v1/company/**").hasAuthority("COMPANY_SESSION")
                 .requestMatchers("/api/v1/support/**").hasAuthority("COMPANY_SESSION")

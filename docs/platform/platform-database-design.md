@@ -1,16 +1,17 @@
 # Platform database design
 
-Status: design baseline; Stage 03 lifecycle/policy foundation is implemented
-through platform V13, Stage 04 adds V14 catalogue tables, and Stage 05 adds V15
-membership lifecycle/invitations. Stage 04 gated read
-functions, draft operations and public read APIs; published plan administration
+Status: design baseline; the repository contains platform migrations V1-V28.
+Stage 03 added the lifecycle/policy foundation through V13, Stage 04 added V14
+catalogue tables, and Stage 05 added membership lifecycle/invitations and
+platform-management foundations through V28. Published plan administration
 remains blocked on platform session/step-up support. Company operations and
 dashboard queries remain unimplemented.
 Central PostgreSQL is one database with separate `platform` and `billing`
-schemas and schema-per-company tenant schemas. Existing platform migration
-history now includes V15 in this worktree; billing history ends at V1. Continue with additive
-platform migrations only. Never edit applied migrations or use `clean`, a
-broad migration location, or runtime DDL.
+schemas and schema-per-company tenant schemas. Repository billing migration
+history ends at V1, which creates the schema only. Actual target database
+history must be checked before proposing or executing a migration. Continue
+with additive migrations only. Never edit applied migrations or use `clean`,
+a broad migration location, or runtime DDL.
 
 ## Existing records to retain
 
@@ -130,3 +131,25 @@ in Phase 06. Tenant schemas hold ERP business records and are provisioned only
 under Phase 07 controls. No customer data is moved into a separate database.
 Retention periods and legal deletion/hold behavior remain owner/legal
 decisions; define them before implementation rather than inventing durations.
+
+## Phase 06 billing design boundary
+
+The proposed central billing design is documented in the
+[Phase 06 billing design set](../billing/phase06-implementation-plan.md).
+The repository currently has no billing tables or Java billing implementation;
+V1 creates only the `billing` schema. Orders, payment attempts, verified
+transactions, subscription periods, refunds and integration outbox belong in
+that schema after target Flyway histories, checksums and runtime grants are
+verified. Do not select a future version based only on the repository file
+list.
+
+The current authentication repository uses
+`platform.auth_companies.entitled` when creating and restoring sessions. This
+existing boolean is not a billing ledger or a sufficient subscription
+authority. Before paid ERP access is enabled, an additive, restricted
+current-writer authorization contract must check an active
+`billing.subscription_periods` record, current company membership/status and
+the exact validity interval. Do not synchronize the boolean asynchronously,
+treat a payment callback as a tenant activation, or let the old flag grant
+access after expiration/revocation. Tenant resource provisioning and
+cross-schema recovery remain Phase 07 responsibilities.

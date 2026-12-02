@@ -748,6 +748,8 @@ class DatabaseMigrationIntegrationTest {
     @Test
     void productCatalogueIsUnconfiguredAndRuntimeWritesUseRestrictedOperations() {
         assertExpectedMigrationApplied(platformFlyway, "14");
+        assertExpectedMigrationApplied(platformFlyway, "32");
+        assertExpectedMigrationApplied(platformFlyway, "33");
         JdbcTemplate migrationFixtures = new JdbcTemplate(
                 new org.springframework.jdbc.datasource.DriverManagerDataSource(
                         testMigrationUrl, testMigrationUsername, testMigrationPassword));
@@ -792,6 +794,11 @@ class DatabaseMigrationIntegrationTest {
         assertThat(jdbcTemplate.queryForObject("""
                 SELECT has_function_privilege(current_user,
                     'platform.catalog_create_draft_version(uuid,uuid,text,text,uuid,integer,text,uuid)',
+                    'EXECUTE')
+                """, Boolean.class)).isTrue();
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT has_function_privilege(current_user,
+                    'platform.catalog_transition_plan_version(uuid,uuid,text,text,uuid,text,uuid,uuid)',
                     'EXECUTE')
                 """, Boolean.class)).isTrue();
         assertThat(jdbcTemplate.queryForObject("""
@@ -987,6 +994,158 @@ class DatabaseMigrationIntegrationTest {
                 templateDatabaseUrl, testMigrationUsername, testMigrationPassword);
         assertDatabaseConnectionDenied(
                 templateDatabaseUrl, developmentMigrationUsername, developmentMigrationPassword);
+    }
+
+    @Test
+    void billingStage02TablesAndFunctionsUseRestrictedRuntimePrivileges() {
+        assertThat(appliedMigrationVersions(billingFlyway)).contains("7");
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT pg_catalog.pg_get_functiondef(
+                    'billing.create_order(uuid,uuid,uuid,text,uuid,text,text,bigint,timestamptz,uuid)'::regprocedure)
+                """, String.class))
+                .contains("COALESCE(")
+                .doesNotContain("pg_catalog.coalesce");
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT has_table_privilege(current_user,'billing.orders','SELECT')
+                    OR has_table_privilege(current_user,'billing.orders','INSERT')
+                    OR has_table_privilege(current_user,'billing.orders','UPDATE')
+                    OR has_table_privilege(current_user,'billing.orders','DELETE')
+                """, Boolean.class)).isFalse();
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT has_table_privilege(current_user,'billing.payment_attempts','SELECT')
+                    OR has_table_privilege(current_user,'billing.payment_attempts','INSERT')
+                    OR has_table_privilege(current_user,'billing.payment_attempts','UPDATE')
+                    OR has_table_privilege(current_user,'billing.payment_attempts','DELETE')
+                """, Boolean.class)).isFalse();
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT has_table_privilege(current_user,'billing.financial_audit_details','SELECT')
+                    OR has_table_privilege(current_user,'billing.financial_audit_details','INSERT')
+                    OR has_table_privilege(current_user,'billing.financial_audit_details','UPDATE')
+                    OR has_table_privilege(current_user,'billing.financial_audit_details','DELETE')
+                """, Boolean.class)).isFalse();
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT has_function_privilege(current_user,
+                    'billing.create_order(uuid,uuid,uuid,text,uuid,text,text,bigint,timestamptz,uuid)',
+                    'EXECUTE')
+                """, Boolean.class)).isTrue();
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT has_function_privilege(current_user,
+                    'billing.get_order(uuid,uuid,uuid,text,uuid)', 'EXECUTE')
+                """, Boolean.class)).isTrue();
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT has_function_privilege(current_user,
+                    'billing.list_company_orders(uuid,uuid,uuid,text,integer,integer)', 'EXECUTE')
+                """, Boolean.class)).isTrue();
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT has_function_privilege(current_user,
+                    'billing.cancel_order(uuid,uuid,uuid,text,uuid,bigint,text,text,uuid)', 'EXECUTE')
+                """, Boolean.class)).isTrue();
+        assertPermissionDenied("INSERT INTO billing.orders(id) VALUES (gen_random_uuid())");
+        assertPermissionDenied("UPDATE billing.orders SET state='CANCELLED' WHERE id IS NOT NULL");
+        assertPermissionDenied("DELETE FROM billing.orders");
+    }
+
+    @Test
+    void billingOwnerPermissionsAndAuditCodesAreExplicit() {
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT EXISTS (
+                    SELECT 1 FROM platform.authorization_role_permissions rp
+                    WHERE rp.scope='COMPANY' AND rp.role_code='OWNER'
+                      AND rp.permission_code IN (
+                        'company.billing.read','company.billing.purchase','company.billing.cancel'))
+                """, Boolean.class)).isTrue();
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT count(*) FROM platform.authorization_role_permissions rp
+                WHERE rp.scope='COMPANY' AND rp.role_code='OWNER'
+                  AND rp.permission_code IN (
+                    'company.billing.read','company.billing.purchase','company.billing.cancel')
+                """, Long.class)).isEqualTo(3L);
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT EXISTS (
+                    SELECT 1 FROM pg_constraint
+                    WHERE conrelid='platform.security_audit_events'::regclass
+                      AND conname='security_audit_events_action_check'
+                      AND pg_get_constraintdef(oid) LIKE '%BILLING_ORDER_CREATED%')
+                """, Boolean.class)).isTrue();
+    }
+
+    @Test
+    void simulatedPaymentInboxIsIsolatedAndRuntimeAccessUsesOnlyScopedFunctions() {
+        assertThat(appliedMigrationVersions(billingFlyway)).contains("8", "9", "10", "11");
+        for (String table : List.of(
+                "payment_attempt_idempotency", "payment_event_receipts", "payment_transactions")) {
+            for (String privilege : List.of("SELECT", "INSERT", "UPDATE", "DELETE")) {
+                assertThat(jdbcTemplate.queryForObject(
+                        "SELECT has_table_privilege(current_user,'billing." + table
+                            + "','" + privilege + "')",
+                        Boolean.class)).isFalse();
+            }
+        }
+        for (String function : List.of(
+                "billing.create_simulated_payment_attempt(uuid,uuid,uuid,text,uuid,text,text,text,text,uuid)",
+                "billing.get_payment_attempt(uuid,uuid,uuid,text,uuid,uuid,uuid)",
+                "billing.finish_simulated_checkout(uuid,bigint,text,text,uuid)",
+                "billing.receive_simulated_payment_event(text,text,text,text,text,timestamptz,text,text,numeric,text,text)",
+                "billing.claim_simulated_payment_events(uuid,integer)",
+                "billing.complete_simulated_payment_event(uuid,uuid,text,text,text,text,numeric,text,text,text)",
+                "platform.record_billing_audit(uuid,uuid,text,text,text,text,uuid)")) {
+            boolean runtimeExecution=function.startsWith("billing.");
+            assertThat(jdbcTemplate.queryForObject(
+                    "SELECT has_function_privilege(current_user, '" + function + "', 'EXECUTE')",
+                    Boolean.class)).isEqualTo(runtimeExecution);
+            assertThat(jdbcTemplate.queryForObject(
+                    "SELECT has_function_privilege('hich_runtime', '" + function + "', 'EXECUTE')",
+                    Boolean.class)).isFalse();
+            if (runtimeExecution) {
+                assertThat(jdbcTemplate.queryForObject(
+                        "SELECT has_function_privilege('hich_runtime_dev', '" + function + "', 'EXECUTE')",
+                        Boolean.class)).isTrue();
+                assertThat(jdbcTemplate.queryForObject(
+                        "SELECT has_function_privilege('hich_runtime_test', '" + function + "', 'EXECUTE')",
+                        Boolean.class)).isTrue();
+            }
+            var functionSecurity=jdbcTemplate.queryForMap("""
+                SELECT p.prosecdef,
+                       pg_catalog.array_to_string(p.proconfig,',') AS settings,
+                       pg_catalog.pg_get_userbyid(p.proowner) AS owner,
+                       EXISTS (
+                           SELECT 1
+                           FROM pg_catalog.aclexplode(COALESCE(
+                               p.proacl,pg_catalog.acldefault('f',p.proowner))) acl
+                           WHERE acl.grantee=0 AND acl.privilege_type='EXECUTE'
+                       ) AS public_execute
+                FROM pg_catalog.pg_proc p WHERE p.oid=?::regprocedure
+                """,function);
+            assertThat(functionSecurity.get("prosecdef")).isEqualTo(true);
+            assertThat((String)functionSecurity.get("settings"))
+                .contains("search_path=pg_catalog");
+            assertThat(functionSecurity.get("owner")).isEqualTo("hich_migrator_test");
+            assertThat(functionSecurity.get("public_execute")).isEqualTo(false);
+        }
+        assertPermissionDenied("INSERT INTO billing.payment_event_receipts(event_id) VALUES ('direct-write')");
+        assertPermissionDenied("INSERT INTO billing.payment_transactions(id) VALUES (gen_random_uuid())");
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT EXISTS(SELECT 1 FROM pg_trigger
+                    WHERE tgrelid='billing.payment_transactions'::regclass
+                      AND tgname='billing_payment_transactions_immutable' AND NOT tgisinternal)
+                """, Boolean.class)).isTrue();
+        assertThat(jdbcTemplate.queryForObject("""
+                SELECT count(*) FROM billing.claim_simulated_payment_events(
+                    pg_catalog.gen_random_uuid(),25)
+                """, Long.class)).isZero();
+    }
+
+    @Test
+    void billingOrderReadFunctionsAreVolatileForLockedAuthorization() {
+        assertThat(jdbcTemplate.queryForList("""
+                SELECT p.provolatile
+                FROM pg_proc p
+                JOIN pg_namespace n ON n.oid=p.pronamespace
+                WHERE n.nspname='billing'
+                  AND p.proname IN ('get_order','list_company_orders')
+                ORDER BY p.proname
+                """, String.class))
+                .containsExactly("v", "v");
     }
 
     @Test

@@ -66,6 +66,7 @@ public final class CatalogDtos {
     }
 
     public record CreateDraftRequest(@NotNull @Positive Integer expectedLatestVersion) { }
+    public record StepUpRequest(@NotNull UUID stepUpId) { }
 
     public record UpdateProductMetadataRequest(@NotNull @Positive Long expectedVersion,
             @NotNull @Size(min = 1, max = 100) String displayName,
