@@ -1,6 +1,8 @@
 package com.saaserp.erp.platform.billing.infrastructure;
 
 import com.saaserp.erp.platform.billing.application.BillingRepository;
+import com.saaserp.erp.platform.billing.application.HostedPaymentRepository;
+import com.saaserp.erp.platform.billing.application.HostedPaymentProvider;
 import com.saaserp.erp.platform.billing.application.BillingPaymentRepository;
 import com.saaserp.erp.platform.billing.application.PaymentEventRepository;
 import com.saaserp.erp.platform.billing.application.PaymentGateway;
@@ -21,7 +23,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public class JdbcBillingRepository implements
-        BillingRepository, BillingPaymentRepository, PaymentEventRepository {
+        BillingRepository, BillingPaymentRepository, PaymentEventRepository, HostedPaymentRepository {
     private final JdbcTemplate jdbc;
 
     public JdbcBillingRepository(JdbcTemplate jdbc) {
@@ -69,12 +71,12 @@ public class JdbcBillingRepository implements
     public long cancelOrder(SessionGrant actor, UUID companyId, UUID orderId, long expectedVersion,
             String idempotencyDigest, String canonicalRequestDigest) {
         bindCorrelation();
-        return jdbc.queryForObject("""
+        return retryRolledBackStatement(() -> jdbc.queryForObject("""
             SELECT billing.cancel_order(?,?,?,?,?,?,?,?,?)
             """, Long.class,
             actor.id(), actor.accountId(), companyId, actor.hostname(), orderId,
             expectedVersion, idempotencyDigest, canonicalRequestDigest,
-            com.saaserp.erp.platform.audit.application.CorrelationIdContext.current());
+            com.saaserp.erp.platform.audit.application.CorrelationIdContext.current()));
     }
 
     @Override
@@ -102,10 +104,10 @@ public class JdbcBillingRepository implements
     @Override
     public long finishCheckout(BillingPaymentAttempt attempt, String state, String outcome) {
         bindCorrelation();
-        return jdbc.queryForObject("""
+        return retryRolledBackStatement(() -> jdbc.queryForObject("""
             SELECT billing.finish_simulated_checkout(?,?,?,?,?)
             """, Long.class, attempt.id(), attempt.version(), state, outcome,
-            com.saaserp.erp.platform.audit.application.CorrelationIdContext.current());
+            com.saaserp.erp.platform.audit.application.CorrelationIdContext.current()));
     }
 
     @Override
@@ -130,10 +132,10 @@ public class JdbcBillingRepository implements
     }
 
     @Override
-    public Receipt receive(String environment, VerifiedPaymentEvent event) {
+    public PaymentEventRepository.Receipt receive(String environment, VerifiedPaymentEvent event) {
         return jdbc.queryForObject("""
             SELECT * FROM billing.receive_simulated_payment_event(?,?,?,?,?,?,?,?,?,?,?)
-            """, (rs, row) -> new Receipt(
+            """, (rs, row) -> new PaymentEventRepository.Receipt(
                 rs.getObject("receipt_id", UUID.class),
                 rs.getBoolean("duplicate"), rs.getBoolean("conflict")),
             environment, event.eventId(), event.eventDigest(), event.payloadDigest(),
@@ -167,6 +169,53 @@ public class JdbcBillingRepository implements
             retrieval.providerOrderReference(), retrieval.providerTransactionReference(),
             retrieval.amount(), retrieval.currency(), retrieval.state(),
             retrieval.evidenceDigest());
+    }
+
+    @Override public Reservation reserveHosted(SessionGrant actor, UUID orderId,
+            String keyDigest,String requestDigest,String environment,String merchantId,String reference) {
+        bindCorrelation();
+        return jdbc.queryForObject("""
+            SELECT * FROM billing.create_payhere_payment_attempt(?,?,?,?,?,?,?,?,?,?,?)
+            """,(rs,row)->new Reservation(new BillingPaymentAttempt(
+                rs.getObject("attempt_id",UUID.class),orderId,rs.getInt("attempt_number"),"PAYHERE",environment,
+                rs.getString("provider_order_reference"),rs.getBigDecimal("amount"),rs.getString("currency"),
+                PaymentAttemptState.valueOf(rs.getString("attempt_state")),rs.getLong("version"),
+                rs.getTimestamp("created_at").toInstant(),rs.getTimestamp("expires_at").toInstant()),
+                rs.getBoolean("created_new")),actor.id(),actor.accountId(),actor.companyId(),actor.hostname(),orderId,
+            keyDigest,requestDigest,environment,reference,merchantId,
+            com.saaserp.erp.platform.audit.application.CorrelationIdContext.current());
+    }
+    @Override public HostedPaymentRepository.Receipt receiveHosted(String environment,
+            HostedPaymentProvider.Notification notification) {
+        return retryRolledBackStatement(() -> jdbc.queryForObject("""
+            SELECT * FROM billing.receive_payhere_notification(?,?,?,?,?,?,?,?,?,?)
+            """,(rs,row)->new HostedPaymentRepository.Receipt(rs.getObject("receipt_id",UUID.class),
+                rs.getBoolean("duplicate"),rs.getBoolean("conflict"),rs.getString("outcome_code")),
+            environment,notification.merchantId(),notification.orderReference(),notification.amount(),
+            notification.currency(),notification.providerStatus(),notification.signedDigest(),
+            notification.paymentReferenceDigest(),notification.payloadDigest(),
+            com.saaserp.erp.platform.audit.application.CorrelationIdContext.current()));
+    }
+
+    /** Retry only PostgreSQL-confirmed deadlocks: the entire function statement was rolled back. */
+    static <T> T retryRolledBackStatement(java.util.function.Supplier<T> statement) {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                return statement.get();
+            } catch (org.springframework.dao.DataAccessException failure) {
+                boolean deadlock = false;
+                for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+                    if (cause instanceof SQLException sql && "40P01".equals(sql.getSQLState())) {
+                        deadlock = true;
+                        break;
+                    }
+                }
+                // An enclosing transaction needs a whole-transaction retry by its owner.
+                if (!deadlock || attempt >= 3
+                        || org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
+                    throw failure;
+            }
+        }
     }
 
     private void bindCorrelation() {

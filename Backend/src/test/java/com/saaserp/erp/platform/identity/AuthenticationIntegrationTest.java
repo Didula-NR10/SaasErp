@@ -57,6 +57,8 @@ class AuthenticationIntegrationTest {
     private static final String B = "b-" + RUN + ".test";
     private static final String NS = "hich:test:auth:" + RUN;
     private static final String PAYMENT_TEST_KEY = newPaymentTestKey();
+    private static final String PAYHERE_TEST_SECRET = newPaymentTestKey();
+    private static final String PAYHERE_CALLBACK_HOST = "payhere-"+RUN+".test";
     private static final String PASSWORD = "a long unique integration passphrase";
     private static final long BILLING_CATALOG_FIXTURE_LOCK = 7310042002L;
     private static final String BILLING_FIXTURE_DIGEST_PREFIX = "b1111e05";
@@ -67,6 +69,14 @@ class AuthenticationIntegrationTest {
         registry.add("app.security.origins", () -> "https://" + A + ",https://" + B);
         registry.add("app.security.session-namespace", () -> NS);
         registry.add("app.runtime.environment", () -> "test");
+        registry.add("app.billing.payhere.enabled",()->"true");
+        registry.add("app.billing.payhere.checkout-enabled",()->"true");
+        registry.add("app.billing.payhere.mode",()->"SANDBOX");
+        registry.add("app.billing.payhere.merchant-id",()->"1000000");
+        registry.add("app.billing.payhere.merchant-secret",()->PAYHERE_TEST_SECRET);
+        registry.add("app.billing.payhere.notify-url",()->"https://"+PAYHERE_CALLBACK_HOST+com.saaserp.erp.platform.billing.application.HostedPaymentProvider.NOTIFY_PATH);
+        registry.add("app.billing.payhere.return-url",()->"https://"+A+"/billing/return");
+        registry.add("app.billing.payhere.cancel-url",()->"https://"+A+"/billing/cancel");
         registry.add("app.billing.simulator.enabled", () -> "true");
         registry.add("app.billing.simulator.environment", () -> "TEST");
         registry.add("app.billing.simulator.key-id", () -> "test-" + RUN);
@@ -972,6 +982,241 @@ class AuthenticationIntegrationTest {
     @Test
     void stage03DifferentEventIdsForSameSuccessfulTransactionApplyOnlyOnce() throws Exception {
         assertSameSuccessfulTransactionAppliesOnce(false);
+    }
+
+    @Test
+    void stage04bCheckoutUsesServerTermsAndIdempotentOwnerBoundAttempt() throws Exception {
+        var owner=preparePayHereOwner();
+        UUID version=billingFixturePlanVersion;
+        UUID order=createPayHereOrder(owner,version);
+        var first=payHereCheckout(owner,order,"payhere-checkout-key-123456")
+            .andExpect(status().isCreated()).andExpect(jsonPath("$.attempt.provider").value("PAYHERE"))
+            .andExpect(jsonPath("$.attempt.state").value("PENDING"))
+            .andExpect(jsonPath("$.fields.amount").value("123.45"))
+            .andExpect(jsonPath("$.fields.currency").value("LKR"))
+            .andExpect(jsonPath("$.action").value("https://sandbox.payhere.lk/pay/checkout")).andReturn();
+        var body=json.readTree(first.getResponse().getContentAsString());
+        assertThat(body.path("fields").size()).isEqualTo(16);
+        assertThat(first.getResponse().getContentAsString()).doesNotContain(PAYHERE_TEST_SECRET,"merchant_secret","custom_1");
+        var retry=payHereCheckout(owner,order,"payhere-checkout-key-123456").andExpect(status().isCreated()).andReturn();
+        assertThat(json.readTree(retry.getResponse().getContentAsString()).path("attempt").path("id").asText())
+            .isEqualTo(body.path("attempt").path("id").asText());
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.payment_attempts WHERE order_id=?",
+            Long.class,order)).isEqualTo(1L);
+        payHereCheckout(owner,order,"different-unresolved-key-123456").andExpect(status().isConflict());
+        billingFixtureOrder=seedBillingOrder(companyB,false);
+        payHereCheckout(owner,billingFixtureOrder,"cross-company-checkout-123456").andExpect(status().isNotFound());
+        mvc.perform(request(post("/api/v1/billing/orders/"+order+"/checkout"),A).cookie(owner.cookie())
+                .header("Origin","https://"+A).header("Idempotency-Key","csrf-required-key-123456")
+                .contentType("application/json").content(json.writeValueAsString(payHereContact())))
+            .andExpect(status().isForbidden());
+        var forged=new HashMap<String,Object>(payHereContact());forged.put("amount",1);
+        mvc.perform(request(post("/api/v1/billing/orders/"+order+"/checkout"),A).cookie(owner.cookie())
+                .header("Origin","https://"+A).header("X-CSRF-TOKEN",owner.csrf())
+                .header("Idempotency-Key","forged-price-key-123456").contentType("application/json")
+                .content(json.writeValueAsString(forged))).andExpect(status().isBadRequest());
+        String reference=body.path("fields").path("order_id").asText();
+        payHereCallback(payHereBody(reference,"checkout-retry-payment","123.45","LKR","2"))
+            .andExpect(status().isOk());
+        payHereCheckout(owner,order,"payhere-checkout-key-123456").andExpect(status().isConflict());
+        UUID expiredOrder=createPayHereOrder(owner,version);
+        var expiring=payHereCheckout(owner,expiredOrder,"expired-form-key-123456").andExpect(status().isCreated()).andReturn();
+        UUID expiredAttempt=UUID.fromString(json.readTree(expiring.getResponse().getContentAsString()).path("attempt").path("id").asText());
+        fixtures.update("UPDATE billing.payment_attempts SET created_at=clock_timestamp()-interval '30 minutes',expires_at=clock_timestamp()-interval '1 second' WHERE id=?",expiredAttempt);
+        payHereCheckout(owner,expiredOrder,"expired-form-key-123456").andExpect(status().isConflict());
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.payment_attempts WHERE order_id=?",Long.class,expiredOrder)).isEqualTo(1L);
+    }
+
+    @Test
+    void stage04bValidDuplicateCallbacksRemainUnresolvedAndNonEntitling() throws Exception {
+        var owner=preparePayHereOwner();var payment=createPayHereFixture(owner);
+        String body=payHereBody(payment.providerOrderReference(),"provider-payment-1","123.45","LKR","2");
+        payHereCallback(body).andExpect(status().isOk()).andExpect(header().doesNotExist("Set-Cookie"));
+        assertPayHereState(owner,payment,"UNKNOWN",1);
+        long version=fixtures.queryForObject("SELECT version FROM billing.payment_attempts WHERE id=?",Long.class,payment.attemptId());
+        payHereCallback(body).andExpect(status().isOk());
+        payHereCallback(body+"&custom_1=other-company&custom_2=activate").andExpect(status().isOk());
+        assertPayHereState(owner,payment,"UNKNOWN",1);
+        assertThat(fixtures.queryForObject("SELECT version FROM billing.payment_attempts WHERE id=?",Long.class,payment.attemptId()))
+            .isEqualTo(version);
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.financial_audit_details WHERE order_id=? AND operation='PAYMENT_EVENT_RECONCILE'",
+            Long.class,payment.orderId())).isEqualTo(1L);
+        payHereCallback(payHereBody(payment.providerOrderReference(),"tampered-unsigned-id","123.45","LKR","2"))
+            .andExpect(status().isOk());
+        assertPayHereState(owner,payment,"REVIEW",2);
+        assertThat(fixtures.queryForObject("SELECT entitled FROM platform.auth_companies WHERE id=?",Boolean.class,companyA)).isFalse();
+    }
+
+    @Test
+    void stage04bAllDocumentedStatusesAreSafeWithoutTransactionIdentityProof() throws Exception {
+        var owner=preparePayHereOwner();
+        for(String code:List.of("0","2","-1","-2","-3")) {
+            var payment=createPayHereFixture(owner);
+            payHereCallback(payHereBody(payment.providerOrderReference(),"status-payment-"+code,"123.45","LKR",code))
+                .andExpect(status().isOk());
+            assertPayHereState(owner,payment,"0".equals(code)?"PENDING":"-3".equals(code)?"REVIEW":"UNKNOWN",1);
+        }
+        assertThat(fixtures.queryForObject("SELECT entitled FROM platform.auth_companies WHERE id=?",Boolean.class,companyA)).isFalse();
+    }
+
+    @Test
+    void stage04bSignedMismatchesInvalidSignaturesAndAmbiguousFormsCannotMutatePayments() throws Exception {
+        var owner=preparePayHereOwner();var payment=createPayHereFixture(owner);
+        String valid=payHereBody(payment.providerOrderReference(),"mismatch-payment","123.45","LKR","2");
+        payHereCallback(valid.replace("md5sig=","md5sig=0")).andExpect(status().isBadRequest());
+        payHereCallback(payHereBody(payment.providerOrderReference(),"mismatch-payment","123.46","LKR","2"))
+            .andExpect(status().isBadRequest());
+        payHereCallback(payHereBody(payment.providerOrderReference(),"mismatch-payment","123.45","USD","2"))
+            .andExpect(status().isBadRequest());
+        payHereCallback(valid.replace("merchant_id=1000000","merchant_id=1000001")).andExpect(status().isBadRequest());
+        payHereCallback(payHereBody("ph-"+UUID.randomUUID(),"unknown-payment","123.45","LKR","2"))
+            .andExpect(status().isNotFound());
+        payHereCallback(valid+"&amount=%FF").andExpect(status().isBadRequest());
+        payHereCallback(valid+"&merchant_id=1000000").andExpect(status().isBadRequest());
+        payHereCallback(valid.replace("payment_id=mismatch-payment&","")).andExpect(status().isBadRequest());
+        assertPayHereState(owner,payment,"PENDING",0);
+    }
+
+    @Test
+    void stage04bCallbackExceptionIsExactHostMethodTypeAndBodyBounded() throws Exception {
+        var owner=preparePayHereOwner();var payment=createPayHereFixture(owner);
+        String body=payHereBody(payment.providerOrderReference(),"boundary-payment","123.45","LKR","2");
+        mvc.perform(callbackRequest(body).header("Origin","https://evil.test")).andExpect(status().isForbidden());
+        mvc.perform(request(post(com.saaserp.erp.platform.billing.application.HostedPaymentProvider.NOTIFY_PATH),A)
+                .contentType("application/x-www-form-urlencoded").content(body)).andExpect(status().isForbidden());
+        mvc.perform(callbackRequest(body).secure(false)).andExpect(status().isForbidden());
+        mvc.perform(callbackRequest(body).header("Cookie","unexpected=value")).andExpect(status().isBadRequest());
+        mvc.perform(callbackRequest(body).header("Authorization","Bearer untrusted")).andExpect(status().isBadRequest());
+        mvc.perform(callbackRequest(body).queryParam("payment_id","other")).andExpect(status().isBadRequest());
+        mvc.perform(callbackRequest(body).contentType("application/json")).andExpect(status().isUnsupportedMediaType());
+        mvc.perform(callbackRequest("x="+"a".repeat(16_384))).andExpect(status().isPayloadTooLarge());
+        mvc.perform(request(post(com.saaserp.erp.platform.billing.application.HostedPaymentProvider.NOTIFY_PATH+"/"),A)
+                .cookie(owner.cookie()).header("Origin","https://"+A).contentType("application/x-www-form-urlencoded").content(body))
+            .andExpect(status().isForbidden());
+        mvc.perform(request(get(com.saaserp.erp.platform.billing.application.HostedPaymentProvider.NOTIFY_PATH),A))
+            .andExpect(status().isUnauthorized());
+        assertPayHereState(owner,payment,"PENDING",0);
+        assertThat(TenantContextHolder.current()).isEmpty();
+    }
+
+    @Test
+    void stage04bConcurrentCheckoutAndCallbackHaveOnePersistedOutcome() throws Exception {
+        var owner=preparePayHereOwner();UUID order=createPayHereOrder(owner,billingFixturePlanVersion);
+        var ready=new java.util.concurrent.CountDownLatch(2);var start=new java.util.concurrent.CountDownLatch(1);
+        List<MvcResult> results;
+        try(var workers=java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var a=workers.submit(()->{ready.countDown();start.await();return payHereCheckout(owner,order,"concurrent-hosted-key-123456").andReturn();});
+            var b=workers.submit(()->{ready.countDown();start.await();return payHereCheckout(owner,order,"concurrent-hosted-key-123456").andReturn();});
+            assertThat(ready.await(10,java.util.concurrent.TimeUnit.SECONDS)).isTrue();start.countDown();
+            results=List.of(a.get(20,java.util.concurrent.TimeUnit.SECONDS),b.get(20,java.util.concurrent.TimeUnit.SECONDS));
+        }
+        assertThat(results).allSatisfy(r->assertThat(r.getResponse().getStatus()).isEqualTo(201));
+        var first=json.readTree(results.getFirst().getResponse().getContentAsString());
+        assertThat(json.readTree(results.getLast().getResponse().getContentAsString()).path("attempt").path("id").asText())
+            .isEqualTo(first.path("attempt").path("id").asText());
+        var payment=new PaymentFixture(order,UUID.fromString(first.path("attempt").path("id").asText()),first.path("fields").path("order_id").asText());
+        String body=payHereBody(payment.providerOrderReference(),"concurrent-provider-payment","123.45","LKR","2");
+        var receiptReady=new java.util.concurrent.CountDownLatch(2);var receiptStart=new java.util.concurrent.CountDownLatch(1);
+        try(var workers=java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var a=workers.submit(()->{receiptReady.countDown();receiptStart.await();return payHereCallback(body).andReturn();});
+            var b=workers.submit(()->{receiptReady.countDown();receiptStart.await();return payHereCallback(body).andReturn();});
+            assertThat(receiptReady.await(10,java.util.concurrent.TimeUnit.SECONDS)).isTrue();receiptStart.countDown();
+            assertThat(a.get(20,java.util.concurrent.TimeUnit.SECONDS).getResponse().getStatus()).isEqualTo(200);
+            assertThat(b.get(20,java.util.concurrent.TimeUnit.SECONDS).getResponse().getStatus()).isEqualTo(200);
+        }
+        assertPayHereState(owner,payment,"UNKNOWN",1);
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.payment_attempts WHERE order_id=?",Long.class,order)).isEqualTo(1L);
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.financial_audit_details WHERE order_id=? AND operation='PAYMENT_EVENT_RECONCILE'",Long.class,order)).isEqualTo(1L);
+    }
+
+    @Test
+    void stage04bUnsignedPaymentReferenceCannotBeAllocatedAcrossAttempts() throws Exception {
+        var owner=preparePayHereOwner();var first=createPayHereFixture(owner);var second=createPayHereFixture(owner);
+        payHereCallback(payHereBody(first.providerOrderReference(),"same-unsigned-reference","123.45","LKR","2")).andExpect(status().isOk());
+        payHereCallback(payHereBody(second.providerOrderReference(),"same-unsigned-reference","123.45","LKR","2")).andExpect(status().isOk());
+        assertPayHereState(owner,first,"UNKNOWN",1);assertPayHereState(owner,second,"REVIEW",1);
+        assertThat(fixtures.queryForObject("SELECT outcome_code FROM billing.payhere_notification_receipts WHERE attempt_id=?",
+            String.class,second.attemptId())).isEqualTo("UNSIGNED_PAYMENT_REFERENCE_CONFLICT");
+        billingFixtureOrder=seedBillingOrder(companyB,false);
+        mvc.perform(request(get("/api/v1/billing/orders/"+billingFixtureOrder+"/payment-attempts/"+first.attemptId()),A)
+                .cookie(owner.cookie()).header("Origin","https://"+A)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void stage04bLateAndOutOfOrderCallbacksCannotVerifyOrDowngradeOrders() throws Exception {
+        var owner=preparePayHereOwner();var payment=createPayHereFixture(owner);
+        payHereCallback(payHereBody(payment.providerOrderReference(),"ordered-payment","123.45","LKR","2")).andExpect(status().isOk());
+        payHereCallback(payHereBody(payment.providerOrderReference(),"ordered-payment","123.45","LKR","0")).andExpect(status().isOk());
+        assertPayHereState(owner,payment,"UNKNOWN",2);
+        payHereCallback(payHereBody(payment.providerOrderReference(),"ordered-payment","123.45","LKR","-2")).andExpect(status().isOk());
+        assertPayHereState(owner,payment,"REVIEW",3);
+        var expired=createPayHereFixture(owner);
+        fixtures.update("UPDATE billing.orders SET created_at=clock_timestamp()-interval '2 hours',expires_at=clock_timestamp()-interval '1 second' WHERE id=?",expired.orderId());
+        payHereCallback(payHereBody(expired.providerOrderReference(),"late-payment","123.45","LKR","2")).andExpect(status().isOk());
+        assertPayHereState(owner,expired,"REVIEW",1);
+    }
+
+    @Test
+    void stage04bAuditFailureRollsBackReceiptStateAndAuditThenRetrySucceeds() throws Exception {
+        var owner=preparePayHereOwner();var payment=createPayHereFixture(owner);
+        installPaymentEventAuditFailureHook(payment.orderId());
+        // Reuse the existing migrator-only synthetic audit hook, targeting this callback operation.
+        fixtures.execute("CREATE OR REPLACE FUNCTION billing."+rollbackFunctionName+"() RETURNS trigger LANGUAGE plpgsql SET search_path=pg_catalog AS $$ BEGIN IF NEW.order_id='"+payment.orderId()+"'::uuid AND NEW.operation='PAYMENT_EVENT_RECONCILE' THEN RAISE EXCEPTION USING ERRCODE='P0001',MESSAGE='Synthetic payment persistence failure'; END IF; RETURN NEW; END; $$");
+        String body=payHereBody(payment.providerOrderReference(),"rollback-payment","123.45","LKR","2");
+        long auditBefore=fixtures.queryForObject("SELECT count(*) FROM platform.security_audit_events WHERE target_id=? AND action='BILLING_PAYMENT_RECONCILIATION_REQUIRED'",Long.class,payment.attemptId().toString());
+        payHereCallback(body).andExpect(status().isServiceUnavailable());
+        assertPayHereState(owner,payment,"PENDING",0);
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM platform.security_audit_events WHERE target_id=? AND action='BILLING_PAYMENT_RECONCILIATION_REQUIRED'",Long.class,payment.attemptId().toString())).isEqualTo(auditBefore);
+        removeBillingRollbackHook();
+        payHereCallback(body).andExpect(status().isOk());assertPayHereState(owner,payment,"UNKNOWN",1);
+    }
+
+    private BrowserAuthentication preparePayHereOwner() throws Exception {
+        prepareBillingCatalogueFixture(12345,7);
+        fixtures.update("UPDATE platform.company_memberships SET auth_role='OWNER' WHERE account_id=? AND company_id=?",account,companyA);
+        fixtures.update("UPDATE platform.auth_companies SET entitled=false WHERE id=?",companyA);
+        return authenticateOwner();
+    }
+    private UUID createPayHereOrder(BrowserAuthentication owner,UUID version) throws Exception {
+        var created=createBillingOrder(owner,version,"hosted-order-"+UUID.randomUUID()).andExpect(status().isCreated()).andReturn();
+        UUID id=UUID.fromString(json.readTree(created.getResponse().getContentAsString()).path("id").asText());
+        ownedBillingOrders.add(id);return id;
+    }
+    private Map<String,Object> payHereContact() {
+        return Map.of("firstName","Test","lastName","Owner","email","owner@example.invalid","phone","+94112345678",
+            "address","Synthetic address","city","Colombo","country","Sri Lanka");
+    }
+    private ResultActions payHereCheckout(BrowserAuthentication owner,UUID order,String key) throws Exception {
+        return mvc.perform(request(post("/api/v1/billing/orders/"+order+"/checkout"),A).cookie(owner.cookie())
+            .header("Origin","https://"+A).header("X-CSRF-TOKEN",owner.csrf()).header("Idempotency-Key",key)
+            .contentType("application/json").content(json.writeValueAsString(payHereContact())));
+    }
+    private PaymentFixture createPayHereFixture(BrowserAuthentication owner) throws Exception {
+        UUID order=createPayHereOrder(owner,billingFixturePlanVersion);
+        var result=payHereCheckout(owner,order,"hosted-key-"+UUID.randomUUID()).andExpect(status().isCreated()).andReturn();
+        var body=json.readTree(result.getResponse().getContentAsString());
+        return new PaymentFixture(order,UUID.fromString(body.path("attempt").path("id").asText()),body.path("fields").path("order_id").asText());
+    }
+    private String payHereBody(String reference,String payment,String amount,String currency,String code) {
+        String inner=HexFormat.of().withUpperCase().formatHex(md5PayHere(PAYHERE_TEST_SECRET));
+        String signature=HexFormat.of().withUpperCase().formatHex(md5PayHere("1000000"+reference+amount+currency+code+inner));
+        return "merchant_id=1000000&order_id="+reference+"&payment_id="+payment+"&payhere_amount="+amount
+            +"&payhere_currency="+currency+"&status_code="+code+"&md5sig="+signature;
+    }
+    private static byte[] md5PayHere(String value) {
+        try { return MessageDigest.getInstance("MD5").digest(value.getBytes(StandardCharsets.UTF_8)); }
+        catch(java.security.NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
+    }
+    private MockHttpServletRequestBuilder callbackRequest(String body) {
+        return request(post(com.saaserp.erp.platform.billing.application.HostedPaymentProvider.NOTIFY_PATH),PAYHERE_CALLBACK_HOST)
+            .contentType("application/x-www-form-urlencoded").content(body);
+    }
+    private ResultActions payHereCallback(String body) throws Exception { return mvc.perform(callbackRequest(body)); }
+    private void assertPayHereState(BrowserAuthentication owner,PaymentFixture payment,String state,long receipts) throws Exception {
+        assertThat(fixtures.queryForObject("SELECT state FROM billing.payment_attempts WHERE id=?",String.class,payment.attemptId())).isEqualTo(state);
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.payhere_notification_receipts WHERE attempt_id=?",Long.class,payment.attemptId())).isEqualTo(receipts);
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.payment_transactions WHERE order_id=?",Long.class,payment.orderId())).isZero();
+        assertOrderState(owner,payment.orderId(),"PENDING_PAYMENT");
     }
 
     @Test
@@ -2232,6 +2477,11 @@ class AuthenticationIntegrationTest {
                   AND (event_id=? OR template_parameters->>'orderId'=?)
                 """,account,companyA,companyB,orderId,orderId.toString());
         }
+        fixtures.update("""
+            DELETE FROM billing.payhere_notification_receipts
+            WHERE attempt_id IN (SELECT a.id FROM billing.payment_attempts a
+                JOIN billing.orders o ON o.id=a.order_id WHERE o.account_id=? AND o.company_id IN (?,?))
+            """,account,companyA,companyB);
         for(String eventId:ownedPaymentEventIds) {
             fixtures.update("DELETE FROM billing.payment_event_receipts WHERE event_id=?",eventId);
         }
@@ -2281,6 +2531,12 @@ class AuthenticationIntegrationTest {
                             WHERE plan_version_id IN (
                                 SELECT id FROM platform.catalog_plan_versions
                                 WHERE plan_family_id=? AND idempotency_digest LIKE ?))
+                        """,billingPlanFamilyId,BILLING_FIXTURE_DIGEST_PREFIX+"%");
+                    fixtures.update("""
+                        DELETE FROM billing.payhere_notification_receipts WHERE attempt_id IN (
+                            SELECT a.id FROM billing.payment_attempts a JOIN billing.orders o ON o.id=a.order_id
+                            JOIN platform.catalog_plan_versions p ON p.id=o.plan_version_id
+                            WHERE p.plan_family_id=? AND p.idempotency_digest LIKE ?)
                         """,billingPlanFamilyId,BILLING_FIXTURE_DIGEST_PREFIX+"%");
                     fixtures.update("""
                         DELETE FROM billing.payment_event_receipts

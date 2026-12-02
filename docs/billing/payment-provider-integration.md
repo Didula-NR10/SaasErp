@@ -1,5 +1,11 @@
 # Payment provider integration
 
+Stage 04B now generates sandbox hosted forms and accepts bounded, verified
+field-checksum callbacks into unresolved receipt evidence. No external payment
+is confirmed without Stage 04C transaction-identity corroboration. The
+[Stage 04B handoff](phase06-stage04b-payhere-checkout-callback.md) is canonical
+for the exact route, identity limitations, statuses and verification.
+
 Stage 04A now implements configuration and PayHere compatibility primitives
 only; it performs no provider communication. The [Stage 04A handoff](phase06-stage04a-payhere-foundation.md)
 is canonical for settings, independent checksum vectors, A01–A30 evidence and

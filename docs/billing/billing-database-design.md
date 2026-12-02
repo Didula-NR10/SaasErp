@@ -222,3 +222,13 @@ observed failure, correction and regression evidence.
 These migrations do not add PayHere communication, subscription periods,
 entitlement grants or tenant provisioning. PayHere signature compatibility
 and populated V11/V15 migration gates remain open.
+
+## Stage 04B PayHere sandbox persistence
+
+Additive billing V13 binds PayHere attempts to the configured merchant and
+adds a restricted notification receipt inbox with semantic deduplication.
+Reservation and receipt functions preserve ownership, audit atomicity and
+unresolved-payment guards; only SANDBOX is accepted. No verified PayHere
+transaction, subscription or entitlement is created. The [Stage 04B handoff](phase06-stage04b-payhere-checkout-callback.md)
+records the canonical schema/receipt trust boundary and verification evidence.
+All prior migrations, including V11 and V12, remain unchanged.

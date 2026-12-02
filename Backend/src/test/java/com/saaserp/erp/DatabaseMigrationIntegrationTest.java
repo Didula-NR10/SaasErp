@@ -1136,6 +1136,34 @@ class DatabaseMigrationIntegrationTest {
     }
 
     @Test
+    void payHereCheckoutAndReceiptFunctionsPreserveRestrictedSandboxPrivileges() {
+        assertThat(appliedMigrationVersions(billingFlyway)).contains("13");
+        for(String privilege:List.of("SELECT","INSERT","UPDATE","DELETE")) {
+            assertThat(jdbcTemplate.queryForObject("SELECT has_table_privilege(current_user,"
+                +"'billing.payhere_notification_receipts','"+privilege+"')",Boolean.class)).isFalse();
+        }
+        for(String function:List.of(
+            "billing.create_payhere_payment_attempt(uuid,uuid,uuid,text,uuid,text,text,text,text,text,uuid)",
+            "billing.receive_payhere_notification(text,text,text,numeric,text,text,text,text,text,uuid)")) {
+            assertThat(jdbcTemplate.queryForObject("SELECT has_function_privilege(current_user,?,'EXECUTE')",
+                Boolean.class,function)).isTrue();
+            assertThat(jdbcTemplate.queryForObject("SELECT has_function_privilege('hich_runtime',?,'EXECUTE')",
+                Boolean.class,function)).isFalse();
+            var metadata=jdbcTemplate.queryForMap("""
+                SELECT p.prosecdef,pg_get_userbyid(p.proowner) AS owner,
+                    array_to_string(p.proconfig,',') AS settings,
+                    EXISTS(SELECT 1 FROM aclexplode(COALESCE(p.proacl,acldefault('f',p.proowner))) a
+                        WHERE a.grantee=0 AND a.privilege_type='EXECUTE') AS public_execute
+                FROM pg_proc p WHERE p.oid=?::regprocedure
+                """,function);
+            assertThat(metadata).containsEntry("prosecdef",true).containsEntry("owner","hich_migrator_test")
+                .containsEntry("public_execute",false);
+            assertThat(metadata.get("settings").toString()).contains("search_path=pg_catalog");
+        }
+        assertPermissionDenied("INSERT INTO billing.payhere_notification_receipts(id) VALUES(gen_random_uuid())");
+    }
+
+    @Test
     void billingOrderReadFunctionsAreVolatileForLockedAuthorization() {
         assertThat(jdbcTemplate.queryForList("""
                 SELECT p.provolatile

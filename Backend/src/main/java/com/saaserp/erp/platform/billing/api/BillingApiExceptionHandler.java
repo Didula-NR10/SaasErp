@@ -11,7 +11,7 @@ import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-@RestControllerAdvice(assignableTypes = BillingController.class)
+@RestControllerAdvice(assignableTypes = {BillingController.class,HostedPaymentController.class})
 public final class BillingApiExceptionHandler {
     @ExceptionHandler(AuthorizationService.AuthorizationDenied.class)
     ProblemDetail denied() {

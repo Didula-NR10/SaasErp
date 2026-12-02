@@ -1,5 +1,10 @@
 # Billing architecture
 
+Stage 04B adds a separate hosted-payment application capability for owner-bound
+sandbox forms and exact-route stateless callbacks. Receipts and attempt/audit
+updates commit atomically, but all PayHere financial identity remains unresolved
+for Stage 04C. See the [Stage 04B handoff](phase06-stage04b-payhere-checkout-callback.md).
+
 Stage 04A adds isolated PayHere configuration and field-checksum/status primitives
 inside billing infrastructure. They register no payment gateway, event
 authenticator or HTTP route and cannot mutate financial or tenant state.
@@ -25,8 +30,9 @@ record is process-local; a restart can leave inbox items requiring
 reconciliation.
 
 The flowcharts below describe the future PayHere/Phase 07 design, not current
-behavior. PayHere checkout, callback, refunds, subscriptions and provisioning
-remain unimplemented and release-gated.
+behavior. Stage 04B implements sandbox checkout/callback receipts only. Independent
+provider verification, refunds, subscriptions and provisioning remain
+unimplemented and release-gated.
 
 ## Module boundaries and reuse
 

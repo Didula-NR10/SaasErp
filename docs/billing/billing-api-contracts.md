@@ -1,11 +1,12 @@
 # Billing API contracts
 
-Status: order and simulator-only payment-attempt routes are implemented.
+Status: order, simulator attempts and Stage 04B sandbox hosted checkout/
+callback receipt routes are implemented; see the [canonical Stage 04B handoff](phase06-stage04b-payhere-checkout-callback.md).
 Existing Spring Security uses `/api/v1`, native Redis-backed sessions,
 default CSRF protection, exact Host validation and a default-deny route chain.
 All responses are DTOs, `Cache-Control: no-store`, and use the established
-generic error envelope with correlation ID. The PayHere callback routes below
-remain proposed and are not implemented.
+generic error envelope with correlation ID. Valid PayHere receipts remain
+unresolved for Stage 04C; no PayHere payment, entitlement or tenant is granted.
 
 ## Customer/company billing APIs
 
@@ -21,6 +22,7 @@ never authorization.
 | `POST /api/v1/billing/orders` | JSON: `{companyId,planVersionId}`. `Idempotency-Key` required. Response `201 {id,companyId,planVersionId,productCode,planCode,planName,amount,currency,subscriptionTermSeconds,state,version,createdAt,expiresAt}`. | `company.billing.purchase`; authenticated company must match request, and owner membership must be active. Published/provisionable plan and configured test limit are authoritative. Client cannot send price/paid/entitlement fields. |
 | `POST /api/v1/billing/orders/{orderId}/cancel` | JSON: `{expectedVersion}` and `Idempotency-Key`. Response returns the current order DTO. | `company.billing.cancel`; stale version, expired state and any unresolved payment attempt are rejected. No paid/refund state can be changed. |
 | `POST /api/v1/billing/orders/{orderId}/payment-attempts` | No body. `Idempotency-Key` required. Response `201 {id,orderId,attemptNumber,provider,state,amount,currency,version,createdAt,expiresAt}`. | `company.billing.purchase`; reserves one simulator attempt and records its outcome. Provider references are not exposed. An unresolved attempt blocks another attempt. The simulator requires explicit dev/test configuration. |
+| `POST /api/v1/billing/orders/{orderId}/checkout` | Contact-only JSON plus Idempotency-Key; 201 returns attempt DTO, fixed SANDBOX action, POST and 16 required public fields. No secret/card fields. | Current purchase permission, CSRF, exact Origin/company/order ownership; server derives terms and reference. Reuse is refused after uncertainty or attempt expiry. |
 | `GET /api/v1/billing/orders/{orderId}/payment-attempts/{attemptId}` | Current attempt status DTO. | `company.billing.read`; attempt and order ownership checked against the current session. |
 | `GET /api/v1/billing/orders/{orderId}` | Safe status DTO: order/attempt state, amount/currency, plan snapshot labels, times, next action. | `company.billing.read` or account's own `account.billing.orders.read`; ownership on every query. Never expose callback payload, merchant config or unrelated company. |
 | `GET /api/v1/billing/companies/{companyId}/orders` | Bounded page, default 20/max 100, 1-based page. | `company.billing.read`; authenticated company must match path and object ownership is enforced. |
@@ -35,7 +37,7 @@ authenticated order-status endpoint to display current server state. No
 
 | Method / route | Input and output | Required security boundary |
 | --- | --- | --- |
-| `POST /api/v1/billing/provider-notifications/payhere` | `application/x-www-form-urlencoded`, bounded to a proposed 16 KiB, UTF-8/ASCII-safe values. Required documented fields include `merchant_id`, `order_id`, `payment_id`, `payhere_amount`, `payhere_currency`, `status_code`, `md5sig`; only exact documented optional fields are parsed. Generic response body; ack behavior finalized only after provider retry semantics are confirmed. | No customer session and no CORS. Exempt CSRF only for this exact POST route. Strict duplicate-field/malformed-encoding handling, route-specific body cap, Host/merchant/environment binding, bounded source quota, durable inbox insert before acknowledgment. Never trust IP alone. Do not persist or log the full callback or optional card fields. |
+| `POST /api/v1/billing/provider-notifications/payhere` | `application/x-www-form-urlencoded`, bounded to 16 KiB, UTF-8/ASCII-safe values. Required documented fields include `merchant_id`, `order_id`, `payment_id`, `payhere_amount`, `payhere_currency`, `status_code`, `md5sig`; only exact documented optional fields are parsed. Empty 200 after durable receipt commit; actual provider retry/ack compatibility remains an external gate. | No customer session and no CORS. Exempt CSRF only for this exact POST route. Strict duplicate-field/malformed-encoding handling, route-specific body cap, Host/merchant/environment binding, bounded source quota, durable inbox insert before acknowledgment. Never trust IP alone. Do not persist or log the full callback or optional card fields. |
 
 PayHere documentation specifies URL-encoded POST notifications, but does not
 document callback retry/ack status semantics in the reviewed page. Proposed

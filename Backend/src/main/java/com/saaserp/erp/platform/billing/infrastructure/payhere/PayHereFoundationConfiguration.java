@@ -10,6 +10,12 @@ import org.springframework.context.annotation.Configuration;
 @EnableConfigurationProperties(PayHereProperties.class)
 public class PayHereFoundationConfiguration {
     @Bean
+    @ConditionalOnProperty(name = "app.billing.payhere.checkout-enabled", havingValue = "true")
+    PayHereHostedPaymentProvider payHereHostedPaymentProvider(PayHereProperties properties, PayHereChecksum checksum) {
+        return new PayHereHostedPaymentProvider(properties,checksum);
+    }
+
+    @Bean
     @ConditionalOnProperty(name = "app.billing.payhere.enabled", havingValue = "true")
     PayHereChecksum payHereChecksum(PayHereProperties properties,
             @Value("${app.runtime.environment:production}") String runtimeEnvironment) {
