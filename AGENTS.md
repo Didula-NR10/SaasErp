@@ -111,6 +111,11 @@ Create packages and classes only when needed.
 
 ## Git and CI
 
+- Only the project owner performs remote Git pushes.
+- Codex must never execute `git push`, force-push, publish branches, merge
+  remotely, or trigger production deployment.
+- Local commit/checkpoint authorization never authorizes remote publication
+  or deployment; provide exact manual commands for the project owner instead.
 - Use feature branches.
 - Do not commit directly to main.
 - Do not commit environment secrets.
@@ -147,3 +152,145 @@ Create packages and classes only when needed.
 - Distinguish local verification from GitHub Actions, SonarCloud, or other remote verification.
 - Never weaken tests, scanners, database privileges, or quality gates to obtain a green result.
 - Report unverified conditions and any required owner actions explicitly.
+
+## Execution Efficiency and Token Optimization
+
+These rules preserve all existing architecture, security, development and business
+requirements and project-owner approvals.
+
+### 1. Execution efficiency
+
+- Complete assigned tasks using the shortest reliable execution path.
+- Avoid unnecessary repository-wide analysis.
+- Do not repeatedly inspect unchanged files.
+- Read only files relevant to the current task.
+- Use targeted searches instead of recursively reading entire directories.
+- Reuse previously verified implementation evidence when applicable.
+- Avoid unnecessary tool calls and repeated terminal commands.
+- Batch independent operations where safe.
+- Do not overengineer straightforward requirements.
+
+### 2. Token optimization
+
+- Treat AGENTS.md as the primary development instruction source.
+- Use existing handoff documents as persistent development context.
+- Read relevant sections instead of entire large documents.
+- Do not repeatedly explain established architectural decisions.
+- Avoid verbose intermediate summaries.
+- Keep implementation reports concise and evidence-based.
+- Do not generate duplicate documentation.
+- Maintain compact stage handoffs for future sessions.
+
+### 3. Testing strategy
+
+During implementation:
+
+- Run targeted tests for modified functionality.
+- Reuse existing test infrastructure and fixtures.
+- Avoid running the complete Maven suite after every minor modification.
+- Run affected architecture and security guards when relevant.
+- Run independent verification commands concurrently where resource usage and database isolation permit.
+
+At stage completion:
+
+- Run the full required Maven verification once after implementation stabilizes.
+- Run all required architecture and security guards.
+- Rerun affected verification when subsequent modifications invalidate previous evidence.
+- Never skip mandatory tests or report unexecuted tests as passed.
+
+### 4. Docker and build optimization
+
+- Reuse existing running Docker containers.
+- Reuse downloaded Docker images.
+- Preserve Maven and Node dependency caches.
+- Do not rebuild Docker images unless required by relevant configuration changes.
+- Do not restart healthy PostgreSQL or Redis services unnecessarily.
+- Avoid repeated dependency downloads.
+- Avoid unnecessary Maven clean operations during incremental development.
+- Use clean verification when required by the repository's acceptance policy.
+- Preserve the fully containerized development environment.
+
+### 5. Avoid unnecessary development blockers
+
+Classify discovered issues as:
+
+- CRITICAL: Security vulnerabilities, financial correctness, tenant isolation or data integrity defects.
+- BLOCKING: Failed required tests or incomplete functional acceptance requirements.
+- NON-BLOCKING: Minor documentation gaps, optional improvements or unrelated technical debt.
+- PRODUCTION GATE: External verification or deployment requirements that do not prevent local development.
+
+Do not block local development because of unrelated production gates.
+
+Do not repeatedly investigate an unavailable historical document after a reasonable documented search.
+
+When an acceptance requirement cannot be recovered, report the issue once and request an explicit project-owner decision if necessary.
+
+Never silently waive mandatory requirements.
+
+### 6. Autonomous execution
+
+- Execute straightforward implementation decisions without unnecessary confirmation.
+- Fix relevant test failures directly when the solution is clear.
+- Preserve existing architectural decisions.
+- Avoid unrelated refactoring.
+- Do not expand the assigned stage beyond its approved scope.
+- Request clarification only for genuinely blocking business, security or architectural decisions.
+
+### 7. Efficient verification evidence
+
+Maintain one canonical handoff document per stage containing:
+
+- Implementation status.
+- Acceptance criteria.
+- Test evidence.
+- Architectural decisions.
+- Modified files.
+- Outstanding blockers.
+- Production gates.
+- Next-stage readiness.
+
+Update the existing handoff instead of creating redundant documents.
+
+Distinguish verified facts from assumptions.
+
+### 8. Time and resource management
+
+- Identify slow commands and unnecessary repeated work.
+- Investigate the actual cause of unusually slow builds.
+- Use safe incremental compilation and dependency caching.
+- Avoid excessive parallelism that exhausts Docker CPU or memory.
+- Do not repeatedly execute identical commands without a meaningful state change.
+- Continue useful independent work while long-running commands execute when safe.
+- Never terminate required verification simply to reduce execution time.
+
+### 9. Non-negotiable requirements
+
+Execution speed must never compromise:
+
+- Financial correctness.
+- Tenant isolation.
+- Authentication and authorization.
+- Database integrity.
+- Payment idempotency.
+- Transaction consistency.
+- Concurrency safety.
+- Migration integrity.
+- Mandatory test coverage.
+- Production security requirements.
+
+Do not remove tests, weaken assertions, bypass security guards, introduce fake evidence or hide failures.
+
+### 10. Final reporting format
+
+Return only:
+
+1. Implementation status.
+2. Key changes.
+3. Verification results.
+4. Actual blockers.
+5. Remaining production gates.
+6. Next action.
+
+Avoid repeating information already recorded in the canonical handoff.
+
+These instructions apply permanently to all subsequent development stages.
