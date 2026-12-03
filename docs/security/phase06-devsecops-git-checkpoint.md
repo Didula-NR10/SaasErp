@@ -271,6 +271,67 @@ keys rejected. Git diff validation passed. Full Maven was not repeated for these
 test/documentation-only changes. Frontend, Gitleaks configuration, 25 exceptions,
 Action pins, permissions and application/database code remain unchanged.
 
+## Confirmed CI root causes and corrections — 2026-12-03
+
+Subsequent owner evidence confirms Sonar credentials/upload work, but feature
+branch analysis is rejected by the organization's Free plan. Official
+[plan guidance](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/changing-plan)
+limits branch analysis to main and PR analysis to PRs targeting main. Backend
+tests remain unconditional. A fail-closed scope selector now runs Sonar
+configuration validation, Java analysis preparation and the blocking quality gate
+on main pushes/manual main runs and main-targeted PRs. Standalone `feat/`, `fix/`
+and `ci/` pushes/manual runs explicitly report analysis **SKIPPED**, not successful.
+Fork PRs still fail the existing trusted-context validation; no credential
+exposure or automatic fork exception is introduced. Owner variables/token,
+exclusions, quality conditions and Action pins are unchanged. Required PR Sonar
+checks before merge and passing main analysis before production release remain
+owner-enforced gates; skipped feature analysis satisfies neither.
+
+An independent full, non-shallow clone of the published repository reproduced the
+historical guard failure at published billing head
+`e69d615d987110806f6681d30c5c2668e674341e`. Of 25 exact fingerprints, 13 resolved
+normally and 12 referenced five unavailable commit objects:
+
+- `364bc2ed4a7d1b1e37b48d489633aba5bee707ea`
+- `cd9074fe736b8a040d459016280f649e17215e47`
+- `75db25b82becb30aadd66c4bcf20da543d054fd2`
+- `f75520af7b62698e13c0e16ac2ec58b34530372f`
+- `a75ff1907dccc0142c2c50378d434e360aba7c2e`
+
+These objects exist locally only through `refs/agents/.../checkpoints/...`, not
+published branch reachability. The first failing command was:
+
+```text
+git show 364bc2ed4a7d1b1e37b48d489633aba5bee707ea:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java
+```
+
+Sanitized stderr: `fatal: path 'Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java' does not exist in '364bc2ed4a7d1b1e37b48d489633aba5bee707ea'`.
+`git cat-file -t 364bc2ed4a7d1b1e37b48d489633aba5bee707ea` also exited 128 with
+`fatal: git cat-file: could not get object info`, confirming the commit itself
+was absent rather than merely a renamed path. Full checkout depth cannot fetch
+unpublished local checkpoint refs.
+
+The correction preserves every exception and strict independent assertion.
+`.github/historical-exception-objects.json` contains 48 original compressed Git
+objects: the five commits and only the trees/blobs needed for their reviewed
+paths. The helper pins archive SHA-256
+`b6a2de76685201f221fe7b60d10ca4d49a7070bb9d20817ad5c1a7ea82f033cf`, validates
+each Git object ID/header/length, and supplies a temporary alternate object
+directory to the existing `git show` checks. It creates no refs and writes
+nothing to repository `.git` or the index; temporary proofs are removed after
+verification. Existing immutable commit/path/line SHA-256 and classification
+assertions still execute. No unknown object is tolerated or exception broadened.
+
+Evidence: original published guard reproduced exit 128; after applying these
+working files, all four focused guard suites passed **62/62** in both the local
+workspace and the independent published clone, with zero failures/skips. All
+25 fingerprint source lines matched the local originals through the clean-clone
+proof environment. Archive corruption fails closed. All three workflow YAML
+files and Dependabot parsed with duplicate keys rejected; Git diff validation
+passed. No full Maven rerun or hosted Trivy vulnerability scan/Sonar quality-gate
+success is claimed. Gitleaks job/configuration, 25 exceptions, Frontend CI,
+application code, migrations and workflow permissions remain unchanged.
+
 ## Remaining blockers and deferred requirements
 
 Local foundation corrections do not establish successful remote CI/SonarCloud,

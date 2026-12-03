@@ -172,7 +172,12 @@ jobs:
         timeout-minutes: 20
         run: mvn -B -ntp verify
 
+      - name: Determine supported SonarCloud Free-plan analysis scope
+        id: sonar-scope
+        run: node ../.github/scripts/check-sonar-config.mjs --scope
+
       - name: Require trusted SonarCloud analysis configuration
+        if: ${{ steps.sonar-scope.outputs.required == 'true' }}
         env:
           SONAR_TRUSTED_CONTEXT: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
           SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
@@ -181,10 +186,12 @@ jobs:
         run: node ../.github/scripts/check-sonar-config.mjs
 
       - name: Prepare Java analysis libraries from resolved dependencies
+        if: ${{ steps.sonar-scope.outputs.required == 'true' }}
         timeout-minutes: 3
         run: mvn -B -ntp dependency:copy-dependencies -DincludeScope=test -DoutputDirectory=target/sonar-libraries
 
       - name: Analyze Java and frontend with SonarCloud and enforce quality gate
+        if: ${{ steps.sonar-scope.outputs.required == 'true' }}
         timeout-minutes: 8
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8
         env:

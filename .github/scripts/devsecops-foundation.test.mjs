@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
-import {validateSonarConfiguration} from './check-sonar-config.mjs';
+import {validateSonarConfiguration,sonarAnalysisRequired} from './check-sonar-config.mjs';
+import {historicalProofEnvironment,verifyHistoricalObjects} from './historical-exception-proof.mjs';
 const read=path=>readFileSync(path,'utf8');
 const workflows=['backend-ci.yml','frontend-ci.yml','security-ci.yml'];
 const pins={
@@ -81,18 +82,40 @@ test('approved exceptions bind only reviewed immutable synthetic or public sourc
  const {createHash}=await import('node:crypto');const {spawnSync}=await import('node:child_process');
  const review=JSON.parse(read('.github/gitleaks-reviewed-findings.json'));
  assert.equal(review.findings.length,21);
- for(const f of review.findings){
+ const proof=historicalProofEnvironment();
+ try {for(const f of review.findings){
   const [commit,path,rule,line]=f.fingerprint.split(':');assert.equal(rule,'generic-api-key');assert.equal(path,f.file);assert.equal(Number(line),f.line);
   assert.match(commit,/^[a-f0-9]{40}$/);assert.match(f.lineSha256,/^[a-f0-9]{64}$/);
   assert.ok(path.startsWith('Backend/src/test/')||['docs/security/phase04-authentication-foundation.md','docs/security/security-acceptance-criteria.md'].includes(path));
-  const result=spawnSync('git',['show',commit+':'+path],{encoding:'utf8',maxBuffer:4*1024*1024});assert.equal(result.status,0,'Full Git history is required to verify exceptions');
+  const result=spawnSync('git',['show',commit+':'+path],{encoding:'utf8',maxBuffer:4*1024*1024,env:proof.env});assert.equal(result.status,0,'Full Git history and verified historical proofs are required to verify exceptions');
   const source=result.stdout.split('\n')[f.line-1];assert.equal(createHash('sha256').update(source).digest('hex'),f.lineSha256);
   if(f.classification.startsWith('public idempotency'))assert.ok(/^\s*\.header\("Idempotency-Key",/.test(source),'Idempotency classification failed; source withheld');
   else if(f.classification.startsWith('explicit synthetic'))assert.ok(/synthetic|stage0|test|example|fixture|placeholder/i.test(source),'Synthetic classification failed; source withheld');
   else {
    assert.equal(f.classification,'identical to existing owner-reviewed documentation example');
-   const known=spawnSync('git',['show','c37dab57a60697d5a2c32065200481cbafec813e:'+path],{encoding:'utf8',maxBuffer:4*1024*1024});assert.equal(known.status,0);
+   const known=spawnSync('git',['show','c37dab57a60697d5a2c32065200481cbafec813e:'+path],{encoding:'utf8',maxBuffer:4*1024*1024,env:proof.env});assert.equal(known.status,0);
    assert.equal(createHash('sha256').update(known.stdout.split('\n')[f.line-1]).digest('hex'),f.lineSha256);
   }
+ }} finally {proof.cleanup();}
+});
+
+test('historical proof archive fails closed on corruption',()=>{
+ const bytes=readFileSync('.github/historical-exception-objects.json');
+ assert.equal(verifyHistoricalObjects(bytes).length,48);
+ const changed=Buffer.from(bytes);changed[changed.length-2]^=1;
+ assert.throws(()=>verifyHistoricalObjects(changed),/checksum mismatch/);
+});
+
+test('Sonar Free-plan scope retains main and PR gates and skips only unsupported branch analysis',()=>{
+ for(const event of ['push','workflow_dispatch']) {
+  assert.equal(sonarAnalysisRequired({GITHUB_EVENT_NAME:event,GITHUB_REF:'refs/heads/main'}),true);
+  for(const branch of ['feat/example','fix/example','ci/example'])assert.equal(sonarAnalysisRequired({GITHUB_EVENT_NAME:event,GITHUB_REF:'refs/heads/'+branch}),false);
  }
+ assert.equal(sonarAnalysisRequired({GITHUB_EVENT_NAME:'pull_request',GITHUB_REF:'refs/pull/1/merge',GITHUB_BASE_REF:'main'}),true);
+ assert.throws(()=>sonarAnalysisRequired({GITHUB_EVENT_NAME:'pull_request',GITHUB_BASE_REF:'other'}),/Unsupported/);
+ assert.throws(()=>sonarAnalysisRequired({GITHUB_EVENT_NAME:'pull_request_target',GITHUB_BASE_REF:'main'}),/Unsupported/);
+ const workflow=read('.github/workflows/backend-ci.yml');
+ assert.equal([...workflow.matchAll(/if: \$\{\{ steps.sonar-scope.outputs.required == 'true' \}\}/g)].length,3);
+ assert.match(workflow,/id: sonar-scope\n        run: node .*check-sonar-config.mjs --scope/);
+ assert.match(read('.github/scripts/check-sonar-config.mjs'),/analysis SKIPPED.*not a successful analysis or quality gate/);
 });
