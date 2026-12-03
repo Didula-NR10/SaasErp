@@ -202,6 +202,11 @@ class PlatformAdministratorAuthenticationIntegrationTest {
         fixtures.update("DELETE FROM platform.platform_account_roles WHERE account_id=?",account);
         fixtures.update("DELETE FROM platform.accounts WHERE id=?",account);
     }
+    @Test void stage06FinancialPermissionsAreNotImplicitInAdministratorRole() throws Exception {
+        var authenticated=authenticate();
+        mvc.perform(request(get("/api/v1/platform/billing/orders")).cookie(authenticated.browser().cookie()))
+            .andExpect(status().isForbidden());
+    }
     @Test void trustedEnrollmentDerivesHardwareProperties() {
         var row=runtime.queryForMap("SELECT * FROM platform.eligible_administrator_credentials(?)",account);
         assertThat(row.get("aaguid")).isEqualTo(AAGUID_VALUE);

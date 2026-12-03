@@ -1,6 +1,6 @@
 # Billing database design
 
-Status: Stage 05 subscription implementation is in verification. Earlier proposed
+Status: Stage 05 is accepted; Stage 06 administration is locally accepted under S06-ACCEPT-01. Earlier proposed
 relation/sequence descriptions below are historical; the canonical
 [Stage 05 handoff](phase06-stage05-subscriptions-entitlements.md) records current
 billing V16–V19 and platform V34–V35 additions. Applied migrations remain immutable.
@@ -240,3 +240,19 @@ binding; PayHere is restricted to SANDBOX. V15 corrects discovery clock and leas
 validation after V14 was applied. No prior migration is edited. The
 [Stage 04C handoff](phase06-stage04c-payhere-reconciliation.md) records acceptance
 and evidence. PAYMENT_VERIFIED/PAYMENT_REVIEW never grant entitlement.
+
+## Stage 06 administration additions
+
+Platform V36 installs unassigned billing permissions; V37 adds the dedicated
+financial administration audit action. Billing V20 adds restricted cases,
+immutable full-refund reservations, approvals, fenced execution attempts,
+append-only administration evidence and idempotency receipts. V21 adds bounded
+provider evidence reads, dedicated audit linkage and adverse refund/chargeback
+evidence checks. V22 preserves independent provider observations (including late
+or conflicting responses) and moves affected financial orders to review without
+altering paid periods. V23 queues already-verified captures for explicit audited
+investigation through the existing reconciliation worker. V24 requires immutable
+order-owned capture/retrieval evidence for case resolution. These follow applied migrations additively; no checksum
+repair or applied migration edit is authorized. Runtime has only narrow function
+EXECUTE grants, never direct table writes or access to internal step-up helpers.
+Real provider execution and LIVE remain blocked.

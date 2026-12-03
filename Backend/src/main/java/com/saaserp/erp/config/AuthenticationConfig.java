@@ -187,6 +187,7 @@ public class AuthenticationConfig {
                     "/api/v1/platform/administrators/invitations/accept", "/api/v1/platform/administrators/invitations/accept/options").permitAll()
                 .requestMatchers("/api/v1/platform/step-up/**", "/api/v1/platform/registration-policy/**",
                     "/api/v1/platform/administrators/**").hasAuthority("PLATFORM_SESSION")
+                .requestMatchers("/api/v1/platform/billing/**").hasAuthority("PLATFORM_SESSION")
                 .requestMatchers("/api/v1/platform/catalog/**").hasAuthority("PLATFORM_SESSION")
                 .requestMatchers("/api/v1/platform/dashboard").hasAuthority("PLATFORM_SESSION")
                 .requestMatchers("/api/v1/platform/audit-events").hasAuthority("PLATFORM_SESSION")

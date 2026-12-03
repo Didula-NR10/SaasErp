@@ -1178,6 +1178,11 @@ class AuthenticationIntegrationTest {
         assertThat(fixtures.queryForObject("SELECT valid_from IS NULL FROM billing.subscription_periods WHERE order_id=?",Boolean.class,payment.orderId())).isTrue();
     }
 
+    @Test void stage06CompanySessionCannotAccessPlatformFinancialAdministration() throws Exception {
+        var owner=preparePayHereOwner();
+        mvc.perform(request(get("/api/v1/platform/billing/orders"),A).cookie(owner.cookie()))
+            .andExpect(status().isForbidden());
+    }
     private PaymentFixture stage05PaidOrder(BrowserAuthentication owner,String transaction) throws Exception {
         var payment=createPayHereFixture(owner);
         reconciliation.complete(claimPayHere(payment),retrieved(payment,transaction,"RECEIVED"));return payment;

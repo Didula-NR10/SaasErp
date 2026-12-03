@@ -11,9 +11,9 @@ import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-@RestControllerAdvice(assignableTypes = {BillingController.class,HostedPaymentController.class,SubscriptionController.class})
+@RestControllerAdvice(assignableTypes = {BillingController.class,HostedPaymentController.class,SubscriptionController.class,PlatformBillingController.class})
 public final class BillingApiExceptionHandler {
-    @ExceptionHandler(AuthorizationService.AuthorizationDenied.class)
+    @ExceptionHandler({AuthorizationService.AuthorizationDenied.class,com.saaserp.erp.platform.authorization.application.PlatformAuthorizationService.PlatformAuthorizationDenied.class})
     ProblemDetail denied() {
         return problem(HttpStatus.FORBIDDEN, "billing_authorization_required");
     }

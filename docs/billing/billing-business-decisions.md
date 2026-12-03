@@ -1,7 +1,7 @@
 # Billing business decisions and release gates
 
 Status: open decision register for business, security, finance/legal and
-operations owners. Recommendations below are proposals, not approved policy.
+operations owners. Recommendations below are proposals unless explicitly approved in a stage policy section.
 No live billing should be enabled while a mandatory blocker remains.
 
 ## Stage 02 development baseline
@@ -38,11 +38,11 @@ discounts, legal invoices, production limits or PayHere commercial checkout.
 | BD-05 | PayHere checkout Referer vs global no-referrer? Security + frontend owner. | Official Checkout docs warn of missing Referer; current global response policy is `no-referrer`. | Preserve global privacy; verify a checkout-only origin-only solution and exact browser behavior, or choose another provider. | Hard blocker before hosted checkout. |
 | BD-06 | Is PayHere merchant/sandbox access available and approved for this company? Provider account owner. | Owner reports live merchant approval/sandbox registration unavailable; no provider call made. Docs describe separate sandbox. | Obtain written eligibility/domain/IP/callback/API access and test account; no tests/claims until evidence. | Hard blocker before Stage 04 acceptance. |
 | BD-07 | Customer billing roles and owner/delegate authority? Business/security owner. | Current application has account, company and membership authority; billing capability is not implemented. | Map explicit `company.billing.read` and `company.billing.purchase`; deny all other members by default. | Mandatory before customer APIs. |
-| BD-08 | Platform billing staffing and separation of duties? Platform/security owner. | No approved role mapping/thresholds for company-wide payment/refund operations. | Assign separate read, reconcile, requester, approver, executor and configuration roles. Require requester != approver; no production refunds until threshold policy exists. | Mandatory before platform billing operations. |
-| BD-09 | Refund approvals and value thresholds? Finance/security owner. | `SEC-AUTHZ-007` requires critical-operation step-up/independent approval as applicable. PayHere refund idempotency is undocumented; partial-refund docs conflict. | Require operation-bound WebAuthn step-up; independent different approver; third executor for high-value cases. Keep refunds disabled until thresholds/provider capability are confirmed. | Mandatory before refunds. |
+| BD-08 | Platform billing staffing and separation of duties? Platform/security owner. | Stage 06 owner-approved: separate platform billing permissions; no automatic grants to existing users. Commercial caps remain unresolved. | Separate reads/investigation/request/approve/execute. At least two authorized people; requester cannot approve or execute. Approver may execute with explicit execution permission and fresh operation-bound reauthentication. | Mandatory before platform billing operations. |
+| BD-09 | Refund approvals and value thresholds? Finance/security owner. | `SEC-AUTHZ-007` requires critical-operation step-up/independent approval as applicable. PayHere refund idempotency is undocumented; partial-refund docs conflict. | Stage 06 approved: independent approval for every full refund; immutable details/version binding and current authorization at execution. Real execution remains blocked until finite caps, eligible methods, windows, fees and provider capability are approved. Unknown outcomes retain reservations; no blind resubmission. | Mandatory before refunds. |
 | BD-10 | Activation clock and provisioning delays. Business/finance owner. | Stage 02/05 owner-approved: first activation only after trusted readiness; ready-company late renewal at atomic PostgreSQL activation; separate timestamps. | Pending readiness consumes no time; post-activation outages do not reset or extend periods. | Approved for local development; production commercial remedies still require approval. |
 | BD-11 | Renewals, grace and cancellation. Business/product owner. | Stage 02/05 approved: manual renewal, exactly 720 hours, early renewal after latest committed paid-through end including queued periods, no free grace. | Preserve paid time and immutable terms; unsupported plan changes fail closed. No recurring mandate or automatic cancellation of paid periods. | Development rules approved; additional cancellation behavior remains outside Stage 05. |
-| BD-12 | Refund/chargeback/dispute impact on access. Finance/security owner. | Stage 05 explicitly approves no automatic entitlement mutation; preserve evidence and require audited resolution. | Current paid periods remain immutable; operator/manual policy is Stage 06 work. | No automated access mutation; any manual resolution requires separately approved authority/policy. |
+| BD-12 | Refund/chargeback/dispute impact on access. Finance/security owner. | Stage 05 explicitly approves no automatic entitlement mutation; preserve evidence and require audited resolution. | Stage 06 approved: preserve committed periods after refunds, chargebacks and disputes; enumerated evidence-backed cases cannot authorize arbitrary payment confirmation or subscription extension. Entitlement disposition still requires separate approval. | No automated access mutation; any manual resolution requires separately approved authority/policy. |
 | BD-13 | Partial refunds and non-card payment methods? Finance + PayHere. | Refund API allows optional partial amount, general Refund Process says no partial refunds; non-card may be manual. | Disable partial and unsupported methods; confirm in writing and sandbox. No manual refund endpoint. | Mandatory before any partial/non-card support. |
 | BD-14 | Tax, VAT, discounts, promotions and price display? Finance/legal/product owner. | No rates, inclusion rules, legal treatment or discount policy supplied. | Initial base price only; no tax/discount calculation or marketing claim until approved. | Mandatory before tax/discounted order sales. |
 | BD-15 | Invoice/receipt legal content, numbering, correction and retention? Finance/legal owner. | Local legal requirements and sequence/retention periods not established in repository. | Do not invent official invoice numbering or delete financial history; retain immutable order/capture facts. | Mandatory before issuing a legal tax invoice. |
@@ -128,3 +128,25 @@ approved, audited existing-record transition is specified.
 See [phase implementation plan](phase06-implementation-plan.md) for staging
 dependencies and [acceptance criteria](billing-acceptance-criteria.md) for
 the release no-go conditions.
+
+## Stage 06 owner-approved development policy
+
+The Stage 06 implementation prompt approves BD-08 separation of platform financial
+permissions and two-person controls; BD-09 independent approval for every full
+refund; and BD-12 evidence-only case resolution without automatic entitlement
+changes. Requesters cannot approve or execute their requests. An approver may
+execute only with current execution permission and fresh operation-bound WebAuthn
+step-up. No existing user receives new financial permissions automatically.
+
+BD-03/09/13 commercial caps, eligible methods, windows, fees and account-specific
+provider capability remain unapproved: real refunds and LIVE stay blocked.
+Partial and automatic refunds stay disabled. Unknown outcomes retain their full
+reservation and must not be blindly retried. Unpaid order cancellation remains
+separate from subscription cancellation (BD-11). BD-15/16 statutory numbering and
+retention rules remain deferred; financial evidence is preserved. These approvals
+permit local implementation and controlled-provider verification, not operational
+financial enablement. S06-ACCEPT-01 is now effective for local development: 580/580 Maven,
+47/47 Node and 24/24 canonical acceptance passed. See the
+[Stage 06 handoff](phase06-stage06-billing-administration.md). Real execution,
+commercial/legal approvals and production release remain unapproved; no gate
+is waived and no financial role assignments are made.

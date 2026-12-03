@@ -69,6 +69,31 @@ public final class PayHereMerchantClient implements PaymentRetrieval {
         catch(InterruptedException interrupted) { Thread.currentThread().interrupt(); return result("UNAVAILABLE",List.of()); }
         catch(Exception unavailable) { return result("UNAVAILABLE",List.of()); }
     }
+    /** Controlled transport verification only. Real network refunds remain blocked. */
+    com.saaserp.erp.platform.billing.application.PaymentRefund.Result refundSandbox(
+            com.saaserp.erp.platform.billing.application.PaymentRefund.Command command) {
+        if(transport instanceof JdkTransport) return new com.saaserp.erp.platform.billing.application.PaymentRefund.Result("BLOCKED",null);
+        if(command==null || !merchantId().equals(command.merchantId()) || command.paymentReference()==null || !command.paymentReference().matches("[0-9]{1,32}")
+            || command.amount()==null || command.amount().signum()<=0 || command.amount().stripTrailingZeros().scale()>2 || !"LKR".equals(command.currency()))
+            throw new IllegalArgumentException("Invalid refund identity");
+        try {
+            String access=accessToken();
+            String body=json.writeValueAsString(Map.of("payment_id",command.paymentReference(),"description","Approved full refund"));
+            Response response=request(URI.create("https://sandbox.payhere.lk/merchant/v1/payment/refund"),"POST","Bearer "+access,body,16384);
+            if(response.status()==401||response.status()==403)invalidate(access);
+            if(response.status()!=200)return refundUnknown();
+            JsonNode root=parse(response.body());
+            if(root.has("error")){invalidate(access);return refundUnknown();}
+            if(!root.path("status").isIntegralNumber()||!root.path("status").canConvertToInt()||root.path("status").intValue()!=1)return refundUnknown();
+            String reference=textOrInteger(root.path("data"));
+            if(!reference.matches("[0-9]{1,32}"))return refundUnknown();
+            return new com.saaserp.erp.platform.billing.application.PaymentRefund.Result("SUCCEEDED",reference);
+        } catch(InterruptedException interrupted){Thread.currentThread().interrupt();return refundUnknown();}
+        catch(Exception uncertain){return refundUnknown();}
+    }
+    private static com.saaserp.erp.platform.billing.application.PaymentRefund.Result refundUnknown(){
+        return new com.saaserp.erp.platform.billing.application.PaymentRefund.Result("UNKNOWN",null);
+    }
     private synchronized String accessToken() throws Exception {
         if(token!=null && clock.instant().isBefore(token.expiry())) return token.value();
         String basic=Base64.getEncoder().encodeToString((properties.appId()+":"+properties.appSecret()).getBytes(StandardCharsets.UTF_8));
@@ -114,7 +139,7 @@ public final class PayHereMerchantClient implements PaymentRetrieval {
         @Override public Response exchange(URI uri,String method,String authorization,String body,int max) throws Exception {
             var builder=HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(5)).header("Authorization",authorization)
                 .header("Accept","application/json");
-            if("POST".equals(method)) builder.header("Content-Type","application/x-www-form-urlencoded")
+            if("POST".equals(method)) builder.header("Content-Type",uri.equals(TOKEN)?"application/x-www-form-urlencoded":"application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body));
             else builder.header("Content-Type","application/json").GET();
             var future=client.sendAsync(builder.build(),info->new BoundedBody(max));

@@ -70,19 +70,27 @@ global CSRF, CORS or `no-referrer` settings.
 ## Platform billing administration APIs
 
 These are protected by a current hardware-attested platform session on the
-approved admin origin plus exact platform permission. They remain unavailable
-until platform billing role mappings and platform-scoped step-up/approval are
-reviewed and implemented.
+approved admin origin plus exact platform permission. Stage 06 implements the platform-scoped controls; permissions remain deliberately
+unassigned until reviewed operational grants. Real refunds remain disabled.
 
 | Method / route | Request / response | Permission and controls |
 | --- | --- | --- |
-| `GET /api/v1/platform/billing/orders` | Bounded filters `q,status,companyId,from,to,cursor,size`; safe summary page and total/cursor. | `platform.billing.orders.read`; no tenant data; audit reads/exports. |
-| `GET /api/v1/platform/billing/reconciliation/cases` | Bounded status/provider/date/assigned filters and page. | `platform.billing.reconcile.read`; redacted provider evidence. |
-| `POST /api/v1/platform/billing/reconciliation/runs` | `{provider,environment,orderIds?,from,to,expectedVersion?}` with bounded explicit scope and `Idempotency-Key`; returns run ID/state. | `platform.billing.reconcile`; no arbitrary URL; audit; provider API rate limiter. |
-| `POST /api/v1/platform/billing/refunds` | `{paymentId,amount,currency,reasonCode,expectedVersion,stepUpId}` plus idempotency header; returns request ID and `REQUESTED`. | `platform.billing.refund.request`; validate captured balance and permission; step-up binds payment, amount, currency, company, reason and expected state. |
-| `POST /api/v1/platform/billing/refunds/{refundId}/approve` | `{expectedVersion,stepUpId,dualApprovalId}`; returns `APPROVED` only when distinct authorized approver succeeds. | `platform.billing.refund.approve`; requester != approver; exact-operation approval and current grants rechecked at execution. |
-| `POST /api/v1/platform/billing/refunds/{refundId}/execute` | `{expectedVersion,approvalId}` plus idempotency header; returns `SUBMITTED`, `UNKNOWN` or provider-confirmed state. | `platform.billing.refund.execute`; requester/approver separation; call provider outside DB transaction; no blind retry on unknown result. |
-| `POST /api/v1/platform/billing/reconciliation/cases/{caseId}/resolve` | `{expectedVersion,resolutionCode,notesReference,stepUpId,approvalId?}`; bounded enumerated resolution, not arbitrary money editing. | `platform.billing.reconcile.resolve`; sensitive resolutions require operation-bound step-up/independent approval per approved threshold policy. |
+| `GET /api/v1/platform/billing/orders` | Bounded `companyId,state,page,size`; sanitized order/capture page. | `platform.billing.orders.read`; audit reads. |
+| `GET /api/v1/platform/billing/subscriptions` | Same bounded filters; immutable period/plan/state/times. | `platform.billing.subscriptions.read`. |
+| `GET /api/v1/platform/billing/reconciliation/cases` | Same bounded filters; case/version and sanitized bounded provider evidence. | `platform.billing.reconcile.read`. |
+| `GET /api/v1/platform/billing/refunds` | Same bounded filters; refund/version/digest and safe attempt states. | `platform.billing.reconcile.read`. |
+| `GET /api/v1/platform/billing/audit` | Same bounded filters; append-only administrative evidence. | `platform.billing.audit.read`. |
+| `POST /api/v1/platform/billing/reconciliation/cases` | `{targetId,expectedVersion,reasonCode}`; target is an order. | `platform.billing.reconcile`; idempotent audited creation. |
+| `POST /api/v1/platform/billing/reconciliation/cases/{id}/assign` | `{expectedVersion}`; self-assignment. | `platform.billing.reconcile`. |
+| `POST /api/v1/platform/billing/reconciliation/cases/{id}/reconcile` | `{expectedVersion}`; explicit bounded order scope. | `platform.billing.reconcile`; existing worker, shared rate limit and generation fencing. |
+| `POST /api/v1/platform/billing/refunds` | `{targetId,expectedVersion,reasonCode,stepUpId}`; target is a verified captured transaction. | `platform.billing.refund.request`; full amount/currency/company derived on server; operation-bound step-up. |
+| `POST /api/v1/platform/billing/refunds/{id}/approve` | `{expectedVersion,stepUpId}`. | `platform.billing.refund.approve`; distinct approver and exact operation binding. |
+| `POST /api/v1/platform/billing/refunds/{id}/execute` | `{expectedVersion,stepUpId}`; persisted `BLOCKED` under production construction. | `platform.billing.refund.execute`; requester excluded; current approval and fresh execution step-up; no blind retry. |
+| `POST /api/v1/platform/billing/reconciliation/cases/{id}/resolve` | `{expectedVersion,reasonCode,stepUpId}`. | `platform.billing.reconcile.resolve`; enumerated resolution with immutable owned evidence; no money/entitlement override. |
+
+All mutations require `Idempotency-Key`; changed payload/version with the same key
+is rejected. `page` is 1–10000 and `size` is 1–100. Every route requires the exact
+platform session/Host boundary and current permission; mutations retain CSRF.
 
 No endpoint exposes merchant secrets, entire provider payloads, unmasked
 payment-card data, arbitrary provider URLs, or direct tenant schema access.
@@ -111,3 +119,37 @@ payment-card data, arbitrary provider URLs, or direct tenant schema access.
 See [permission matrix](billing-permission-matrix.md) for the full authority
 model and [provider integration](payment-provider-integration.md) for the
 specific PayHere wire contract.
+
+## Stage 06 implemented administration contract
+
+The implementation uses the route family above with bounded `companyId`, `state`,
+`page` (1–10000) and `size` (1–100) filters. Additional read routes are
+`GET /api/v1/platform/billing/subscriptions`, `/refunds` and `/audit`.
+Subscription reads require `platform.billing.subscriptions.read`; audit reads
+require `platform.billing.audit.read`. No secrets, raw provider messages, session
+bindings or claim tokens appear in public results. Provider evidence is sanitized
+and bounded independently of top-level pagination.
+
+Creation DTOs for `POST .../reconciliation/cases` and `POST .../refunds` contain
+`targetId` (order/captured transaction respectively), `expectedVersion`,
+`reasonCode` and optional `stepUpId`. Refund amount/currency/company are derived
+from the verified capture. Case transitions use `POST .../cases/{id}/assign`,
+`/reconcile` and `/resolve`; refund transitions use `POST .../refunds/{id}/approve`
+and `/execute`. Transition DTOs contain `expectedVersion`, `reasonCode` and
+`stepUpId`; every mutation requires an `Idempotency-Key`. Reconciliation is bounded to the case’s server-owned order.
+
+Step-up uses existing platform `/step-up` and WebAuthn verification, target type
+`RESOURCE`. Refund request targets the captured transaction and binds parameters
+`amount` (two decimals), `companyId`, `currency`, `paymentId`, `reasonCode`,
+`version` (current order version). Approval/execution target the refund and bind
+`operationDigest` (returned by request/read) and current refund `version`.
+Resolution targets the case and binds `resolution` and current case `version`.
+Parameters use the existing sorted canonical digest contract. Approval validity
+is five minutes; execution always needs a separate fresh step-up. Requester must
+remain authorized; approver authorization is rechecked before execution.
+
+Default production execution returns a persisted `BLOCKED` attempt and preserves
+the approved full reservation. No environment/configuration switch enables real
+refund traffic. Controlled provider execution and uncertainty handling are tested
+locally; they do not constitute operational approval. Immutable periods are never
+modified by these routes, and unpaid order cancellation retains its separate API.

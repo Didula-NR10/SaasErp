@@ -92,3 +92,17 @@ provider/environment references where needed. Never include secret values,
 raw notification bodies, access tokens, card data, full billing-contact PII
 or arbitrary operator notes in audit. For read/export events, capture filters
 and result count without copying financial PII.
+
+## Stage 06 implementation status
+
+The nine Stage 06 platform billing permission codes are installed without
+role/user grants. Legacy V5 `platform.billing.read/manage` grants remain historical
+and do not authorize any Stage 06 route; each new function requires its exact
+Stage 06 permission.
+`platform.billing.subscriptions.read` is separate from order reads. Existing
+company sessions cannot access `/api/v1/platform/billing/**`. Approved two-person
+policy: requester cannot approve or execute; approver may execute only with
+explicit execution permission and fresh operation-bound step-up. Every refund
+requires independent approval; no amount-based waiver exists. Commercial caps
+are not invented, and real execution remains blocked. Role assignments remain a
+reviewed operational action rather than a migration side effect.
