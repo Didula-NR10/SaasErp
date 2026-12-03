@@ -1,11 +1,9 @@
 # Billing database design
 
-Status: proposed design only. No SQL migration has been written. The current
-billing stream has exactly one tracked migration, `V1__create_billing_schema.sql`,
-which only creates schema `billing`. Platform migrations currently extend
-through V28. Before implementation, query each target database's actual
-Flyway history, checksums and configured locations; never assume the next
-version from this repository alone.
+Status: Stage 05 subscription implementation is in verification. Earlier proposed
+relation/sequence descriptions below are historical; the canonical
+[Stage 05 handoff](phase06-stage05-subscriptions-entitlements.md) records current
+billing V16–V19 and platform V34–V35 additions. Applied migrations remain immutable.
 
 ## Schema ownership and references
 
@@ -155,17 +153,17 @@ until those policies are approved.
 
 ## Existing entitlement compatibility issue
 
-Current `platform.auth_companies.entitled` is a boolean read by
-`JdbcIdentityRepository.createGrant` and `isCurrent`. Phase 06 must define an
-additive, restricted current-writer entitlement contract over
-`billing.subscription_periods` and replace/extend those authority checks
-before enabling paid plans. Do not set `entitled=true` on payment, rely on a
-delayed boolean updater, or allow the two sources to disagree. Preserve the
-existing V1-V28 checksums and use an additive platform migration if needed.
+Stage 05 replaces legacy boolean-based paid authority with the restricted
+current-writer period contract. Sessions retain current identity/security checks;
+billing read/purchase/cancel remain available without a paid period. No legacy
+flag is synchronized or backfilled into a paid grant. New periods reference
+verified order/transaction ownership and immutable purchased limits/features.
+Phase 07 readiness is a separate restricted, leased acknowledgement; actual
+provisioning is not implemented here.
 
 ## Migration sequencing
 
-Repository scan: billing V1 only creates the schema; platform is V1-V28.
+Historical Stage 01 scan: billing V1 only created the schema; platform was V1–V28.
 The first proposed billing tables would follow V1 only after reading target
 history and verifying there is no version/name/checksum conflict. A platform
 migration may be needed for entitlement authorization and explicit permissions;

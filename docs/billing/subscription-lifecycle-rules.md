@@ -1,8 +1,25 @@
 # Subscription lifecycle rules
 
-Status: proposed domain rules for owner approval. These rules do not change
+Status: Stage 02 and Stage 05 development policies are owner approved. The
+[Stage 05 handoff](phase06-stage05-subscriptions-entitlements.md) records the current
+implementation, exact approval and verification. Historical proposals below are
+subordinate to the approved policy section that follows. These rules do not change
 the existing customer account, membership, company or Phase 05 catalogue
 lifecycles.
+
+## Approved Stage 05 policy clarification
+
+The first paid clock starts only after trusted provisioning readiness. Existing
+ready-company late renewals start at atomic database activation; early renewals
+start after the latest committed paid-through end, including queued periods.
+Validity is half-open UTC and exactly 720 hours. No free grace applies. Expiry
+denies ERP operations while central renewal access and data remain. Purchased
+terms are immutable. Unsupported plan changes fail before payment; paid conflicts
+remain reviewable. No automated refund/chargeback entitlement mutation, positive
+cache or legacy-boolean paid authority is permitted. BD-18 has the explicit
+versioned, privileged, leased and idempotent contract in the canonical handoff;
+actual tenant provisioning remains Phase 07. Older 'proposed/undefined' activation,
+grace and renewal text below is retained as design history, not an open choice.
 
 ## Independent lifecycle dimensions
 
@@ -71,7 +88,7 @@ Never rely only on a Redis lock or application-memory state.
 
 ## Subscription period rules
 
-- Initial proposed product term: exactly 30 x 24 hours, not a calendar month.
+- Approved product term: exactly 720 elapsed hours, not a calendar month.
   Store UTC instants and compute the end as `start + Duration.ofDays(30)`
   (2,592,000 seconds) in Java or an equivalent timezone-independent
   calculation. Define validity as `valid_from <= authoritative_now <
@@ -82,17 +99,16 @@ Never rely only on a Redis lock or application-memory state.
   reporting projections but cannot be the only expiry control.
 - Early renewal extends from the later of current valid period end and the
   approved activation instant; it must not truncate paid time.
-- Late renewal starts from the approved activation instant. The choice of
-  which verified timestamp represents that instant is a business/security
-  gate. Do not silently use client/browser time or an unverified provider
-  date.
+- Late renewal starts at atomic PostgreSQL activation time on confirmed ERP
+  readiness. Client/browser and unverified provider dates cannot select it.
 - Each verified order produces at most one period. `UNIQUE(order_id)` and
   transaction-level locking make concurrent duplicate callbacks/renewals
   idempotent.
-- Plan changes, upgrade/downgrade, proration, overlapping product plans,
-  trial, grace periods, suspension, refund/chargeback effect and access
-  restriction are not defined. No implicit upgrade, price proration, free
-  grace or data deletion is permitted.
+- Mid-period upgrades and proration are excluded. No free grace applies.
+  Unsupported/incompatible plan changes fail before payment; already-paid
+  conflicts remain reviewable without data deletion. Refund/chargeback events
+  never automatically mutate paid periods. Trial, manual resolution and other
+  unapproved commercial behaviors remain excluded.
 - Customer cancellation initially means only no new charge is attempted
   (manual renewal); whether the already-paid period remains active and any
   notice/renewal behavior requires owner approval. No recurring mandate.
@@ -100,7 +116,7 @@ Never rely only on a Redis lock or application-memory state.
   platform lifecycle controls. Billing history is retained; no suspended
   account/company is silently reactivated by payment.
 
-### Activation and provisioning timing (release decision required)
+### Approved activation and provisioning timing
 
 Payment verification, paid eligibility, period start, resource provisioning
 and first ERP access are separate events. The repository has no transactional
@@ -108,15 +124,14 @@ boundary spanning central PostgreSQL and tenant provisioning. Phase 06 must
 write a durable eligibility event; Phase 07 consumes it idempotently and
 rechecks current authority.
 
-The business owner must approve whether the 30-day clock starts at verified
-provider payment time, server verification time, or successful Phase 07
-provisioning/first-available-access time. PayHere's retrieval response date
-timezone/authority is not verified. Choosing provisioning time avoids
-consuming paid time while provisioning is unavailable but gives a later end
-date; choosing payment time may consume paid time during a provisioning
-outage. Neither behavior is silently selected here. The selected timestamp
-must be recorded alongside `received_at`, `verified_at` and
-`provisioned_at`, and test delayed notifications and failed provisioning.
+The approved clock begins after trusted provisioning readiness. Pending periods
+have no validity dates and consume no paid time during provisioning outages.
+Existing ready-company renewals do not normally require new provisioning. Early
+renewals queue after the latest committed end; late renewals activate atomically
+using PostgreSQL time. Temporary outages after activation do not reset or extend
+periods. Received, verified, readiness and activation timestamps remain separate.
+The authenticated/idempotent BD-18 acknowledgement contract is documented in the
+canonical Stage 05 handoff. Actual tenant provisioning remains Phase 07.
 
 ## Refunds, disputes and reconciliation
 

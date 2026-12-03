@@ -138,6 +138,7 @@ class AuthenticationIntegrationTest {
         }
         try {
             removeBillingRollbackHook();
+            cleanupOwnedSubscriptions();
             cleanupOwnedPaymentTransactions();
             cleanupOwnedBillingOrders();
             cleanupBillingCatalogueFixture();
@@ -985,6 +986,228 @@ class AuthenticationIntegrationTest {
     }
 
     @Autowired private com.saaserp.erp.platform.billing.application.PaymentReconciliationRepository reconciliation;
+    @Autowired private com.saaserp.erp.platform.billing.application.SubscriptionService subscriptions;
+
+    @Test
+    void stage05VerifiedOrderWaitsForTrustedReadinessThenGrantsExactly720Hours() throws Exception {
+        var owner=preparePayHereOwner();var payment=stage05PaidOrder(owner,"95001");
+        var schemas=fixtures.queryForList("SELECT nspname FROM pg_catalog.pg_namespace ORDER BY nspname",String.class);
+        var allocated=stage05Allocate(owner,payment.orderId()).andExpect(status().isOk()).andExpect(jsonPath("$.state").value("PENDING_READINESS")).andExpect(jsonPath("$.validFrom").isEmpty()).andReturn();
+        UUID period=UUID.fromString(json.readTree(allocated.getResponse().getContentAsString()).path("id").asText());
+        stage05Allocate(owner,payment.orderId()).andExpect(jsonPath("$.id").value(period.toString()));
+        assertThat(authorization.permitsCompany(stage05Grant(owner),companyA,new com.saaserp.erp.platform.authorization.domain.Permission("company.roles.manage"))).isFalse();
+        UUID event=stage05Event(payment);UUID token=fixtures.queryForObject("SELECT billing.claim_provisioning_event(?)",UUID.class,event);
+        assertThatThrownBy(()->runtime.queryForObject("SELECT billing.acknowledge_provisioning_readiness(?,?,true,?)",String.class,event,token,UUID.randomUUID())).isInstanceOf(org.springframework.dao.DataAccessException.class);
+        var before=fixtures.queryForObject("SELECT clock_timestamp()",java.sql.Timestamp.class).toInstant();
+        assertThat(fixtures.queryForObject("SELECT billing.acknowledge_provisioning_readiness(?,?,true,?)",String.class,event,token,UUID.randomUUID())).isEqualTo("ACKNOWLEDGED");
+        var snapshot=fixtures.queryForMap("SELECT valid_from,valid_until FROM billing.subscription_periods WHERE id=?",period);
+        assertThat(((java.sql.Timestamp)snapshot.get("valid_from")).toInstant()).isAfterOrEqualTo(before);
+        assertThat(fixtures.queryForObject("SELECT extract(epoch FROM(valid_until-valid_from))::bigint FROM billing.subscription_periods WHERE id=?",Long.class,period)).isEqualTo(2592000L);
+        assertThat(authorization.permitsCompany(stage05Grant(owner),companyA,new com.saaserp.erp.platform.authorization.domain.Permission("company.roles.manage"))).isTrue();
+        assertThat(subscriptions.permits(stage05Grant(owner),new com.saaserp.erp.platform.authorization.domain.Permission("company.billing.read"),"mobile_shop",BILLING_FIXTURE_FEATURE,7)).isTrue();
+        assertThat(subscriptions.permits(stage05Grant(owner),new com.saaserp.erp.platform.authorization.domain.Permission("company.billing.read"),"mobile_shop",BILLING_FIXTURE_FEATURE,8)).isFalse();
+        assertThat(subscriptions.permits(stage05Grant(owner),new com.saaserp.erp.platform.authorization.domain.Permission("company.billing.read"),"mobile_shop","undefined.feature",0)).isFalse();
+        fixtures.queryForObject("SELECT billing.acknowledge_provisioning_readiness(?,?,true,?)",String.class,event,token,UUID.randomUUID());
+        assertThat(fixtures.queryForMap("SELECT valid_from,valid_until FROM billing.subscription_periods WHERE id=?",period)).isEqualTo(snapshot);
+        assertThatThrownBy(()->fixtures.update("UPDATE billing.subscription_periods SET valid_until=valid_until+interval '1 hour' WHERE id=?",period)).isInstanceOf(org.springframework.dao.DataAccessException.class);
+        assertThat(fixtures.queryForObject("SELECT entitled FROM platform.auth_companies WHERE id=?",Boolean.class,companyA)).isFalse();
+        assertThat(fixtures.queryForList("SELECT nspname FROM pg_catalog.pg_namespace ORDER BY nspname",String.class)).isEqualTo(schemas);
+    }
+
+    @Test
+    void stage05ReadinessFailureDoesNotConsumeTimeAndStaleAcknowledgementCannotActivate() throws Exception {
+        var owner=preparePayHereOwner();var payment=stage05PaidOrder(owner,"95002");stage05Allocate(owner,payment.orderId()).andExpect(status().isOk());
+        UUID event=stage05Event(payment);UUID old=fixtures.queryForObject("SELECT billing.claim_provisioning_event(?)",UUID.class,event);
+        fixtures.queryForObject("SELECT billing.acknowledge_provisioning_readiness(?,?,false,?)",String.class,event,old,UUID.randomUUID());
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.subscription_periods WHERE order_id=? AND valid_from IS NULL AND valid_until IS NULL",Long.class,payment.orderId())).isOne();
+        fixtures.update("UPDATE billing.provisioning_outbox SET next_at=clock_timestamp()-interval '1 second' WHERE id=?",event);
+        UUID current=fixtures.queryForObject("SELECT billing.claim_provisioning_event(?)",UUID.class,event);
+        assertThatThrownBy(()->fixtures.queryForObject("SELECT billing.acknowledge_provisioning_readiness(?,?,true,?)",String.class,event,old,UUID.randomUUID())).isInstanceOf(org.springframework.dao.DataAccessException.class);
+        fixtures.queryForObject("SELECT billing.acknowledge_provisioning_readiness(?,?,true,?)",String.class,event,current,UUID.randomUUID());
+        assertThatThrownBy(()->fixtures.queryForObject("SELECT billing.acknowledge_provisioning_readiness(?,?,false,?)",String.class,event,current,UUID.randomUUID())).isInstanceOf(org.springframework.dao.DataAccessException.class);
+        assertThat(fixtures.queryForObject("SELECT state FROM billing.subscription_periods WHERE order_id=?",String.class,payment.orderId())).isEqualTo("ALLOCATED");
+    }
+
+    @Test
+    void stage05EarlyRenewalsQueueFromLatestCommittedEndAndConcurrentAllocationIsUnique() throws Exception {
+        var owner=preparePayHereOwner();var first=stage05PaidOrder(owner,"95003");stage05Allocate(owner,first.orderId()).andExpect(status().isOk());stage05Ready(first);
+        var second=stage05PaidOrder(owner,"95004");
+        var gate=new java.util.concurrent.CountDownLatch(1);
+        try(var pool=java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var a=pool.submit(()->{gate.await();return subscriptions.allocate(stage05Grant(owner),second.orderId());});
+            var b=pool.submit(()->{gate.await();return subscriptions.allocate(stage05Grant(owner),second.orderId());});gate.countDown();
+            assertThat(a.get(20,java.util.concurrent.TimeUnit.SECONDS).id()).isEqualTo(b.get(20,java.util.concurrent.TimeUnit.SECONDS).id());
+        }
+        var third=stage05PaidOrder(owner,"95005");stage05Allocate(owner,third.orderId()).andExpect(status().isOk()).andExpect(jsonPath("$.state").value("SCHEDULED"));
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM(SELECT valid_from,lag(valid_until) OVER(ORDER BY sequence) AS prior FROM billing.subscription_periods WHERE company_id=?) p WHERE prior IS NOT NULL AND valid_from<>prior",Long.class,companyA)).isZero();
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.subscription_periods WHERE company_id=?",Long.class,companyA)).isEqualTo(3L);
+    }
+
+    @Test
+    void stage05UndefinedDowngradeRejectedBeforePaymentAndAlreadyPaidOrderRetainedForReview() throws Exception {
+        var owner=preparePayHereOwner();var first=createPayHereFixture(owner);
+        UUID reduced=publishNextBillingVersion(12345,3);var alreadyPaid=createPayHereFixture(owner);
+        reconciliation.complete(claimPayHere(first),retrieved(first,"95006","RECEIVED"));
+        reconciliation.complete(claimPayHere(alreadyPaid),retrieved(alreadyPaid,"95007","RECEIVED"));
+        stage05Allocate(owner,first.orderId()).andExpect(status().isOk());stage05Ready(first);
+        createBillingOrder(owner,reduced,"stage05-rejected-order-123456").andExpect(status().isConflict());
+        stage05Allocate(owner,alreadyPaid.orderId()).andExpect(status().isOk()).andExpect(jsonPath("$.state").value("REVIEW"));
+        assertOrderState(owner,alreadyPaid.orderId(),"PAYMENT_VERIFIED");
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.payment_transactions WHERE order_id=?",Long.class,alreadyPaid.orderId())).isOne();
+        assertThat(fixtures.queryForObject("SELECT (terms->'features'->0->>'quantityValue')::int FROM billing.subscription_periods WHERE order_id=?",Integer.class,first.orderId())).isEqualTo(7);
+        assertThatThrownBy(()->fixtures.update("UPDATE billing.orders SET entitlement_snapshot='{}' WHERE id=?",first.orderId())).isInstanceOf(org.springframework.dao.DataAccessException.class);
+    }
+
+    @Test
+    void stage05LegacyBooleanAndUnverifiedOrCrossTenantOrdersCannotGrantAccess() throws Exception {
+        var owner=preparePayHereOwner();fixtures.update("UPDATE platform.auth_companies SET entitled=true WHERE id=?",companyA);
+        owner=authenticateOwner();
+        assertThat(authorization.permitsCompany(stage05Grant(owner),companyA,new com.saaserp.erp.platform.authorization.domain.Permission("company.roles.manage"))).isFalse();
+        assertThat(authorization.permitsCompany(stage05Grant(owner),companyA,new com.saaserp.erp.platform.authorization.domain.Permission("company.billing.purchase"))).isTrue();
+        var unpaid=createPayHereFixture(owner);stage05Allocate(owner,unpaid.orderId()).andExpect(status().isConflict());
+        billingFixtureOrder=seedBillingOrder(companyB,false);
+        stage05Allocate(owner,billingFixtureOrder).andExpect(status().isNotFound());
+        mvc.perform(request(post("/api/v1/billing/orders/"+unpaid.orderId()+"/subscription"),A).cookie(owner.cookie()).header("Origin","https://"+A)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void stage05ExpiryIsAuthoritativeAndLateRenewalStartsNowWithoutLosingPortalAccess() throws Exception {
+        var owner=preparePayHereOwner();var first=stage05PaidOrder(owner,"95101");stage05Ready(first);
+        var grant=stage05Grant(owner);
+        assertThat(authorization.permitsCompany(grant,companyA,new com.saaserp.erp.platform.authorization.domain.Permission("company.roles.manage"))).isTrue();
+        new org.springframework.transaction.support.TransactionTemplate(new org.springframework.jdbc.datasource.DataSourceTransactionManager(fixtures.getDataSource())).executeWithoutResult(tx->{
+            fixtures.execute("ALTER TABLE billing.subscription_periods DISABLE TRIGGER billing_paid_period_immutable");
+            try {fixtures.update("UPDATE billing.subscription_periods SET valid_from=x.now-interval '720 hours',valid_until=x.now FROM(SELECT clock_timestamp() AS now)x WHERE order_id=? AND company_id=?",first.orderId(),companyA);}
+            finally {fixtures.execute("ALTER TABLE billing.subscription_periods ENABLE TRIGGER billing_paid_period_immutable");}
+        });
+        assertThat(authorization.permitsCompany(grant,companyA,new com.saaserp.erp.platform.authorization.domain.Permission("company.roles.manage"))).isFalse();
+        mvc.perform(request(get("/api/v1/billing/orders/"+first.orderId()+"/subscription"),A).cookie(owner.cookie()).header("Origin","https://"+A)).andExpect(status().isOk()).andExpect(jsonPath("$.state").value("EXPIRED"));
+        assertThat(authorization.permitsCompany(grant,companyA,new com.saaserp.erp.platform.authorization.domain.Permission("company.billing.purchase"))).isTrue();
+        var before=fixtures.queryForObject("SELECT clock_timestamp()",java.sql.Timestamp.class).toInstant();
+        var late=stage05PaidOrder(owner,"95102");
+        assertThat(fixtures.queryForObject("SELECT valid_from FROM billing.subscription_periods WHERE order_id=?",java.sql.Timestamp.class,late.orderId()).toInstant()).isAfterOrEqualTo(before);
+        assertThat(authorization.permitsCompany(grant,companyA,new com.saaserp.erp.platform.authorization.domain.Permission("company.roles.manage"))).isTrue();
+    }
+
+    @Test
+    void stage05VerifiedChargebackPreservesPeriodButMembershipSuspensionStillDeniesAccess() throws Exception {
+        var owner=preparePayHereOwner();var payment=stage05PaidOrder(owner,"95103");stage05Ready(payment);
+        var original=fixtures.queryForMap("SELECT state,valid_from,valid_until FROM billing.subscription_periods WHERE order_id=?",payment.orderId());
+        payHereCallback(payHereBody(payment.providerOrderReference(),"chargeback-entitlement-hint","123.45","LKR","-3")).andExpect(status().isOk());
+        reconciliation.complete(claimPayHere(payment),retrieved(payment,"95103","CHARGEBACKED"));
+        assertOrderState(owner,payment.orderId(),"PAYMENT_REVIEW");
+        assertThat(fixtures.queryForMap("SELECT state,valid_from,valid_until FROM billing.subscription_periods WHERE order_id=?",payment.orderId())).isEqualTo(original);
+        assertThat(authorization.permitsCompany(stage05Grant(owner),companyA,new com.saaserp.erp.platform.authorization.domain.Permission("company.roles.manage"))).isTrue();
+        fixtures.update("UPDATE platform.company_memberships SET membership_status='SUSPENDED' WHERE account_id=? AND company_id=?",account,companyA);
+        assertThat(authorization.permitsCompany(stage05Grant(owner),companyA,new com.saaserp.erp.platform.authorization.domain.Permission("company.roles.manage"))).isFalse();
+    }
+
+    @Test
+    void stage05AllocationAuditFailureRollsBackPaymentPeriodAndOutboxThenRecovers() throws Exception {
+        var owner=preparePayHereOwner();var payment=createPayHereFixture(owner);var claim=claimPayHere(payment);
+        stage05FailOperation(payment.orderId(),"ALLOCATE_SUBSCRIPTION");
+        assertThatThrownBy(()->reconciliation.complete(claim,retrieved(payment,"95104","RECEIVED"))).isInstanceOf(org.springframework.dao.DataAccessException.class);
+        assertOrderState(owner,payment.orderId(),"PENDING_PAYMENT");
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.subscription_periods WHERE order_id=?",Long.class,payment.orderId())).isZero();
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.payment_transactions WHERE order_id=?",Long.class,payment.orderId())).isZero();
+        removeBillingRollbackHook();reconciliation.complete(claim,retrieved(payment,"95104","RECEIVED"));
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.subscription_periods WHERE order_id=?",Long.class,payment.orderId())).isOne();
+        assertThat(stage05Event(payment)).isNotNull();
+    }
+
+    @Test
+    void stage05ReadinessAuditFailureRollsBackActivationAndAcknowledgementTogether() throws Exception {
+        var owner=preparePayHereOwner();var payment=stage05PaidOrder(owner,"95105");UUID event=stage05Event(payment);
+        UUID token=fixtures.queryForObject("SELECT billing.claim_provisioning_event(?)",UUID.class,event);
+        stage05FailOperation(payment.orderId(),"ACTIVATE_SUBSCRIPTION");
+        assertThatThrownBy(()->fixtures.queryForObject("SELECT billing.acknowledge_provisioning_readiness(?,?,true,?)",String.class,event,token,UUID.randomUUID())).isInstanceOf(org.springframework.dao.DataAccessException.class);
+        assertThat(fixtures.queryForObject("SELECT state FROM billing.provisioning_outbox WHERE id=?",String.class,event)).isEqualTo("PROCESSING");
+        assertThat(fixtures.queryForObject("SELECT valid_from IS NULL FROM billing.subscription_periods WHERE order_id=?",Boolean.class,payment.orderId())).isTrue();
+        removeBillingRollbackHook();fixtures.queryForObject("SELECT billing.acknowledge_provisioning_readiness(?,?,true,?)",String.class,event,token,UUID.randomUUID());
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.financial_audit_details WHERE order_id=? AND operation='ACTIVATE_SUBSCRIPTION'",Long.class,payment.orderId())).isOne();
+    }
+
+    @Test
+    void stage05ProvisioningRetryExhaustionRetainsUnactivatedPaidPeriods() throws Exception {
+        var owner=preparePayHereOwner();var payment=stage05PaidOrder(owner,"95106");UUID event=stage05Event(payment);
+        for(int i=0;i<5;i++) {
+            UUID token=fixtures.queryForObject("SELECT billing.claim_provisioning_event(?)",UUID.class,event);
+            fixtures.queryForObject("SELECT billing.acknowledge_provisioning_readiness(?,?,false,?)",String.class,event,token,UUID.randomUUID());
+            fixtures.update("UPDATE billing.provisioning_outbox SET next_at=clock_timestamp()-interval '1 second' WHERE id=?",event);
+        }
+        assertThat(fixtures.queryForObject("SELECT state FROM billing.provisioning_outbox WHERE id=?",String.class,event)).isEqualTo("DEAD_LETTER");
+        assertThat(fixtures.queryForObject("SELECT billing.claim_provisioning_event(?)",UUID.class,event)).isNull();
+        assertThat(fixtures.queryForObject("SELECT valid_from IS NULL FROM billing.subscription_periods WHERE order_id=?",Boolean.class,payment.orderId())).isTrue();
+        assertOrderState(owner,payment.orderId(),"PAYMENT_VERIFIED");
+    }
+
+    private void stage05FailOperation(UUID order,String operation) {
+        installPaymentEventAuditFailureHook(order);
+        fixtures.execute("CREATE OR REPLACE FUNCTION billing."+rollbackFunctionName+"() RETURNS trigger LANGUAGE plpgsql SET search_path=pg_catalog AS $$ BEGIN IF NEW.order_id='"+order+"'::uuid AND NEW.operation='"+operation+"' THEN RAISE EXCEPTION USING ERRCODE='P0001',MESSAGE='Synthetic subscription persistence failure'; END IF; RETURN NEW; END; $$");
+    }
+
+    @Test
+    void stage05CatalogueEmployeeStorageLimitsAreEnforcedWithoutInventedValues() throws Exception {
+        var owner=preparePayHereOwner();UUID prior=billingFixturePlanVersion;
+        UUID configured=createBillingDraftVersion(12345,7);
+        fixtures.update("UPDATE platform.catalog_plan_versions SET employee_unlimited=false,employee_limit=2,storage_unlimited=false,storage_limit_bytes=1024 WHERE id=?",configured);
+        fixtures.update("UPDATE platform.catalog_plan_versions SET state='RETIRED' WHERE id=?",prior);publishBillingDraft(configured);
+        var payment=stage05PaidOrder(owner,"95107");stage05Ready(payment);
+        var permission=new com.saaserp.erp.platform.authorization.domain.Permission("company.billing.read");
+        assertThat(subscriptions.permitsLimit(stage05Grant(owner),permission,"mobile_shop",com.saaserp.erp.platform.billing.application.SubscriptionRepository.Limit.EMPLOYEES,2)).isTrue();
+        assertThat(subscriptions.permitsLimit(stage05Grant(owner),permission,"mobile_shop",com.saaserp.erp.platform.billing.application.SubscriptionRepository.Limit.EMPLOYEES,3)).isFalse();
+        assertThat(subscriptions.permitsLimit(stage05Grant(owner),permission,"mobile_shop",com.saaserp.erp.platform.billing.application.SubscriptionRepository.Limit.STORAGE_BYTES,1024)).isTrue();
+        assertThat(subscriptions.permitsLimit(stage05Grant(owner),permission,"mobile_shop",com.saaserp.erp.platform.billing.application.SubscriptionRepository.Limit.STORAGE_BYTES,1025)).isFalse();
+        assertThat(subscriptions.permitsLimit(stage05Grant(owner),permission,"salon",com.saaserp.erp.platform.billing.application.SubscriptionRepository.Limit.EMPLOYEES,0)).isFalse();
+    }
+
+    @Test
+    void stage05ProvisioningEligibilityIsCurrentAndCannotBeQueriedByRuntime() throws Exception {
+        var owner=preparePayHereOwner();var payment=stage05PaidOrder(owner,"95108");UUID event=stage05Event(payment);
+        UUID token=fixtures.queryForObject("SELECT billing.claim_provisioning_event(?)",UUID.class,event);
+        assertThat(fixtures.queryForObject("SELECT billing.provisioning_eligibility(?,?)",Boolean.class,event,token)).isTrue();
+        assertThat(fixtures.queryForObject("SELECT billing.provisioning_eligibility(?,?)",Boolean.class,event,UUID.randomUUID())).isFalse();
+        assertThatThrownBy(()->runtime.queryForObject("SELECT billing.provisioning_eligibility(?,?)",Boolean.class,event,token)).isInstanceOf(org.springframework.dao.DataAccessException.class);
+        setBillingProductProvisioning(false);
+        assertThat(fixtures.queryForObject("SELECT billing.provisioning_eligibility(?,?)",Boolean.class,event,token)).isFalse();
+        setBillingProductProvisioning(true);
+        fixtures.update("UPDATE platform.company_memberships SET membership_status='SUSPENDED' WHERE account_id=? AND company_id=?",account,companyA);
+        assertThat(fixtures.queryForObject("SELECT billing.provisioning_eligibility(?,?)",Boolean.class,event,token)).isFalse();
+        fixtures.queryForObject("SELECT billing.acknowledge_provisioning_readiness(?,?,true,?)",String.class,event,token,UUID.randomUUID());
+        assertThat(fixtures.queryForObject("SELECT state FROM billing.subscription_periods WHERE order_id=?",String.class,payment.orderId())).isEqualTo("REVIEW");
+        assertThat(fixtures.queryForObject("SELECT valid_from IS NULL FROM billing.subscription_periods WHERE order_id=?",Boolean.class,payment.orderId())).isTrue();
+    }
+
+    private PaymentFixture stage05PaidOrder(BrowserAuthentication owner,String transaction) throws Exception {
+        var payment=createPayHereFixture(owner);
+        reconciliation.complete(claimPayHere(payment),retrieved(payment,transaction,"RECEIVED"));return payment;
+    }
+    private ResultActions stage05Allocate(BrowserAuthentication owner,UUID order) throws Exception {
+        return mvc.perform(request(post("/api/v1/billing/orders/"+order+"/subscription"),A).cookie(owner.cookie()).header("Origin","https://"+A).header("X-CSRF-TOKEN",owner.csrf()));
+    }
+    private SessionGrant stage05Grant(BrowserAuthentication owner) {
+        return (SessionGrant)((SecurityContextImpl)sessions.findById(decode(owner.cookie())).getAttribute("SPRING_SECURITY_CONTEXT")).getAuthentication().getPrincipal();
+    }
+    private UUID stage05Event(PaymentFixture payment) {
+        return fixtures.queryForObject("SELECT e.id FROM billing.provisioning_outbox e JOIN billing.subscription_periods p ON p.subscription_id=e.subscription_id WHERE p.order_id=?",UUID.class,payment.orderId());
+    }
+    private void stage05Ready(PaymentFixture payment) {
+        UUID event=stage05Event(payment);UUID token=fixtures.queryForObject("SELECT billing.claim_provisioning_event(?)",UUID.class,event);
+        fixtures.queryForObject("SELECT billing.acknowledge_provisioning_readiness(?,?,true,?)",String.class,event,token,UUID.randomUUID());
+    }
+    private void cleanupOwnedSubscriptions() {
+        if(fixtures==null||account==null)return;
+        new org.springframework.transaction.support.TransactionTemplate(new org.springframework.jdbc.datasource.DataSourceTransactionManager(fixtures.getDataSource())).executeWithoutResult(tx->{
+            fixtures.execute("ALTER TABLE billing.subscription_periods DISABLE TRIGGER billing_paid_period_immutable");
+            try {
+                fixtures.update("DELETE FROM billing.provisioning_outbox e USING billing.subscriptions s WHERE e.subscription_id=s.id AND s.company_id IN (?,?)",companyA,companyB);
+                fixtures.update("DELETE FROM billing.subscription_periods WHERE company_id IN (?,?)",companyA,companyB);
+                fixtures.update("DELETE FROM billing.subscriptions WHERE company_id IN (?,?)",companyA,companyB);
+            } finally {fixtures.execute("ALTER TABLE billing.subscription_periods ENABLE TRIGGER billing_paid_period_immutable");}
+        });
+    }
+
+
 
     @Test
     void stage04dCheckoutCallbackHttpRetrievalAndReplayHaveOneFinancialEffect() throws Exception {

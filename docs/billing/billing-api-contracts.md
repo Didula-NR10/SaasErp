@@ -10,6 +10,18 @@ unresolved until independent Stage 04C retrieval. Existing owner-bound status
 responses can report PAYMENT_VERIFIED or PAYMENT_REVIEW. No entitlement or tenant
 is granted; retrieval is an internal worker, with no new public authority route.
 
+## Stage 05 subscription APIs
+
+POST/GET /api/v1/billing/orders/{orderId}/subscription allocate idempotently by
+verified order identity and read the owned period. Existing company purchase/read
+permissions, Host/Origin/session/MFA and CSRF controls apply. POST accepts no paid,
+readiness, validity or limit fields. The safe response is
+{id,product,planVersionId,state,validFrom,validUntil}; missing owned periods return
+404, unverified/unsupported allocation conflicts return 409. Pending first periods
+have null dates. Provisioning claim/readiness functions are internal privileged
+contracts and have no public HTTP route. See the
+[Stage 05 handoff](phase06-stage05-subscriptions-entitlements.md).
+
 ## Customer/company billing APIs
 
 Company routes require a current `COMPANY_SESSION`, same approved company

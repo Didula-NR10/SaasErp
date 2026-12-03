@@ -40,15 +40,15 @@ discounts, legal invoices, production limits or PayHere commercial checkout.
 | BD-07 | Customer billing roles and owner/delegate authority? Business/security owner. | Current application has account, company and membership authority; billing capability is not implemented. | Map explicit `company.billing.read` and `company.billing.purchase`; deny all other members by default. | Mandatory before customer APIs. |
 | BD-08 | Platform billing staffing and separation of duties? Platform/security owner. | No approved role mapping/thresholds for company-wide payment/refund operations. | Assign separate read, reconcile, requester, approver, executor and configuration roles. Require requester != approver; no production refunds until threshold policy exists. | Mandatory before platform billing operations. |
 | BD-09 | Refund approvals and value thresholds? Finance/security owner. | `SEC-AUTHZ-007` requires critical-operation step-up/independent approval as applicable. PayHere refund idempotency is undocumented; partial-refund docs conflict. | Require operation-bound WebAuthn step-up; independent different approver; third executor for high-value cases. Keep refunds disabled until thresholds/provider capability are confirmed. | Mandatory before refunds. |
-| BD-10 | Which clock starts a new/late paid period, and how are provisioning delays compensated? Business/finance owner. | PayHere retrieval date timezone semantics are unverified; central DB and tenant provisioning are not one transaction. | Record received, verified, provisioned and activation timestamps separately; select one explicit rule and customer remedy for outage. | Mandatory before entitlement activation. |
-| BD-11 | Early renewal, late renewal, grace and cancellation behavior? Business/product owner. | Manual renewal proposed; no recurring charge. | Exact 30x24h term; early renewal from current period end; no silent free grace; cancellation stops future renewal only if policy says so; preserve paid current period by explicit decision. | Early/late rule before Stage 05; grace/cancel before corresponding behavior. |
-| BD-12 | Refund/chargeback/dispute impact on entitlement and access? Finance/security owner. | Provider statuses include chargeback/refund processing; no approved entitlement policy. | Never automatically revoke from an unauthenticated/unchecked event; use case and authorized decision; protect data. | Mandatory before refund/dispute handling can alter access. |
+| BD-10 | Activation clock and provisioning delays. Business/finance owner. | Stage 02/05 owner-approved: first activation only after trusted readiness; ready-company late renewal at atomic PostgreSQL activation; separate timestamps. | Pending readiness consumes no time; post-activation outages do not reset or extend periods. | Approved for local development; production commercial remedies still require approval. |
+| BD-11 | Renewals, grace and cancellation. Business/product owner. | Stage 02/05 approved: manual renewal, exactly 720 hours, early renewal after latest committed paid-through end including queued periods, no free grace. | Preserve paid time and immutable terms; unsupported plan changes fail closed. No recurring mandate or automatic cancellation of paid periods. | Development rules approved; additional cancellation behavior remains outside Stage 05. |
+| BD-12 | Refund/chargeback/dispute impact on access. Finance/security owner. | Stage 05 explicitly approves no automatic entitlement mutation; preserve evidence and require audited resolution. | Current paid periods remain immutable; operator/manual policy is Stage 06 work. | No automated access mutation; any manual resolution requires separately approved authority/policy. |
 | BD-13 | Partial refunds and non-card payment methods? Finance + PayHere. | Refund API allows optional partial amount, general Refund Process says no partial refunds; non-card may be manual. | Disable partial and unsupported methods; confirm in writing and sandbox. No manual refund endpoint. | Mandatory before any partial/non-card support. |
 | BD-14 | Tax, VAT, discounts, promotions and price display? Finance/legal/product owner. | No rates, inclusion rules, legal treatment or discount policy supplied. | Initial base price only; no tax/discount calculation or marketing claim until approved. | Mandatory before tax/discounted order sales. |
 | BD-15 | Invoice/receipt legal content, numbering, correction and retention? Finance/legal owner. | Local legal requirements and sequence/retention periods not established in repository. | Do not invent official invoice numbering or delete financial history; retain immutable order/capture facts. | Mandatory before issuing a legal tax invoice. |
 | BD-16 | PII encryption, retention, legal hold and deletion schedule? Privacy/legal/security owner. | Hosted checkout needs billing contact fields; no billing privacy retention policy exists. | Minimize and encrypt contact snapshot; never log raw provider payload; no cleanup until approved. | Mandatory before production PII persistence. |
 | BD-17 | Exact notification delivery behavior and operator SLA? Operations/product owner. | `platform.notification_deliveries` is durable, but current delivery adapter is unavailable and `processNext()` does not deliver. | Commit notice request with state; expose delivery status internally; do not promise email delivery. | Mandatory before promising outbound email. |
-| BD-18 | Tenant provisioning contract, retry SLA and owner of activation? Platform/Phase 07 owner. | Tenant creation is later phase and cannot share atomic transaction with central billing. | Versioned transactional outbox, idempotent provisioner, current eligibility recheck and operator dead-letter recovery. | Contract before Stage 05; end-to-end before launch. |
+| BD-18 | Provisioning eligibility/readiness contract. Platform/Phase 07 owner. | Stage 05 defines versioned durable eligibility, privileged claim/ack, lease fencing, bounded retry and readiness-only first activation. | Ordinary runtime cannot acknowledge readiness; actual provisioning is excluded and requires a dedicated reviewed consumer identity. | Local contract defined; Phase 07 implementation, grants, SLA and end-to-end release evidence remain required. |
 | BD-19 | Migration history and billing runtime grants in each environment? DBA/operations. | Repository billing stream is V1 schema-only; actual target histories are not inspected during documentation stage. | Query/verify each target history/checksum and exact Flyway locations; keep administrator/migration/runtime identities distinct; do not assume V2. | Mandatory before migration work. |
 | BD-20 | PayHere callback retry, response/ack and provider status semantics? Provider account owner. | Reviewed page does not specify callback retry/ack or a signed event ID/timestamp. | Verify official current account contract and sandbox before choosing ack semantics; durable inbox handles replays. | Mandatory before callback deployment. |
 | BD-21 | Customer/company billing data views and dashboard privacy? Business/security owner. | Existing frontend is a prototype using browser local storage; not an authority-backed billing portal. | New server DTOs require explicit permissions, redaction, pagination and no-store; do not reuse local role storage. | Mandatory before UI release. |
@@ -87,6 +87,35 @@ discounts, legal invoices, production limits or PayHere commercial checkout.
 - **Version/review:** applies to the 38 rows and execution evidence in this
   Stage 03 handoff. Changes to accepted behavior require fresh applicable
   verification; this exception cannot be reused to waive later stage criteria.
+
+## Stage 05 development policy approval — S05-ACCEPT-01
+
+Owner instruction dated 2026-12-03 UTC approves PostgreSQL UTC authority,
+half-open intervals and exactly 720 elapsed hours per period. First activation
+requires trusted provisioning readiness. Early renewals follow the latest committed
+paid-through end including queued periods; late renewals start at atomic activation
+on confirmed ERP readiness. Initial provisioning outages consume no paid time;
+temporary outages after activation do not reset or extend validity.
+
+No grace; preserve data and central billing access after ERP expiry. Preserve
+immutable purchased terms, defer mid-period upgrades, reject undefined/incompatible
+downgrades before payment and retain already-paid incompatible orders for audited
+resolution. No automatic refund/chargeback entitlement mutation or positive
+entitlement caching. Legacy entitled=true is never independent paid authority and
+must not be converted into fabricated paid periods. Do not invent commercial limits;
+unsupported entitlement decisions fail closed.
+
+These approvals resolve the earlier proposed-clock/no-grace/renewal defaults for
+local development. Older BD-10/BD-11 recommendations above are historical; this
+explicit decision and the Stage 02 approved defaults govern. BD-12 automatic access
+mutation is expressly disabled; manual resolution policy remains for Stage 06.
+BD-18's eligibility/readiness contract is defined in the
+[Stage 05 handoff](phase06-stage05-subscriptions-entitlements.md#bd-18-provisioning-contract-phase-07-implementation-remains-excluded).
+Actual Phase 07 provisioning, dedicated consumer credentials/grants, operational
+SLAs and production approval remain outstanding. Local S05-ACCEPT-01 closure/commit
+is accepted after final Maven 556/556, Node 47/47, 24/24 canonical acceptance and
+Git validation passed. The local completion commit is authorized. This authorizes no Stage 06,
+production deployment or recurring/refund implementation.
 
 ## Decision recording
 

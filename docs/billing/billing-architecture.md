@@ -1,5 +1,10 @@
 # Billing architecture
 
+Stage 05 adds immutable order-bound paid periods and a PostgreSQL current-period
+entitlement port. Legacy entitled=true cannot grant paid access. Initial validity
+starts only after trusted Phase 07 readiness; there is no positive entitlement
+cache or actual provisioning. See the [Stage 05 handoff](phase06-stage05-subscriptions-entitlements.md).
+
 Stage 04C adds independent sandbox Merchant API retrieval and durable
 reconciliation through application ports. Network requests occur outside database
 transactions; atomic completion fences leases/generations and preserves immutable
@@ -166,11 +171,10 @@ TLS validation and rate limits. No caller-supplied URL exists; SSRF is denied.
 
 ## Important existing boundary conflicts
 
-1. `platform.auth_companies.entitled` is currently checked during session
-   creation and session restoration. It is not an authoritative paid
-   entitlement model. Phase 06 must replace/extend that read to validate
-   a current billing period at the PostgreSQL writer; a stale `true` flag
-   cannot survive expiry/revoke, and a background synchronizer is not enough.
+1. Stage 05 paid authorization queries a current period at the PostgreSQL
+   writer; the legacy `platform.auth_companies.entitled` flag cannot grant
+   access. Session identity remains independent so expired customers can renew.
+   There is no flag synchronizer or cached positive access authority.
 2. `AuthenticationConfig` defaults to deny and has no billing callback route.
    `SecurityRequestBoundaryFilter` caps JSON mutations but not form bodies;
    the callback needs its own strict small-body limit and parser.

@@ -74,6 +74,8 @@ class AccountProtectionIntegrationTest {
     private JdbcTemplate fixtures;private UUID account,company,otherCompany,secondaryAccount,roleTargetAccount,invitedAccount;
     private String email,binding,source,secondaryEmail,secondaryBinding;
     private final Set<String> ownedSessions=new HashSet<>(),scopes=new HashSet<>();
+    private final java.util.List<com.saaserp.erp.platform.billing.infrastructure.ScopedPaidCompanyFixture> paidSecurityFixtures=new java.util.ArrayList<>();
+
     @BeforeEach void seed(){
         assertThat(runtime.queryForObject("SELECT current_database()",String.class)).isEqualTo("hich_erp_test");
         assertThat(runtime.queryForObject("SELECT current_user",String.class)).isEqualTo("hich_runtime_test");assertThat(user).isEqualTo("hich_migrator_test");
@@ -83,9 +85,13 @@ class AccountProtectionIntegrationTest {
         fixtures.update("INSERT INTO platform.accounts(id,normalized_email,password_hash,status,email_verified,email_verified_at,mfa_required) VALUES(?,?,?,'ACTIVE',true,CURRENT_TIMESTAMP,true)",account,email,passwords.encode(PASSWORD));
         fixtures.update("INSERT INTO platform.auth_companies(id,hostname,status,entitled,mfa_required,totp_allowed) VALUES(?,?,'ACTIVE',true,true,true),(?,?,'ACTIVE',true,true,true)",company,HOST,otherCompany,OTHER);
         fixtures.update("INSERT INTO platform.company_memberships(account_id,company_id,membership_status,mfa_required,totp_allowed,mfa_enrollment_until) VALUES(?,?,'ACTIVE',true,true,CURRENT_TIMESTAMP+INTERVAL '15 minutes'),(?,?,'ACTIVE',true,true,CURRENT_TIMESTAMP+INTERVAL '15 minutes')",account,company,account,otherCompany);
+        paidSecurityFixtures.add(new com.saaserp.erp.platform.billing.infrastructure.ScopedPaidCompanyFixture(fixtures,account,company));
+        paidSecurityFixtures.add(new com.saaserp.erp.platform.billing.infrastructure.ScopedPaidCompanyFixture(fixtures,account,otherCompany));
     }
     @AfterEach void cleanup(){
         try{
+            for(var paid:paidSecurityFixtures)paid.close();
+            paidSecurityFixtures.clear();
             for(String id:ownedSessions)sessions.deleteById(id);
             if(fixtures!=null && account!=null){
                 for(String scope:scopes)redis.delete(NS+":protection:limits:account:"+crypto.digest(scope));
