@@ -44,11 +44,7 @@ final class PayHereCallbackBoundary extends OncePerRequestFilter {
         if(body.length>HostedPaymentProvider.MAX_CALLBACK_BYTES) { error(response,413);return; }
         chain.doFilter(new HttpServletRequestWrapper(request) {
             @Override public ServletInputStream getInputStream() {
-                var input=new ByteArrayInputStream(body);
-                return new ServletInputStream() {
-                    @Override public int read() { return input.read(); }
-                    @Override public boolean isFinished() { return input.available()==0; }
-                    @Override public boolean isReady() { return true; }
+                return new com.saaserp.erp.shared.http.BufferedServletInputStream(body) {
                     @Override public void setReadListener(ReadListener listener) {
                         throw new IllegalStateException("Asynchronous callback reads are unsupported");
                     }

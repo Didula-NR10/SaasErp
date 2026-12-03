@@ -135,7 +135,7 @@ class PlatformAdministratorAuthenticationIntegrationTest {
         account=fixtures.queryForObject("SELECT id FROM platform.accounts WHERE normalized_email=?",UUID.class,email);
     }
     @AfterAll void cleanupOwnedFixtures() {
-        try {
+        try (var fixtureLock = bootstrapFixtureLock) {
             for(String id:sessionIds)sessions.deleteById(id);
             if(fixtures==null)return;
             new org.springframework.transaction.support.TransactionTemplate(new org.springframework.jdbc.datasource.DataSourceTransactionManager(fixtures.getDataSource())).execute(status->{
@@ -143,11 +143,8 @@ class PlatformAdministratorAuthenticationIntegrationTest {
                     account==null?"00000000-0000-0000-0000-000000000000":account.toString());
                 cleanupDatabase();return null;
             });
-        } finally {
-            if(bootstrapFixtureLock!=null) {
-                try { bootstrapFixtureLock.close(); }
-                catch(java.sql.SQLException failure) { throw new IllegalStateException("Unable to release administrator test fixture lock",failure); }
-            }
+        } catch(java.sql.SQLException failure) {
+            throw new IllegalStateException("Unable to release administrator test fixture lock",failure);
         }
     }
     private void cleanupAbandonedSyntheticAdministrators() {
@@ -606,7 +603,9 @@ class PlatformAdministratorAuthenticationIntegrationTest {
     }
     private void cleanupCataloguePublicationFixture() {
         if(fixtures==null||catalogueFixtureLock==null)return;
-        try {
+        var fixtureLock = catalogueFixtureLock;
+        catalogueFixtureLock = null;
+        try (fixtureLock) {
             UUID productId=fixtures.queryForObject(
                 "SELECT id FROM platform.catalog_products WHERE code='mobile_shop'",UUID.class);
             UUID familyId=fixtures.queryForObject("""
@@ -622,13 +621,8 @@ class PlatformAdministratorAuthenticationIntegrationTest {
                 setCatalogueProvisioning(productId,false);
                 catalogueProvisioningChanged=false;
             }
-        } finally {
-            try {
-                catalogueFixtureLock.close();
-                catalogueFixtureLock=null;
-            } catch(java.sql.SQLException failure) {
-                throw new IllegalStateException("Unable to release catalogue fixture lock",failure);
-            }
+        } catch(java.sql.SQLException failure) {
+            throw new IllegalStateException("Unable to release catalogue fixture lock",failure);
         }
     }
     private void removeCataloguePublicationVersions(UUID familyId) {

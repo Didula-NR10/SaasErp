@@ -151,5 +151,19 @@ public final class SimulatorPaymentGateway implements PaymentGateway {
             BigDecimal amount, String currency, String transactionReference, String state) { }
 
     public record SignedPaymentEvent(
-            byte[] payload, String keyId, Instant issuedAt, String signature) { }
+            byte[] payload, String keyId, Instant issuedAt, String signature) {
+        public SignedPaymentEvent { payload = payload == null ? null : payload.clone(); }
+        @Override public byte[] payload() { return payload == null ? null : payload.clone(); }
+        @Override public boolean equals(Object other) {
+            return other instanceof SignedPaymentEvent event
+                && java.util.Arrays.equals(payload, event.payload)
+                && java.util.Objects.equals(keyId, event.keyId)
+                && java.util.Objects.equals(issuedAt, event.issuedAt)
+                && java.util.Objects.equals(signature, event.signature);
+        }
+        @Override public int hashCode() {
+            return 31 * java.util.Objects.hash(keyId, issuedAt, signature) + java.util.Arrays.hashCode(payload);
+        }
+        @Override public String toString() { return "SignedPaymentEvent[REDACTED]"; }
+    }
 }

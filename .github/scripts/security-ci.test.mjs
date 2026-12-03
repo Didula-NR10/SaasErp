@@ -351,12 +351,19 @@ test('all 114 embedded dependencies must be identified, including the final arch
   report.Results[0].Packages.pop();
   assert.throws(() => validateInventory(paths, report), /dependency-113-1.0.jar/);
 });
-test('automatic-analysis configuration excludes only exact immutable migrations from duplication', () => {
+test('analysis configuration classifies tests, imports coverage and excludes only exact immutable migrations from duplication', () => {
   const settings = readFileSync('.sonarcloud.properties', 'utf8').split('\n')
     .filter(line => line.trim() && !line.startsWith('#'));
-  assert.equal(settings.length, 1);
-  assert.ok(settings[0].startsWith('sonar.cpd.exclusions='));
-  const paths = settings[0].slice('sonar.cpd.exclusions='.length).split(',');
+  assert.equal(settings.length, 6);
+  assert.deepEqual(settings.slice(0,5), [
+    'sonar.sources=Backend/src/main,Frontend/src',
+    'sonar.tests=Backend/src/test',
+    'sonar.java.binaries=Backend/target/classes',
+    'sonar.java.test.binaries=Backend/target/test-classes',
+    'sonar.coverage.jacoco.xmlReportPaths=Backend/target/site/jacoco/jacoco.xml',
+  ]);
+  assert.ok(settings[5].startsWith('sonar.cpd.exclusions='));
+  const paths = settings[5].slice('sonar.cpd.exclusions='.length).split(',');
   const expected = [
     'Backend/src/main/resources/db/migration/billing/V1__create_billing_schema.sql',
     'Backend/src/main/resources/db/migration/billing/V4__commit_expired_order_cancellation_outcomes.sql',

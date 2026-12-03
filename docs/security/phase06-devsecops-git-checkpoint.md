@@ -332,6 +332,157 @@ passed. No full Maven rerun or hosted Trivy vulnerability scan/Sonar quality-gat
 success is claimed. Gitleaks job/configuration, 25 exceptions, Frontend CI,
 application code, migrations and workflow permissions remain unchanged.
 
+## PR #6 quality-gate remediation — 2026-12-03
+
+Read-only GitHub/Sonar APIs confirmed 50 GitHub annotations (45 test / 5 other)
+and 146 total Sonar issues (132 in test sources) for PR head
+`cefafb3ac017547d6b6f289aa96892aa2872eb74`. The hosted report assigns test code
+production-only assertions/injection findings and coverage/duplication metrics.
+The workflow already passed correct separate source/test roots and Java binary
+paths; the checked-in `.sonarcloud.properties` lacked those classifications.
+Both configuration entry points now explicitly agree on production roots,
+test roots, binary paths and the JaCoCo XML import. No tests or production files
+were excluded. Hosted scanner context/log retrieval required unavailable
+permissions, so which analysis path ignored the prior CLI settings remains
+unconfirmed. The owner must ensure automatic analysis is disabled in favor of CI
+analysis and confirm indexed source/test counts in the next scanner log.
+
+Confirmed coverage configuration defects: no JaCoCo plugin/report existed, no
+XML import path existed, and previous local `-DforkCount=0` verification could
+not collect Java-agent coverage. JaCoCo 0.8.16 now instruments a reused forked
+test JVM and generates XML during `verify`; all `*IntegrationTest` classes run
+through the existing Surefire lifecycle alongside unit tests. No coverage
+exclusions were added. CI requires a nonempty report before analysis. Existing
+Maven verification/bootstrap/certificate setup, quality conditions, rules and
+all 27 CPD-only migration exclusions are preserved.
+
+Corrections: billing contact validation now uses unambiguous domain segments;
+signed simulator events and Merchant responses defensively copy arrays, compare
+content and redact diagnostics; the password provider explicitly retains hidden
+user-not-found exceptions (Spring's existing default, not evidence of prior
+exploitable enumeration). Fixture lock cleanup uses try-with-resources to
+preserve original failures/suppressed cleanup errors; refund concurrency test
+executors now close through try-with-resources. Production cookie flags,
+negative authentication tests, PayHere MD5 compatibility and financial controls
+are unchanged.
+
+Actual duplication API evidence: 1,565 duplicated new lines comprise 1,546 in
+applied migrations, 12 in tests, and 7 in Java production. The Java block is
+`PayHereCallbackBoundary.java:46–52` versus
+`SecurityRequestBoundaryFilter.java:110–116`. A shared buffered servlet stream
+removes this copy while preserving the callback's explicit refusal of async
+listeners and the general boundary's listener completion/error handling.
+Migration example: V15 blocks starting at 3/14/33/50/78 duplicate V14 blocks
+starting at 76/86/104/120/145 (10/16/16/25/57 lines respectively).
+Applied SQL and exclusions remain unchanged: the <=3% overall duplication target
+cannot be claimed from this Java correction; immutable SQL dominates the report.
+No migration rewrite, new exclusion, rule disablement or manual disposition
+was performed to force a passing gate.
+
+PostgreSQL applicability: hosted components identify migrations as `plsql`, an
+Oracle dialect. `plsql:CharVarchar` at billing V2:12 and V20:282,283 recommends
+Oracle `VARCHAR2`; PostgreSQL uses `char`/`varchar`, not `VARCHAR2`. These exact
+issues require owner review as inapplicable Oracle-dialect findings. There is
+no verified PostgreSQL-aware Sonar dialect configured. Do not relabel SQL as
+T-SQL, alter applied migrations, or silently drop SQL analysis/duplication.
+
+Final verification: one mandatory offline Maven `verify` passed **589/589 tests
+across 56 suites**, zero failures/errors/skips, including 14 ArchUnit checks.
+Full-run duration was 11m52s. The stabilized focused run passed **176/176** tests;
+all four Node guard suites passed **63/63**, zero failures/skips. All workflow
+and Dependabot YAML parsed with duplicate keys rejected; `git diff --check`
+passed. No tests/assertions were deleted and no migrations changed.
+
+The full run started with empty execution data/reports (generated authenticator
+resources retained). A real agent-equipped fork ran unit and PostgreSQL
+integration tests. JDK XML parsing validated
+`Backend/target/site/jacoco/jacoco.xml`: 34 packages, 174 production source files,
+304 classes; 3,420/4,301 total Java lines covered (79.52%), and 1,533/2,518
+branches covered (60.88%). Against the actual PR target
+`6c9d4f5b07bf1703b476f60af933b7c24db87893`, changed Java lines including the new
+untracked stream helper have 1,061 covered / 78 missed lines and 593 covered /
+236 missed branch outcomes: **93.15% changed-line coverage**, or **84.04% combined
+changed-line/branch coverage**. These are local Git-diff/JaCoCo estimates for
+Java; Sonar's own new-code accounting and SQL/other-language contributions may
+differ. No SQL coverage is fabricated. Generated reports remain untracked build
+output; local logs/evidence are `/tmp/sonar-remediation-full-verify.log` and
+`/tmp/sonar-remediation-coverage-evidence.json`.
+
+Hosted import, source classification and quality-gate success remain unverified.
+After owner publication, verify `Sensor JaCoCo XML Report Importer` imports the
+configured XML, that test sources are indexed as tests and production coverage
+does not include test code, then inspect the actual new-code percentages and
+issue dispositions. The local Java estimate meets 80%; **overall gate closure
+is blocked**, particularly by immutable migration duplication and the exact
+Oracle-dialect/manual-review findings. Thresholds and release gates are not waived.
+The following source-evidence disposition inventory records the original hosted
+line numbers; changed files may have shifted locally. No issue was automatically
+closed or accepted in SonarCloud.
+
+
+### Exact hosted finding inventory for owner review
+
+Paths below are repository-relative; all line numbers are from the captured PR report.
+
+| Rule | File | Lines | Source evidence / remaining action |
+| --- | --- | --- | --- |
+| javascript:S4790 | .github/scripts/historical-exception-proof.mjs | 21 | SHA-1 reconstructs exact Git object IDs; archive is independently pinned with SHA-256. Not authentication/password hashing. Owner review required. |
+| githubactions:S6505 | .github/workflows/frontend-ci.yml | 35 | Locked frontend dependency installation requires reviewed lifecycle/native-binding setup. Preserve passing Frontend CI; owner review of install-script supply-chain risk required. |
+| java:S5960 | Backend/src/test/java/com/saaserp/erp/platform/administration/PlatformAdministratorAuthenticationIntegrationTest.java | 85 | JUnit/ArchUnit test assertions; retain assertions and verify test classification after CI reanalysis. |
+| java:S5960 | Backend/src/test/java/com/saaserp/erp/platform/billing/BillingAdministrationIntegrationTest.java | 36 | JUnit/ArchUnit test assertions; retain assertions and verify test classification after CI reanalysis. |
+| java:S5960 | Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java | 123 | JUnit/ArchUnit test assertions; retain assertions and verify test classification after CI reanalysis. |
+| java:S6829 | Backend/src/main/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereRefundProvider.java | 8 | Refund component has a public no-arg production constructor; package-private constructor is a controlled-test seam. No real-refund enablement. Owner analyzer-applicability review required. |
+| plsql:CharVarchar | Backend/src/main/resources/db/migration/billing/V20__billing_administration_and_refunds.sql | 282, 283 | Oracle VARCHAR2 recommendation is inapplicable to PostgreSQL. Applied migration immutable; owner false-positive/dialect review required. |
+| java:S6813 | Backend/src/test/java/com/saaserp/erp/platform/billing/BillingAdministrationIntegrationTest.java | 24, 25, 26 | Spring integration-test fixture injection, not production services; retain test coverage and verify classification. |
+| java:S2095 | Backend/src/test/java/com/saaserp/erp/platform/billing/BillingAdministrationIntegrationTest.java | 197 | Billing executor now try-with-resources; AccountProtection executor already shuts down in finally and releases start latch. Preserve concurrency assertions. |
+| java:S2077 | Backend/src/test/java/com/saaserp/erp/platform/billing/BillingAdministrationIntegrationTest.java | 309, 326, 345, 349, 350, 351, 353, 354, 355, 356, 357, 358, 360, 361, 362, 363, 364, 366, 367 | Test-only fixture SQL uses fixed identifiers, generated UUIDs and scripted operation constants; no browser/provider input. Owner review if retained after test reclassification. |
+| java:S5960 | Backend/src/test/java/com/saaserp/erp/platform/billing/BillingAdministrationServiceTest.java | 21 | JUnit/ArchUnit test assertions; retain assertions and verify test classification after CI reanalysis. |
+| java:S5960 | Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereRefundProviderTest.java | 17 | JUnit/ArchUnit test assertions; retain assertions and verify test classification after CI reanalysis. |
+| java:S5960 | Backend/src/test/java/com/saaserp/erp/DatabaseMigrationIntegrationTest.java | 140 | JUnit/ArchUnit test assertions; retain assertions and verify test classification after CI reanalysis. |
+| java:S5960 | Backend/src/test/java/com/saaserp/erp/platform/billing/SubscriptionServiceTest.java | 20 | JUnit/ArchUnit test assertions; retain assertions and verify test classification after CI reanalysis. |
+| java:S6813 | Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java | 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 988, 989 | Spring integration-test fixture injection, not production services; retain test coverage and verify classification. |
+| java:S2077 | Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java | 1146, 1456, 1701, 2678, 2680, 3184, 3195, 3205, 3217, 3225, 3227 | Test-only fixture SQL uses fixed identifiers, generated UUIDs and scripted operation constants; no browser/provider input. Owner review if retained after test reclassification. |
+| java:S1845 | Backend/src/main/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereMerchantClient.java | 30 | Naming/style collision; no financial or authorization effect. Remains open for normal review. |
+| java:S6218 | Backend/src/main/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereMerchantClient.java | 133 | Corrected defensive copying, content equality/hashCode and redacted toString; mutation/value tests added. |
+| java:S5960 | Backend/src/test/java/com/saaserp/erp/platform/billing/PaymentReconciliationWorkerTest.java | 20 | JUnit/ArchUnit test assertions; retain assertions and verify test classification after CI reanalysis. |
+| java:S5960 | Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereMerchantClientTest.java | 27 | JUnit/ArchUnit test assertions; retain assertions and verify test classification after CI reanalysis. |
+| java:S4502 | Backend/src/main/java/com/saaserp/erp/config/PayHereCallbackSecurityConfiguration.java | 29 | CSRF exception applies only to exact POST PayHere callback; stateless, cookie/auth headers rejected, signature verified before mutations. Owner hotspot review required. |
+| java:S8786 | Backend/src/main/java/com/saaserp/erp/platform/billing/application/HostedPaymentProvider.java | 24 | Corrected regex to unambiguous possessive segments; valid subdomains and malformed/long inputs tested. |
+| java:S2077 | Backend/src/test/java/com/saaserp/erp/DatabaseMigrationIntegrationTest.java | 561, 783, 786, 1079, 1094, 1097, 1101, 1104, 1176 | Test-only fixture SQL uses fixed identifiers, generated UUIDs and scripted operation constants; no browser/provider input. Owner review if retained after test reclassification. |
+| java:S5960 | Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/JdbcBillingDeadlockRecoveryTest.java | 19 | JUnit/ArchUnit test assertions; retain assertions and verify test classification after CI reanalysis. |
+| java:S5960 | Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereHostedPaymentProviderTest.java | 28 | JUnit/ArchUnit test assertions; retain assertions and verify test classification after CI reanalysis. |
+| java:S4790 | Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java | 1744 | MD5 is required by the PayHere checkout/callback contract, including test signer; not password hashing. Preserve protocol and owner-review this exact use. |
+| java:S4790 | Backend/src/main/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereChecksum.java | 78 | MD5 is required by the PayHere checkout/callback contract, including test signer; not password hashing. Preserve protocol and owner-review this exact use. |
+| java:S5960 | Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereChecksumTest.java | 37 | JUnit/ArchUnit test assertions; retain assertions and verify test classification after CI reanalysis. |
+| java:S5960 | Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereConfigurationTest.java | 30 | JUnit/ArchUnit test assertions; retain assertions and verify test classification after CI reanalysis. |
+| java:S1845 | Backend/src/main/java/com/saaserp/erp/platform/billing/domain/BillingMoney.java | 7 | Naming/style collision; no financial or authorization effect. Remains open for normal review. |
+| java:S6218 | Backend/src/main/java/com/saaserp/erp/platform/billing/infrastructure/SimulatorPaymentGateway.java | 153 | Corrected defensive copying, content equality/hashCode and redacted toString; mutation/value tests added. |
+| plsql:CharVarchar | Backend/src/main/resources/db/migration/billing/V2__billing_orders_and_idempotency.sql | 12 | Oracle VARCHAR2 recommendation is inapplicable to PostgreSQL. Applied migration immutable; owner false-positive/dialect review required. |
+| java:S2119 | Backend/src/test/java/com/saaserp/erp/config/BillingSimulatorConfigurationTest.java | 26 | SecureRandom creates synthetic test keys; cryptographic strength is intentional. Reuse is a performance recommendation, not weak-random evidence. |
+| java:S5960 | Backend/src/test/java/com/saaserp/erp/config/BillingSimulatorConfigurationTest.java | 35 | JUnit/ArchUnit test assertions; retain assertions and verify test classification after CI reanalysis. |
+| java:S1143 | Backend/src/test/java/com/saaserp/erp/platform/administration/PlatformAdministratorAuthenticationIntegrationTest.java | 149, 630 | Corrected lock cleanup with try-with-resources; original failures are retained and close failures suppressed. |
+| java:S5960 | Backend/src/test/java/com/saaserp/erp/platform/billing/BillingMoneyTest.java | 14 | JUnit/ArchUnit test assertions; retain assertions and verify test classification after CI reanalysis. |
+| java:S5960 | Backend/src/test/java/com/saaserp/erp/platform/billing/BillingPaymentServiceTest.java | 59 | JUnit/ArchUnit test assertions; retain assertions and verify test classification after CI reanalysis. |
+| java:S5960 | Backend/src/test/java/com/saaserp/erp/platform/billing/BillingServiceTest.java | 51 | JUnit/ArchUnit test assertions; retain assertions and verify test classification after CI reanalysis. |
+| java:S2119 | Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java | 2765 | SecureRandom creates synthetic test keys; cryptographic strength is intentional. Reuse is a performance recommendation, not weak-random evidence. |
+| java:S3330 | Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java | 3234, 3245, 3428 | MockMvc request-cookie reconstruction/negative fixtures; production cookieSerializer sets HttpOnly=true. Retain negative assertions; owner review if retained. |
+| java:S2092 | Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java | 3234, 3245, 3428 | MockMvc request-cookie reconstruction/negative fixtures; production cookieSerializer sets Secure=true and HTTPS/Host boundaries are enforced. Owner review if retained. |
+| java:S6813 | Backend/src/test/java/com/saaserp/erp/platform/administration/PlatformAdministratorAuthenticationIntegrationTest.java | 94, 95, 96, 97, 113 | Spring integration-test fixture injection, not production services; retain test coverage and verify classification. |
+| java:S3330 | Backend/src/test/java/com/saaserp/erp/platform/administration/PlatformAdministratorAuthenticationIntegrationTest.java | 714 | MockMvc request-cookie reconstruction/negative fixtures; production cookieSerializer sets HttpOnly=true. Retain negative assertions; owner review if retained. |
+| java:S2092 | Backend/src/test/java/com/saaserp/erp/platform/administration/PlatformAdministratorAuthenticationIntegrationTest.java | 714 | MockMvc request-cookie reconstruction/negative fixtures; production cookieSerializer sets Secure=true and HTTPS/Host boundaries are enforced. Owner review if retained. |
+| java:S6813 | Backend/src/test/java/com/saaserp/erp/platform/identity/AccountProtectionIntegrationTest.java | 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72 | Spring integration-test fixture injection, not production services; retain test coverage and verify classification. |
+| java:S5960 | Backend/src/test/java/com/saaserp/erp/platform/identity/AccountProtectionIntegrationTest.java | 80 | JUnit/ArchUnit test assertions; retain assertions and verify test classification after CI reanalysis. |
+| java:S5804 | Backend/src/main/java/com/saaserp/erp/config/AuthenticationConfig.java | 70 | Dao provider now explicitly hides user-not-found exceptions; this was already the framework default. Generic authentication failure behavior remains tested. |
+| java:S2095 | Backend/src/test/java/com/saaserp/erp/platform/identity/AccountProtectionIntegrationTest.java | 455 | Billing executor now try-with-resources; AccountProtection executor already shuts down in finally and releases start latch. Preserve concurrency assertions. |
+| java:S3330 | Backend/src/test/java/com/saaserp/erp/platform/identity/AccountProtectionIntegrationTest.java | 1003 | MockMvc request-cookie reconstruction/negative fixtures; production cookieSerializer sets HttpOnly=true. Retain negative assertions; owner review if retained. |
+| java:S2092 | Backend/src/test/java/com/saaserp/erp/platform/identity/AccountProtectionIntegrationTest.java | 1003 | MockMvc request-cookie reconstruction/negative fixtures; production cookieSerializer sets Secure=true and HTTPS/Host boundaries are enforced. Owner review if retained. |
+| java:S2119 | Backend/src/test/java/com/saaserp/erp/platform/identity/AccountProtectionIntegrationTest.java | 1005 | SecureRandom creates synthetic test keys; cryptographic strength is intentional. Reuse is a performance recommendation, not weak-random evidence. |
+| java:S5443 | Backend/src/test/java/com/saaserp/erp/platform/identity/AccountProtectionIntegrationTest.java | 1006 | NIO createTempFile creates synthetic blocklist data with no credential material; owner review of exact test-only temporary-file use. |
+| java:S1845 | Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java | 103 | Naming/style collision; no financial or authorization effect. Remains open for normal review. |
+| java:S2068 | Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java | 195 | Intentional incorrect-password login test asserts unauthorized/generic error; not a credential. Retain negative security test. |
+| java:S5443 | Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java | 2754 | NIO createTempFile creates synthetic blocklist data with no credential material; owner review of exact test-only temporary-file use. |
+| java:S6813 | Backend/src/test/java/com/saaserp/erp/DatabaseMigrationIntegrationTest.java | 40, 44, 48, 51, 54, 57 | Spring integration-test fixture injection, not production services; retain test coverage and verify classification. |
+
 ## Remaining blockers and deferred requirements
 
 Local foundation corrections do not establish successful remote CI/SonarCloud,

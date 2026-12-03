@@ -194,15 +194,14 @@ class BillingAdministrationIntegrationTest {
         assertThat(fixture.queryForObject("SELECT count(*) FROM billing.refund_execution_attempts WHERE refund_id=?",Integer.class,id(refund))).isEqualTo(1);
     }
     @Test void concurrentRequestsAndExecutorsHaveOneFinancialOutcome() throws Exception {
-        ExecutorService pool=Executors.newFixedThreadPool(2);
-        try {
+        try (ExecutorService pool=Executors.newFixedThreadPool(2)) {
             var calls=pool.<Map<String,Object>>invokeAll(List.of(()->request("concurrent"),()->request("concurrent")));
             var refund=calls.get(0).get();assertThat(id(calls.get(1).get())).isEqualTo(id(refund));approve(refund);
             UUID one=refundStep(approver,"platform.billing.refund.execute",refund,2),two=refundStep(approver,"platform.billing.refund.execute",refund,2);
             var executions=pool.<Map<String,Object>>invokeAll(List.of(()->command(approver,"EXECUTE_REFUND",id(refund),2,null,one,"same-execute"),()->command(approver,"EXECUTE_REFUND",id(refund),2,null,two,"same-execute")));
             assertThat(executions.get(0).get().get("attemptId")).isEqualTo(executions.get(1).get().get("attemptId"));
             assertThat(fixture.queryForObject("SELECT count(*) FROM billing.refund_execution_attempts WHERE refund_id=?",Integer.class,id(refund))).isEqualTo(1);
-        } finally {pool.shutdownNow();}
+        }
     }
     @Test void realExecutionIsBlockedAndPublicResultHasNoInternalLeaseOrProviderIdentity() {
         var refund=request("request");approve(refund);

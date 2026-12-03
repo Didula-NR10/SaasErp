@@ -70,6 +70,7 @@ public class AuthenticationConfig {
             } catch (IllegalArgumentException invalid) { throw new UsernameNotFoundException("Authentication failed"); }
         });
         dao.setPasswordEncoder(encoder);
+        dao.setHideUserNotFoundExceptions(true);
         dao.setUserDetailsPasswordService((user, hash) -> {
             var details = (AccountUserDetails) user;
             if (!identities.upgradePassword(details.account().id(), details.getPassword(), hash)) {

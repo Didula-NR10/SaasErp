@@ -78,6 +78,17 @@ test('Sonar missing config and untrusted forks fail closed without exposing toke
  assert.throws(()=>validateSonarConfiguration({...good,SONAR_PROJECT_KEY:'project -Dsonar.exclusions=**'}),/invalid SONAR_PROJECT_KEY/);
 });
 
+test('Maven records forked unit and integration tests and CI requires the imported XML report',()=>{
+ const pom=read('Backend/pom.xml');
+ for(const value of ['<artifactId>jacoco-maven-plugin</artifactId>','<version>0.8.16</version>',
+  '<goal>prepare-agent</goal>','<phase>verify</phase><goals><goal>report</goal>',
+  '<forkCount>1</forkCount>','<argLine>@{jacoco.agent.argLine}'])assert.ok(pom.includes(value));
+ assert.doesNotMatch(pom,/<(?:excludes|exclusions)>|<forkCount>0<\/forkCount>/);
+ const workflow=read('.github/workflows/backend-ci.yml');
+ assert.match(workflow,/run: test -s target\/site\/jacoco\/jacoco.xml/);
+ assert.match(workflow,/-Dsonar.coverage.jacoco.xmlReportPaths=Backend\/target\/site\/jacoco\/jacoco.xml/);
+});
+
 test('approved exceptions bind only reviewed immutable synthetic or public source lines',async()=>{
  const {createHash}=await import('node:crypto');const {spawnSync}=await import('node:child_process');
  const review=JSON.parse(read('.github/gitleaks-reviewed-findings.json'));

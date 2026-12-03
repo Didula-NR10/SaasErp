@@ -130,7 +130,13 @@ public final class PayHereMerchantClient implements PaymentRetrieval {
     private Result result(String outcome,List<Transaction> records) { return new Result(merchantId(),"SANDBOX",outcome,records); }
     @Override public String toString() { return "PayHereMerchantClient[REDACTED]"; }
     private record Token(String value,Instant expiry) { @Override public String toString(){ return "MerchantToken[REDACTED]"; } }
-    record Response(int status,byte[] body) { @Override public String toString(){ return "MerchantResponse[REDACTED]"; } }
+    record Response(int status,byte[] body) {
+        Response { body=body==null?null:body.clone(); }
+        @Override public byte[] body(){ return body==null?null:body.clone(); }
+        @Override public boolean equals(Object other){ return other instanceof Response response&&status==response.status&&java.util.Arrays.equals(body,response.body); }
+        @Override public int hashCode(){ return 31*Integer.hashCode(status)+java.util.Arrays.hashCode(body); }
+        @Override public String toString(){ return "MerchantResponse[REDACTED]"; }
+    }
     interface Transport { Response exchange(URI uri,String method,String authorization,String body,int max) throws Exception; }
     private static final class Limited extends RuntimeException { }
     static final class JdkTransport implements Transport {

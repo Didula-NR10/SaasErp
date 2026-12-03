@@ -21,7 +21,7 @@ public interface HostedPaymentProvider {
         public Contact {
             check(firstName, 100); check(lastName, 100); check(email, 254);
             check(phone, 32); check(address, 250); check(city, 100); check(country, 100);
-            if (!email.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")
+            if (!email.matches("[^\\s@]++@[^\\s@.]++(?:\\.[^\\s@.]++)+")
                     || !phone.matches("[+0-9 ()-]{3,32}")) throw new IllegalArgumentException("Invalid billing contact");
         }
         private static void check(String value, int maximum) {
