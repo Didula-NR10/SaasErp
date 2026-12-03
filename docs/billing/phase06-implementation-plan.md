@@ -13,7 +13,13 @@ acceptance 30/30 and Git validation. All production release gates remain open.
 **Stage 04B: PASS — owner accepted S04B-ACCEPT-01 (2026-12-02 UTC).**
 Fresh evidence: Maven 510/510 across 47 suites, Node 47/47, B01–B18 18/18.
 Approval includes the checkout replay correction and the relevant local commit.
-Stage 04C is READY for a separate implementation prompt and has not started.
+**Stage 04C: PASS — owner accepted S04C-ACCEPT-01 (2026-12-03 UTC).**
+Maven 537/537 across 49 suites, Node 47/47, acceptance 24/24 and final Git
+validation passed. The owner approved a one-time exception removing only V15’s
+extra blank EOF line; SQL behavior and applied checksum -2118006103 are unchanged.
+No future migration changes are authorized. See the
+[Stage 04C handoff](phase06-stage04c-payhere-reconciliation.md). Stage 04D is READY
+for a separate prompt and has not started. All production gates remain open.
 Stage 03 remains simulator-only: no PayHere integration, subscription or
 entitlement activation, or provisioning. Readiness is not provider/security
 clearance or production approval. All production gates remain open, including
@@ -32,9 +38,11 @@ and [Stage 03 evidence](phase06-stage03-payment-simulator.md).
   unresolved notification processing. Canonical B01–B18 requirements and
   evidence are in the [Stage 04B handoff](phase06-stage04b-payhere-checkout-callback.md).
   Unsigned transaction identity remains unresolved for 04C; no paid transition.
-- **04C — READY, not started:** Merchant Retrieval API credentials/transport and
-  financial identity corroboration/reconciliation. No payment authority follows
-  from checksum verification alone.
+- **04C — PASS, owner accepted S04C-ACCEPT-01:** Merchant Retrieval API credentials/transport and
+  financial identity corroboration/reconciliation. A matching independent sandbox
+  retrieval may confirm payment; checksum verification alone cannot. No entitlement
+  activation or provisioning is implemented.
+- **04D — READY, not started:** separate verification/acceptance scope; await prompt.
 
 The approved Stage 04 development prompt permits foundation work while all
 external-provider and production release gates remain open.
@@ -85,7 +93,7 @@ duplication analysis.
 | 01 - Architecture and security design | This stage; repository and official-document inspection. | Thirteen design artifacts listed in this plan; updated threat model, security traceability and acceptance register; business-decision register. | Preserve all canonical SEC requirements; document PayHere checksum conflict and no-referrer conflict without silently weakening either. | Documentation link/consistency checks and `git diff --check`; no Maven build. | Design is reviewed, limitations are explicit, and no code/migration/configuration changes exist. Excludes accounts, sandbox signup, implementation, migration and Phase 07. |
 | 02 - Billing database and order management | Implemented; commercial decisions and provider gates remain. | Platform V29-V32, billing V2-V7, order APIs, price snapshots and audited idempotency. | Current company permission/object checks; no client price or paid-state transition. | Stage 02 handoff records the executed real PostgreSQL/Redis and security regression evidence. | Orders work for an eligible published plan. No external payments or entitlements. |
 | 03 - Gateway contract and internal simulator | PASS — accepted by project owner under S03-ACCEPT-01; approved canonical replacement checklist 38/38, Maven 454/454 and Node 47/47. | Provider-neutral payment port, explicitly enabled dev/test simulator, HMAC event authentication, durable inbox/claims, independent retrieval, immutable simulated transactions and company checkout/status APIs. | Simulator absent in production; no simulator HTTP route; strict session/permission/CSRF boundaries; no subscription or entitlement grant. | HMAC tampering/replay, role/object boundary, idempotency, exact retrieval match and mismatch, DB grants and payment-state integration. | Only simulated transactions are recorded. PayHere and live checkout are excluded. |
-| 04 - PayHere hosted checkout and callback | 04A PASS: 490/490 Maven, 47/47 Node, A01–A30 30/30. 04B PASS: 510/510 Maven, 47/47 Node, B01–B18 18/18, owner accepted S04B-ACCEPT-01; 04C READY, not started. Stage 03 accepted; still requires security approval of the checksum mismatch, registered merchant domain, credentials, tested callback host/referrer/CSP behavior, and sandbox access. | PayHere checkout adapter, fixed environment mapping, bounded form callback parser/inbox, retrieval verification and reconciliation hooks. | Secret only server-side; exact documented MD5 compatibility checksum described honestly; strict merchant/order/amount/currency/environment match; exact CSRF exception only on callback route; no IP-only trust. | Contract fixtures from official docs; tamper/replay/duplicate/out-of-order tests; retrieval mismatch and provider outage; later real sandbox evidence recorded separately. | No browser return can confirm payment. No PayHere communication is claimed until actually tested. Excludes recurring/automatic charging and unverified refund behavior. |
+| 04 - PayHere hosted checkout and callback | 04A PASS: 490/490 Maven, 47/47 Node, A01–A30 30/30. 04B PASS: 510/510 Maven, 47/47 Node, B01–B18 18/18, owner accepted S04B-ACCEPT-01; 04C PASS: 537/537 Maven, 47/47 Node, C01–C24 24/24, S04C-ACCEPT-01 including the one-time checksum-preserving V15 EOF exception; 04D READY, not started. Stage 03 accepted; still requires security approval of the checksum mismatch, registered merchant domain, credentials, tested callback host/referrer/CSP behavior, and sandbox access. | PayHere checkout adapter, fixed environment mapping, bounded form callback parser/inbox, retrieval verification and reconciliation hooks. | Secret only server-side; exact documented MD5 compatibility checksum described honestly; strict merchant/order/amount/currency/environment match; exact CSRF exception only on callback route; no IP-only trust. | Contract fixtures from official docs; tamper/replay/duplicate/out-of-order tests; retrieval mismatch and provider outage; later real sandbox evidence recorded separately. | No browser return can confirm payment. No PayHere communication is claimed until actually tested. Excludes recurring/automatic charging and unverified refund behavior. |
 | 05 - Subscription and entitlement | Requires verified-payment policy, 30 x 24-hour activation/renewal semantics, activation-time and refund/chargeback decisions, plus resolution of `auth_companies.entitled`. | Subscription/period aggregate, current-writer entitlement port, access checks, transactional integration outbox. | Entitlement follows a verified transaction and owner-approved activation rule; current access check is fail closed and time-bounded; no scheduler-only expiry. | Concurrency, exact UTC boundary, early/late renewal, clock, expiry, revoked/suspended and DB outage integration tests. | A period is granted once per paid order; validity is checked on every protected request. Excludes actual tenant schema provisioning. |
 | 06 - Billing administration, reconciliation and refunds | Requires platform billing roles/session, amount thresholds, refund/chargeback policy and verified provider capabilities. | Permission-gated dashboard, investigation cases, reconcile operations, refund request/approval/execution flows. | Separate request/approve/execute; operation-bound step-up and applicable independent approval; no blind retries on unknown provider result; append-only evidence. | Two-person controls, role revocation, provider unknown outcomes, refund caps, cross-company denial and reconciliation discrepancy cases. | Financial mutation has one auditable outcome and cannot exceed paid balance. Excludes automatic recurring charging, unsupported partial refunds and legal/accounting certification. |
 | 07 - Security and integration testing | Requires Stages 02-06 and available isolated PostgreSQL/Redis. | Full regression evidence, threat-model review, independent code/security review and recovery runbooks. | No weakened tests/scanners/privileges; verify DB privilege and callback bypass scope; preserve CI gates. | Full Maven verification plus Node guard suite; real PostgreSQL and Redis; concurrency/outage/restore, HTTP and architecture tests. | All applicable P0 controls have evidence; existing 401/47 baselines remain. Excludes claims of physical payment-provider/live review without evidence. |
@@ -95,7 +103,7 @@ duplication analysis.
 
 1. Stage 03 local verification and owner acceptance are complete. Preserve
    the accepted Stage 04A/04B baselines, evidence and additive migration history;
-   await a separate approved Stage 04C implementation prompt.
+   preserve the accepted Stage 04C evidence and await a separate Stage 04D prompt.
 2. Resolve the decision and compatibility gates in
    [billing-business-decisions.md](billing-business-decisions.md).
 3. Obtain explicit security acceptance of the PayHere protocol before any
@@ -108,7 +116,7 @@ duplication analysis.
    own approval gates.
 
 Each stage is independently reviewable. Stage 04A and 04B are locally verified
-and owner accepted; 04C is READY and has not begun. Simulator acceptance is not PayHere
+and owner accepted; 04C is locally verified and owner accepted; 04D is READY and has not begun. Simulator acceptance is not PayHere
 verification or production approval.
 
 ## Documentation set

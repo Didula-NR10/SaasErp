@@ -1136,6 +1136,24 @@ class DatabaseMigrationIntegrationTest {
     }
 
     @Test
+    void payHereReconciliationPreservesLeastPrivilegeAndImmutableEvidence() {
+        assertThat(appliedMigrationVersions(billingFlyway)).contains("14","15");
+        for(String table:List.of("payhere_reconciliation_jobs","payhere_retrieval_evidence","payhere_merchant_requests")) {
+            for(String privilege:List.of("SELECT","INSERT","UPDATE","DELETE"))
+                assertThat(jdbcTemplate.queryForObject("SELECT has_table_privilege(current_user,? ,?)",Boolean.class,"billing."+table,privilege)).isFalse();
+        }
+        for(String function:List.of("billing.acquire_payhere_merchant_request(text)",
+                "billing.claim_payhere_reconciliation(uuid,text)",
+                "billing.complete_payhere_reconciliation(uuid,uuid,uuid,bigint,text,text,text,jsonb,text,uuid)")) {
+            assertThat(jdbcTemplate.queryForObject("SELECT has_function_privilege(current_user,?,'EXECUTE')",Boolean.class,function)).isTrue();
+            assertThat(jdbcTemplate.queryForObject("SELECT has_function_privilege('hich_runtime',?,'EXECUTE')",Boolean.class,function)).isFalse();
+            assertThat(jdbcTemplate.queryForMap("SELECT p.prosecdef,array_to_string(p.proconfig,',') AS settings,EXISTS(SELECT 1 FROM aclexplode(COALESCE(p.proacl,acldefault('f',p.proowner))) a WHERE a.grantee=0 AND a.privilege_type='EXECUTE') AS public_execute FROM pg_proc p WHERE p.oid=?::regprocedure",function))
+                .containsEntry("prosecdef",true).containsEntry("settings","search_path=pg_catalog").containsEntry("public_execute",false);
+        }
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM pg_trigger WHERE tgrelid='billing.payhere_retrieval_evidence'::regclass AND tgname='billing_payhere_retrieval_immutable' AND tgenabled='O'",Long.class)).isOne();
+    }
+
+    @Test
     void payHereCheckoutAndReceiptFunctionsPreserveRestrictedSandboxPrivileges() {
         assertThat(appliedMigrationVersions(billingFlyway)).contains("13");
         for(String privilege:List.of("SELECT","INSERT","UPDATE","DELETE")) {

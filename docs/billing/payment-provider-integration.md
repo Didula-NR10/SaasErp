@@ -1,5 +1,10 @@
 # Payment provider integration
 
+Stage 04C implements SANDBOX Merchant OAuth, bounded independent retrieval and
+transactional reconciliation. The [canonical Stage 04C handoff](phase06-stage04c-payhere-reconciliation.md)
+records credential binding, multiple-payment review, rate limits, leases and
+verification. External merchant verification and production gates remain open.
+
 Stage 04B now generates sandbox hosted forms and accepts bounded, verified
 field-checksum callbacks into unresolved receipt evidence. No external payment
 is confirmed without Stage 04C transaction-identity corroboration. The
@@ -11,7 +16,8 @@ only; it performs no provider communication. The [Stage 04A handoff](phase06-sta
 is canonical for settings, independent checksum vectors, A01–A30 evidence and
 unsigned-field limitations. MD5 compatibility validation is not financial
 authority or resolution of SEC-BUSINESS-002. LIVE mode remains blocked;
-Merchant Retrieval API credentials/transport are deferred to Stage 04C.
+Merchant Retrieval API credentials/transport are implemented in Stage 04C;
+real credentials and external provider behavior remain release gates.
 
 Status: Stage 03 implements only an internal development/test simulator.
 PayHere remains the intended external provider, but no account or

@@ -7,8 +7,19 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties(PayHereProperties.class)
+@EnableConfigurationProperties({PayHereProperties.class,PayHereMerchantProperties.class})
 public class PayHereFoundationConfiguration {
+    @Bean
+    @ConditionalOnProperty(name="app.billing.payhere.retrieval.enabled",havingValue="true")
+    PayHereMerchantClient payHereMerchantClient(PayHereProperties foundation,PayHereMerchantProperties merchant,
+            PayHereChecksum checksum,com.saaserp.erp.platform.billing.application.PaymentReconciliationRepository repository,
+            java.time.Clock clock) {
+        if(!foundation.enabled() || foundation.mode()!=PayHereProperties.Mode.SANDBOX
+                || !merchant.merchantId().equals(foundation.merchantId()))
+            throw new IllegalStateException("PayHere Merchant API account binding is invalid");
+        return new PayHereMerchantClient(merchant,repository,clock);
+    }
+
     @Bean
     @ConditionalOnProperty(name = "app.billing.payhere.checkout-enabled", havingValue = "true")
     PayHereHostedPaymentProvider payHereHostedPaymentProvider(PayHereProperties properties, PayHereChecksum checksum) {

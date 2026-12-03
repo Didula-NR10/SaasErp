@@ -232,3 +232,13 @@ unresolved-payment guards; only SANDBOX is accepted. No verified PayHere
 transaction, subscription or entitlement is created. The [Stage 04B handoff](phase06-stage04b-payhere-checkout-callback.md)
 records the canonical schema/receipt trust boundary and verification evidence.
 All prior migrations, including V11 and V12, remain unchanged.
+
+## Stage 04C independent PayHere reconciliation
+
+Billing V14 adds durable jobs, immutable sanitized retrieval evidence and a
+shared Merchant API request budget. Existing payment transactions retain their
+uniqueness/ownership constraints with an explicit simulator-or-retrieval source
+binding; PayHere is restricted to SANDBOX. V15 corrects discovery clock and lease
+validation after V14 was applied. No prior migration is edited. The
+[Stage 04C handoff](phase06-stage04c-payhere-reconciliation.md) records acceptance
+and evidence. PAYMENT_VERIFIED/PAYMENT_REVIEW never grant entitlement.

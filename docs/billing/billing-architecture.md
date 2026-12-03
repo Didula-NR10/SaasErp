@@ -1,5 +1,10 @@
 # Billing architecture
 
+Stage 04C adds independent sandbox Merchant API retrieval and durable
+reconciliation through application ports. Network requests occur outside database
+transactions; atomic completion fences leases/generations and preserves immutable
+financial evidence. See the [Stage 04C handoff](phase06-stage04c-payhere-reconciliation.md).
+
 Stage 04B adds a separate hosted-payment application capability for owner-bound
 sandbox forms and exact-route stateless callbacks. Receipts and attempt/audit
 updates commit atomically, but all PayHere financial identity remains unresolved
@@ -30,9 +35,8 @@ record is process-local; a restart can leave inbox items requiring
 reconciliation.
 
 The flowcharts below describe the future PayHere/Phase 07 design, not current
-behavior. Stage 04B implements sandbox checkout/callback receipts only. Independent
-provider verification, refunds, subscriptions and provisioning remain
-unimplemented and release-gated.
+behavior. Stage 04B implements sandbox checkout/callback receipts only. Stage 04C adds sandbox provider verification; refund execution, subscriptions
+and provisioning remain unimplemented and release-gated.
 
 ## Module boundaries and reuse
 

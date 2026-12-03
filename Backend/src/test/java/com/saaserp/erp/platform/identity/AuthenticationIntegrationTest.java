@@ -984,6 +984,197 @@ class AuthenticationIntegrationTest {
         assertSameSuccessfulTransactionAppliesOnce(false);
     }
 
+    @Autowired private com.saaserp.erp.platform.billing.application.PaymentReconciliationRepository reconciliation;
+
+    @Test
+    void stage04cIndependentRetrievalConfirmsOnceWithoutEntitlementAndKeepsOwnerBoundary() throws Exception {
+        var owner=preparePayHereOwner();var payment=createPayHereFixture(owner);
+        var claim=claimPayHere(payment);
+        assertThat(reconciliation.complete(claim,retrieved(payment,"81001","RECEIVED"))).isEqualTo("PAYMENT_VERIFIED");
+        assertOrderState(owner,payment.orderId(),"PAYMENT_VERIFIED");
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.payment_transactions WHERE order_id=?",Long.class,payment.orderId())).isOne();
+        assertThat(fixtures.queryForObject("SELECT entitled FROM platform.auth_companies WHERE id=?",Boolean.class,companyA)).isFalse();
+        payHereCallback(payHereBody(payment.providerOrderReference(),"unsigned-unrelated-id","123.45","LKR","2")).andExpect(status().isOk());
+        assertThat(reconciliation.complete(claimPayHere(payment),retrieved(payment,"81001","RECEIVED"))).isEqualTo("ALREADY_VERIFIED");
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.payment_transactions WHERE order_id=?",Long.class,payment.orderId())).isOne();
+        billingFixtureOrder=seedBillingOrder(companyB,false);
+        mvc.perform(request(get("/api/v1/billing/orders/"+billingFixtureOrder+"/payment-attempts/"+payment.attemptId()),A)
+            .cookie(owner.cookie()).header("Origin","https://"+A)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void stage04cMultiplePaymentsRetainEveryRecordWithoutChoosingCapture() throws Exception {
+        var owner=preparePayHereOwner();var payment=createPayHereFixture(owner);
+        var records=List.of(retrieved(payment,"82001","RECEIVED").transactions().getFirst(),retrieved(payment,"82002","RECEIVED").transactions().getFirst());
+        assertThat(reconciliation.complete(claimPayHere(payment),new com.saaserp.erp.platform.billing.application.PaymentRetrieval.Result("1000000","SANDBOX","FOUND",records)))
+            .isEqualTo("MULTIPLE_OR_MISSING_PAYMENTS");
+        assertOrderState(owner,payment.orderId(),"PAYMENT_REVIEW");
+        assertThat(fixtures.queryForObject("SELECT jsonb_array_length(records) FROM billing.payhere_retrieval_evidence WHERE attempt_id=?",Integer.class,payment.attemptId())).isEqualTo(2);
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.payment_transactions WHERE order_id=?",Long.class,payment.orderId())).isZero();
+    }
+
+    @Test
+    void stage04cRefundsAndChargebacksPreserveOriginalCaptureAndCustomerAccess() throws Exception {
+        var owner=preparePayHereOwner();
+        int id=83000;
+        for(String state:List.of("REFUND REQUESTED","REFUND PROCESSING","REFUNDED","CHARGEBACKED")) {
+            var payment=createPayHereFixture(owner);String transaction=Integer.toString(++id);
+            assertThat(reconciliation.complete(claimPayHere(payment),retrieved(payment,transaction,"RECEIVED"))).isEqualTo("PAYMENT_VERIFIED");
+            payHereCallback(payHereBody(payment.providerOrderReference(),"refund-hint-"+id,"123.45","LKR","-3")).andExpect(status().isOk());
+            assertThat(reconciliation.complete(claimPayHere(payment),retrieved(payment,transaction,state))).isEqualTo("REFUND_OR_CHARGEBACK");
+            assertOrderState(owner,payment.orderId(),"PAYMENT_REVIEW");
+            assertThat(fixtures.queryForObject("SELECT state FROM billing.payment_attempts WHERE id=?",String.class,payment.attemptId())).isEqualTo("SUCCEEDED");
+            assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.payment_transactions WHERE order_id=?",Long.class,payment.orderId())).isOne();
+        }
+        assertThat(fixtures.queryForObject("SELECT entitled FROM platform.auth_companies WHERE id=?",Boolean.class,companyA)).isFalse();
+    }
+
+    @Test
+    void stage04cMissingPendingAndUnavailableEvidenceRetryWithBoundedBackoff() throws Exception {
+        var owner=preparePayHereOwner();
+        for(String outcome:List.of("PENDING","NOT_FOUND","AUTHENTICATION","RATE_LIMITED","UNAVAILABLE","MALFORMED")) {
+            var payment=createPayHereFixture(owner);
+            var result=new com.saaserp.erp.platform.billing.application.PaymentRetrieval.Result("1000000","SANDBOX",outcome,List.of());
+            for(int attempt=1;attempt<=5;attempt++) {
+                assertThat(reconciliation.complete(claimPayHere(payment),result)).isEqualTo("RETRIEVAL_"+outcome);
+                assertThat(fixtures.queryForObject("SELECT next_at>clock_timestamp() FROM billing.payhere_reconciliation_jobs WHERE attempt_id=?",Boolean.class,payment.attemptId())).isTrue();
+                fixtures.update("UPDATE billing.payhere_reconciliation_jobs SET next_at=clock_timestamp()-interval '1 second' WHERE attempt_id=?",payment.attemptId());
+            }
+            assertThat(fixtures.queryForObject("SELECT state FROM billing.payhere_reconciliation_jobs WHERE attempt_id=?",String.class,payment.attemptId())).isEqualTo("REVIEW");
+            assertThat(fixtures.queryForObject("SELECT state FROM billing.payment_attempts WHERE id=?",String.class,payment.attemptId())).isEqualTo("UNKNOWN");
+            assertOrderState(owner,payment.orderId(),"PENDING_PAYMENT");
+        }
+        assertThat(reconciliation.claim(UUID.randomUUID(),"1000000")).isEmpty();
+    }
+
+    @Test
+    void stage04cIdentityTermsAccountAndEnvironmentMismatchCannotConfirm() throws Exception {
+        var owner=preparePayHereOwner();
+        for(String mismatch:List.of("order","amount","currency")) {
+            var payment=createPayHereFixture(owner);
+            var tx=new com.saaserp.erp.platform.billing.application.PaymentRetrieval.Transaction("8400"+mismatch.length(),
+                mismatch.equals("order")?"ph-"+UUID.randomUUID():payment.providerOrderReference(),
+                new java.math.BigDecimal(mismatch.equals("amount")?"123.46":"123.45"),mismatch.equals("currency")?"USD":"LKR","RECEIVED");
+            reconciliation.complete(claimPayHere(payment),new com.saaserp.erp.platform.billing.application.PaymentRetrieval.Result("1000000","SANDBOX","FOUND",List.of(tx)));
+            assertOrderState(owner,payment.orderId(),"PAYMENT_REVIEW");
+            assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.payment_transactions WHERE order_id=?",Long.class,payment.orderId())).isZero();
+        }
+        var payment=createPayHereFixture(owner);var claim=claimPayHere(payment);
+        for(var invalid:List.of(new com.saaserp.erp.platform.billing.application.PaymentRetrieval.Result("1000001","SANDBOX","FOUND",retrieved(payment,"84001","RECEIVED").transactions()),
+                new com.saaserp.erp.platform.billing.application.PaymentRetrieval.Result("1000000","LIVE","FOUND",retrieved(payment,"84001","RECEIVED").transactions()))) {
+            assertThatThrownBy(()->reconciliation.complete(claim,invalid)).isInstanceOf(org.springframework.dao.DataAccessException.class);
+        }
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.payhere_retrieval_evidence WHERE attempt_id=?",Long.class,payment.attemptId())).isZero();
+    }
+
+    @Test
+    void stage04cConcurrentClaimsLeaseRecoveryAndNotificationGenerationPreventStaleCapture() throws Exception {
+        var owner=preparePayHereOwner();var payment=createPayHereFixture(owner);
+        var start=new java.util.concurrent.CountDownLatch(1);
+        List<java.util.Optional<com.saaserp.erp.platform.billing.application.PaymentReconciliationRepository.Claim>> claims;
+        try(var pool=java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var a=pool.submit(()->{start.await();return reconciliation.claim(UUID.randomUUID(),"1000000");});
+            var b=pool.submit(()->{start.await();return reconciliation.claim(UUID.randomUUID(),"1000000");});start.countDown();
+            claims=List.of(a.get(15,java.util.concurrent.TimeUnit.SECONDS),b.get(15,java.util.concurrent.TimeUnit.SECONDS));
+        }
+        assertThat(claims.stream().filter(Optional::isPresent).count()).isOne();
+        var old=claims.stream().flatMap(Optional::stream).findFirst().orElseThrow();
+        fixtures.update("UPDATE billing.payhere_reconciliation_jobs SET lease_until=clock_timestamp()-interval '1 second' WHERE attempt_id=?",payment.attemptId());
+        var current=claimPayHere(payment);
+        assertThatThrownBy(()->reconciliation.complete(old,retrieved(payment,"85001","RECEIVED"))).isInstanceOf(org.springframework.dao.DataAccessException.class);
+        payHereCallback(payHereBody(payment.providerOrderReference(),"during-http","123.45","LKR","2")).andExpect(status().isOk());
+        assertThat(reconciliation.complete(current,retrieved(payment,"85001","RECEIVED"))).isEqualTo("NEW_NOTIFICATION");
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.payment_transactions WHERE order_id=?",Long.class,payment.orderId())).isZero();
+        fixtures.update("UPDATE billing.payhere_reconciliation_jobs SET next_at=clock_timestamp()-interval '1 second' WHERE attempt_id=?",payment.attemptId());
+        assertThat(reconciliation.complete(claimPayHere(payment),retrieved(payment,"85001","RECEIVED"))).isEqualTo("PAYMENT_VERIFIED");
+    }
+
+    @Test
+    void stage04cLatePaymentsAndReusedTransactionIdentityRemainReviewable() throws Exception {
+        var owner=preparePayHereOwner();var first=createPayHereFixture(owner);
+        assertThat(reconciliation.complete(claimPayHere(first),retrieved(first,"86001","RECEIVED"))).isEqualTo("PAYMENT_VERIFIED");
+        var second=createPayHereFixture(owner);
+        assertThat(reconciliation.complete(claimPayHere(second),retrieved(second,"86001","RECEIVED"))).isEqualTo("TRANSACTION_REFERENCE_CONFLICT");
+        assertOrderState(owner,second.orderId(),"PAYMENT_REVIEW");
+        var late=createPayHereFixture(owner);
+        fixtures.update("UPDATE billing.orders SET created_at=clock_timestamp()-interval '2 hours',expires_at=clock_timestamp()-interval '1 second' WHERE id=?",late.orderId());
+        assertThat(reconciliation.complete(claimPayHere(late),retrieved(late,"86002","RECEIVED"))).isEqualTo("LATE_OR_REVIEW_PAYMENT");
+        assertOrderState(owner,late.orderId(),"PAYMENT_REVIEW");
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.payment_transactions WHERE order_id=?",Long.class,late.orderId())).isOne();
+    }
+
+    @Test
+    void stage04cAuditFailureRollsBackEvidenceCaptureStateAndCompletion() throws Exception {
+        var owner=preparePayHereOwner();var payment=createPayHereFixture(owner);var claim=claimPayHere(payment);
+        installPaymentEventAuditFailureHook(payment.orderId());
+        fixtures.execute("CREATE OR REPLACE FUNCTION billing."+rollbackFunctionName+"() RETURNS trigger LANGUAGE plpgsql SET search_path=pg_catalog AS $$ BEGIN IF NEW.order_id='"+payment.orderId()+"'::uuid AND NEW.operation='APPLY_PAYMENT_EVENT' THEN RAISE EXCEPTION USING ERRCODE='P0001',MESSAGE='Synthetic reconciliation audit failure'; END IF; RETURN NEW; END; $$");
+        assertThatThrownBy(()->reconciliation.complete(claim,retrieved(payment,"87001","RECEIVED"))).isInstanceOf(org.springframework.dao.DataAccessException.class);
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.payhere_retrieval_evidence WHERE attempt_id=?",Long.class,payment.attemptId())).isZero();
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.payment_transactions WHERE order_id=?",Long.class,payment.orderId())).isZero();
+        assertOrderState(owner,payment.orderId(),"PENDING_PAYMENT");
+        assertThat(fixtures.queryForObject("SELECT state FROM billing.payhere_reconciliation_jobs WHERE attempt_id=?",String.class,payment.attemptId())).isEqualTo("PROCESSING");
+        removeBillingRollbackHook();
+        assertThat(reconciliation.complete(claim,retrieved(payment,"87001","RECEIVED"))).isEqualTo("PAYMENT_VERIFIED");
+    }
+
+    @Test
+    void stage04cSharedMerchantBudgetAllowsAtMostTwentyConcurrentRequests() throws Exception {
+        String merchant="9"+Long.toUnsignedString(UUID.randomUUID().getLeastSignificantBits()).substring(0,12);
+        try(var pool=java.util.concurrent.Executors.newFixedThreadPool(8)) {
+            var results=pool.invokeAll(java.util.stream.IntStream.range(0,24).<java.util.concurrent.Callable<Boolean>>mapToObj(i->()->reconciliation.acquireMerchantRequest(merchant)).toList());
+            int granted=0;for(var result:results)if(result.get(10,java.util.concurrent.TimeUnit.SECONDS))granted++;
+            assertThat(granted).isEqualTo(20);
+            assertThat(reconciliation.acquireMerchantRequest(merchant)).isFalse();
+            fixtures.update("UPDATE billing.payhere_merchant_requests SET requested_at=clock_timestamp()-interval '11 seconds' WHERE merchant_id=?",merchant);
+            assertThat(reconciliation.acquireMerchantRequest(merchant)).isTrue();
+        } finally {fixtures.update("DELETE FROM billing.payhere_merchant_requests WHERE merchant_id=?",merchant);}
+    }
+
+    @Test
+    void stage04cWorkerRetrievesOutsideDatabaseTransaction() throws Exception {
+        var owner=preparePayHereOwner();var payment=createPayHereFixture(owner);
+        var provider=new com.saaserp.erp.platform.billing.application.PaymentRetrieval() {
+            public String merchantId(){return "1000000";}
+            public Result retrieve(String reference) {
+                assertThat(reference).isEqualTo(payment.providerOrderReference());
+                assertThat(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
+                assertThat(fixtures.queryForObject("SELECT state FROM billing.payhere_reconciliation_jobs WHERE attempt_id=?",String.class,payment.attemptId())).isEqualTo("PROCESSING");
+                return retrieved(payment,"88001","RECEIVED");
+            }
+        };
+        assertThat(new com.saaserp.erp.platform.billing.application.PaymentReconciliationWorker(reconciliation,provider).processPending()).isOne();
+        assertOrderState(owner,payment.orderId(),"PAYMENT_VERIFIED");
+    }
+
+    @Test
+    void stage04cConcurrentCompletionHasOneCaptureAndRejectsStaleReplay() throws Exception {
+        var owner=preparePayHereOwner();var payment=createPayHereFixture(owner);var claim=claimPayHere(payment);
+        var start=new java.util.concurrent.CountDownLatch(1);
+        List<String> outcomes;
+        try(var pool=java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            java.util.concurrent.Callable<String> complete=()->{
+                start.await();
+                try{return reconciliation.complete(claim,retrieved(payment,"89001","RECEIVED"));}
+                catch(org.springframework.dao.DataAccessException stale){return "STALE";}
+            };
+            var a=pool.submit(complete);var b=pool.submit(complete);start.countDown();
+            outcomes=List.of(a.get(15,java.util.concurrent.TimeUnit.SECONDS),b.get(15,java.util.concurrent.TimeUnit.SECONDS));
+        }
+        assertThat(outcomes).containsExactlyInAnyOrder("PAYMENT_VERIFIED","STALE");
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.payment_transactions WHERE order_id=?",Long.class,payment.orderId())).isOne();
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.payhere_retrieval_evidence WHERE attempt_id=?",Long.class,payment.attemptId())).isOne();
+        assertOrderState(owner,payment.orderId(),"PAYMENT_VERIFIED");
+    }
+
+    private com.saaserp.erp.platform.billing.application.PaymentReconciliationRepository.Claim claimPayHere(PaymentFixture payment) {
+        var claim=reconciliation.claim(UUID.randomUUID(),"1000000").orElseThrow();
+        assertThat(claim.attemptId()).isEqualTo(payment.attemptId());return claim;
+    }
+    private com.saaserp.erp.platform.billing.application.PaymentRetrieval.Result retrieved(PaymentFixture payment,String id,String status) {
+        return new com.saaserp.erp.platform.billing.application.PaymentRetrieval.Result("1000000","SANDBOX","FOUND",List.of(
+            new com.saaserp.erp.platform.billing.application.PaymentRetrieval.Transaction(id,payment.providerOrderReference(),new java.math.BigDecimal("123.45"),"LKR",status)));
+    }
+
     @Test
     void stage04bCheckoutUsesServerTermsAndIdempotentOwnerBoundAttempt() throws Exception {
         var owner=preparePayHereOwner();
@@ -2447,6 +2638,7 @@ class AuthenticationIntegrationTest {
             .executeWithoutResult(transaction -> {
                 fixtures.execute("ALTER TABLE billing.payment_transactions "
                     +"DISABLE TRIGGER billing_payment_transactions_immutable");
+                fixtures.execute("ALTER TABLE billing.payhere_retrieval_evidence DISABLE TRIGGER billing_payhere_retrieval_immutable");
                 try {
                     for(UUID orderId:ownedBillingOrders) {
                         fixtures.update("""
@@ -2455,8 +2647,10 @@ class AuthenticationIntegrationTest {
                             WHERE t.order_id=o.id AND o.id=? AND o.account_id=?
                               AND o.company_id=?
                             """,orderId,account,companyA);
+                        fixtures.update("DELETE FROM billing.payhere_retrieval_evidence e USING billing.payment_attempts a,billing.orders o WHERE e.attempt_id=a.id AND a.order_id=o.id AND o.id=? AND o.account_id=? AND o.company_id=?",orderId,account,companyA);
                     }
                 } finally {
+                    fixtures.execute("ALTER TABLE billing.payhere_retrieval_evidence ENABLE TRIGGER billing_payhere_retrieval_immutable");
                     fixtures.execute("ALTER TABLE billing.payment_transactions "
                         +"ENABLE TRIGGER billing_payment_transactions_immutable");
                 }

@@ -6,7 +6,9 @@ Existing Spring Security uses `/api/v1`, native Redis-backed sessions,
 default CSRF protection, exact Host validation and a default-deny route chain.
 All responses are DTOs, `Cache-Control: no-store`, and use the established
 generic error envelope with correlation ID. Valid PayHere receipts remain
-unresolved for Stage 04C; no PayHere payment, entitlement or tenant is granted.
+unresolved until independent Stage 04C retrieval. Existing owner-bound status
+responses can report PAYMENT_VERIFIED or PAYMENT_REVIEW. No entitlement or tenant
+is granted; retrieval is an internal worker, with no new public authority route.
 
 ## Customer/company billing APIs
 
