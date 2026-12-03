@@ -213,6 +213,9 @@ jobs:
           projectBaseDir: .
           args: >-
             -Dproject.settings=.sonarcloud.properties
+            -Dsonar.scanner.autoconfig.enabled=false
+            -Dsonar.sources=.
+            -Dsonar.tests=Backend/src/test,.github/scripts
             -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
             -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
             -Dsonar.test.inclusions=Backend/src/test/**,.github/scripts/*.test.mjs

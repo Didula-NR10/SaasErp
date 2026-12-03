@@ -354,8 +354,11 @@ test('all 114 embedded dependencies must be identified, including the final arch
 test('analysis configuration classifies tests, imports coverage and excludes only exact immutable migrations from duplication', () => {
   const settings = readFileSync('.sonarcloud.properties', 'utf8').split('\n')
     .filter(line => line.trim() && !line.startsWith('#'));
-  assert.equal(settings.length, 7);
-  assert.deepEqual(settings.slice(0,6), [
+  assert.equal(settings.length, 10);
+  assert.deepEqual(settings.slice(0,9), [
+    'sonar.scanner.autoconfig.enabled=false',
+    'sonar.sources=.',
+    'sonar.tests=Backend/src/test,.github/scripts',
     'sonar.test.inclusions=Backend/src/test/**,.github/scripts/*.test.mjs',
     'sonar.java.binaries=Backend/target/classes',
     'sonar.java.test.binaries=Backend/target/test-classes',
@@ -363,8 +366,8 @@ test('analysis configuration classifies tests, imports coverage and excludes onl
     'sonar.coverage.jacoco.xmlReportPaths=Backend/target/site/jacoco/jacoco.xml',
     'sonar.javascript.lcov.reportPaths=Backend/target/site/node/lcov.info',
   ]);
-  assert.ok(settings[6].startsWith('sonar.cpd.exclusions='));
-  const paths = settings[6].slice('sonar.cpd.exclusions='.length).split(',');
+  assert.ok(settings[9].startsWith('sonar.cpd.exclusions='));
+  const paths = settings[9].slice('sonar.cpd.exclusions='.length).split(',');
   const expected = [
     'Backend/src/main/resources/db/migration/billing/V1__create_billing_schema.sql',
     'Backend/src/main/resources/db/migration/billing/V4__commit_expired_order_cancellation_outcomes.sql',
