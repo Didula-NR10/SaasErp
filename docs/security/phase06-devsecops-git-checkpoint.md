@@ -483,6 +483,236 @@ Paths below are repository-relative; all line numbers are from the captured PR r
 | java:S5443 | Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java | 2754 | NIO createTempFile creates synthetic blocklist data with no credential material; owner review of exact test-only temporary-file use. |
 | java:S6813 | Backend/src/test/java/com/saaserp/erp/DatabaseMigrationIntegrationTest.java | 40, 44, 48, 51, 54, 57 | Spring integration-test fixture injection, not production services; retain test coverage and verify classification. |
 
+## Latest PR #6 CPD proposal — owner-approved exact set
+
+The latest hosted report has 1,546 duplicated migration lines across exactly 20 previously non-excluded applied SQL files. All contain versioned function definitions, replacements or financial/security audit contracts; rewriting them would violate migration immutability. Proposed changes affect **CPD only**, preserve the existing 27 exact exclusions and all SQL issue/security analysis, and introduce no directory/glob exclusions or threshold changes. The project owner explicitly approved this exact 20-path set after reviewing the proposal. Its recorded live duplication blocks, versioned functions and unchanged applied SQL were revalidated before application. The active CPD-only list and independent literal guard now contain **47 exact paths**. This approval does not dismiss any issue or alter security/reliability analysis.
+
+| Exact proposed additional path | Versioned functions / definitions | Hosted new duplicated lines | Actual duplicated block starts (line + size; peer file + line) |
+| --- | --- | --- | --- |
+| Backend/src/main/resources/db/migration/billing/V10__qualify_payment_attempt_number.sql | billing.create_simulated_payment_attempt | 103 | V10__qualify_payment_attempt_number.sql:2+69 ↔ V8__simulated_payment_attempts_and_event_inbox.sql:157+69; V10__qualify_payment_attempt_number.sql:5+20 ↔ V13__payhere_sandbox_checkout_and_notifications.sql:30+20 ↔ V8__simulated_payment_attempts_and_event_inbox.sql:160+20; V10__qualify_payment_attempt_number.sql:26+29 ↔ V13__payhere_sandbox_checkout_and_notifications.sql:52+29 ↔ V8__simulated_payment_attempts_and_event_inbox.sql:181+29; V10__qualify_payment_attempt_number.sql:56+27 ↔ V13__payhere_sandbox_checkout_and_notifications.sql:84+27; V10__qualify_payment_attempt_number.sql:56+15 ↔ V13__payhere_sandbox_checkout_and_notifications.sql:84+15 ↔ V8__simulated_payment_attempts_and_event_inbox.sql:211+15; V10__qualify_payment_attempt_number.sql:79+26 ↔ V8__simulated_payment_attempts_and_event_inbox.sql:234+26; V10__qualify_payment_attempt_number.sql:87+18 ↔ V13__payhere_sandbox_checkout_and_notifications.sql:115+18 ↔ V8__simulated_payment_attempts_and_event_inbox.sql:242+18 |
+| Backend/src/main/resources/db/migration/billing/V11__bind_payment_event_receipts_to_attempts.sql | billing.receive_simulated_payment_event | 45 | V11__bind_payment_event_receipts_to_attempts.sql:19+23 ↔ V8__simulated_payment_attempts_and_event_inbox.sql:356+23; V11__bind_payment_event_receipts_to_attempts.sql:56+22 ↔ V8__simulated_payment_attempts_and_event_inbox.sql:387+22 |
+| Backend/src/main/resources/db/migration/billing/V12__materialize_payment_event_claim_candidates.sql | billing.claim_simulated_payment_events | 19 | V12__materialize_payment_event_claim_candidates.sql:3+17 ↔ V9__fix_payment_event_claim_ordering.sql:10+17; V12__materialize_payment_event_claim_candidates.sql:4+18 ↔ V8__simulated_payment_attempts_and_event_inbox.sql:433+18; V12__materialize_payment_event_claim_candidates.sql:4+16 ↔ V9__fix_payment_event_claim_ordering.sql:11+16 ↔ V8__simulated_payment_attempts_and_event_inbox.sql:433+16 |
+| Backend/src/main/resources/db/migration/billing/V13__payhere_sandbox_checkout_and_notifications.sql | billing.create_payhere_payment_attempt, billing.receive_payhere_notification | 94 | V13__payhere_sandbox_checkout_and_notifications.sql:30+20 ↔ V10__qualify_payment_attempt_number.sql:5+20 ↔ V8__simulated_payment_attempts_and_event_inbox.sql:160+20; V13__payhere_sandbox_checkout_and_notifications.sql:52+29 ↔ V10__qualify_payment_attempt_number.sql:26+29 ↔ V8__simulated_payment_attempts_and_event_inbox.sql:181+29; V13__payhere_sandbox_checkout_and_notifications.sql:84+27 ↔ V10__qualify_payment_attempt_number.sql:56+27; V13__payhere_sandbox_checkout_and_notifications.sql:84+15 ↔ V10__qualify_payment_attempt_number.sql:56+15 ↔ V8__simulated_payment_attempts_and_event_inbox.sql:211+15; V13__payhere_sandbox_checkout_and_notifications.sql:115+18 ↔ V10__qualify_payment_attempt_number.sql:87+18 ↔ V8__simulated_payment_attempts_and_event_inbox.sql:242+18 |
+| Backend/src/main/resources/db/migration/billing/V14__payhere_retrieval_and_reconciliation.sql | billing.acquire_payhere_merchant_request, billing.queue_payhere_reconciliation, billing.claim_payhere_reconciliation, billing.complete_payhere_reconciliation | 124 | V14__payhere_retrieval_and_reconciliation.sql:76+10 ↔ V15__revalidate_payhere_discovery_clock_and_leases.sql:3+10; V14__payhere_retrieval_and_reconciliation.sql:86+16 ↔ V15__revalidate_payhere_discovery_clock_and_leases.sql:14+16; V14__payhere_retrieval_and_reconciliation.sql:104+16 ↔ V15__revalidate_payhere_discovery_clock_and_leases.sql:33+16; V14__payhere_retrieval_and_reconciliation.sql:120+25 ↔ V15__revalidate_payhere_discovery_clock_and_leases.sql:50+25; V14__payhere_retrieval_and_reconciliation.sql:145+57 ↔ V15__revalidate_payhere_discovery_clock_and_leases.sql:78+57 |
+| Backend/src/main/resources/db/migration/billing/V15__revalidate_payhere_discovery_clock_and_leases.sql | billing.claim_payhere_reconciliation, billing.complete_payhere_reconciliation | 124 | V15__revalidate_payhere_discovery_clock_and_leases.sql:3+10 ↔ V14__payhere_retrieval_and_reconciliation.sql:76+10; V15__revalidate_payhere_discovery_clock_and_leases.sql:14+16 ↔ V14__payhere_retrieval_and_reconciliation.sql:86+16; V15__revalidate_payhere_discovery_clock_and_leases.sql:33+16 ↔ V14__payhere_retrieval_and_reconciliation.sql:104+16; V15__revalidate_payhere_discovery_clock_and_leases.sql:50+25 ↔ V14__payhere_retrieval_and_reconciliation.sql:120+25; V15__revalidate_payhere_discovery_clock_and_leases.sql:78+57 ↔ V14__payhere_retrieval_and_reconciliation.sql:145+57 |
+| Backend/src/main/resources/db/migration/billing/V16__subscriptions_periods_and_provisioning_contract.sql | billing.valid_entitlement_terms, billing.guard_subscription_purchase, billing.guard_paid_period, billing.subscription_audit, billing.allocate_subscription_order, billing.allocate_owned_subscription, billing.claim_provisioning_event, billing.acknowledge_provisioning_readiness, billing.owned_subscription_status, billing.check_plan_entitlement | 34 | V16__subscriptions_periods_and_provisioning_contract.sql:117+34 ↔ V17__durable_verified_payment_eligibility.sql:7+34 |
+| Backend/src/main/resources/db/migration/billing/V17__durable_verified_payment_eligibility.sql | billing.allocate_subscription_order, billing.allocate_verified_order_trigger, billing.pending_provisioning_events | 34 | V17__durable_verified_payment_eligibility.sql:7+34 ↔ V16__subscriptions_periods_and_provisioning_contract.sql:117+34 |
+| Backend/src/main/resources/db/migration/billing/V20__billing_administration_and_refunds.sql | billing.immutable_administration_evidence, billing.record_administration_evidence, billing.consume_administration_step, billing.admin_billing_read, billing.apply_admin_billing_command, billing.complete_admin_refund, billing.recover_admin_refunds, billing.admin_billing_command, billing.guard_refund_terms | 178 | V20__billing_administration_and_refunds.sql:76+31 ↔ V21__administration_audit_and_refund_conflict_checks.sql:13+31; V20__billing_administration_and_refunds.sql:108+21 ↔ V21__administration_audit_and_refund_conflict_checks.sql:46+21; V20__billing_administration_and_refunds.sql:130+74 ↔ V21__administration_audit_and_refund_conflict_checks.sql:68+74; V20__billing_administration_and_refunds.sql:203+40 ↔ V21__administration_audit_and_refund_conflict_checks.sql:146+40; V20__billing_administration_and_refunds.sql:242+14 ↔ V21__administration_audit_and_refund_conflict_checks.sql:190+14 |
+| Backend/src/main/resources/db/migration/billing/V21__administration_audit_and_refund_conflict_checks.sql | billing.record_administration_evidence, billing.admin_billing_read, billing.apply_admin_billing_command | 180 | V21__administration_audit_and_refund_conflict_checks.sql:13+31 ↔ V20__billing_administration_and_refunds.sql:76+31; V21__administration_audit_and_refund_conflict_checks.sql:46+21 ↔ V20__billing_administration_and_refunds.sql:108+21; V21__administration_audit_and_refund_conflict_checks.sql:68+74 ↔ V20__billing_administration_and_refunds.sql:130+74; V21__administration_audit_and_refund_conflict_checks.sql:146+40 ↔ V20__billing_administration_and_refunds.sql:203+40; V21__administration_audit_and_refund_conflict_checks.sql:190+14 ↔ V20__billing_administration_and_refunds.sql:242+14 |
+| Backend/src/main/resources/db/migration/platform/V29__billing_order_authorization_and_audit.sql | platform.record_security_audit | 36 | V29__billing_order_authorization_and_audit.sql:17+18 ↔ V29__billing_order_authorization_and_audit.sql:50+18 |
+| Backend/src/main/resources/db/migration/billing/V2__billing_orders_and_idempotency.sql | billing.create_order, billing.get_order, billing.list_company_orders, billing.cancel_order | 62 | V2__billing_orders_and_idempotency.sql:99+16 ↔ V3__billing_order_idempotency_reservation.sql:27+16; V2__billing_orders_and_idempotency.sql:140+13 ↔ V3__billing_order_idempotency_reservation.sql:74+13; V2__billing_orders_and_idempotency.sql:154+19 ↔ V3__billing_order_idempotency_reservation.sql:88+19; V2__billing_orders_and_idempotency.sql:178+14 ↔ V3__billing_order_idempotency_reservation.sql:114+14 |
+| Backend/src/main/resources/db/migration/platform/V30__allow_entitlement_independent_billing_sessions.sql | platform.authorize_company_session, platform.consume_account_token, platform.lock_mfa_transaction_state | 99 | V30__allow_entitlement_independent_billing_sessions.sql:1+18 ↔ V34__authoritative_subscription_access.sql:11+18; V30__allow_entitlement_independent_billing_sessions.sql:20+14 ↔ V34__authoritative_subscription_access.sql:30+14; V30__allow_entitlement_independent_billing_sessions.sql:35+47 ↔ V32__align_mfa_token_membership_status.sql:1+47; V30__allow_entitlement_independent_billing_sessions.sql:83+20 ↔ V32__align_mfa_token_membership_status.sql:50+20 |
+| Backend/src/main/resources/db/migration/platform/V32__align_mfa_token_membership_status.sql | platform.consume_account_token | 67 | V32__align_mfa_token_membership_status.sql:1+47 ↔ V30__allow_entitlement_independent_billing_sessions.sql:35+47; V32__align_mfa_token_membership_status.sql:50+20 ↔ V30__allow_entitlement_independent_billing_sessions.sql:83+20 |
+| Backend/src/main/resources/db/migration/platform/V33__billing_simulator_audit_actions.sql | platform.record_billing_audit | 26 | V33__billing_simulator_audit_actions.sql:1+26 ↔ V37__billing_administration_audit.sql:2+26 ↔ V34__authoritative_subscription_access.sql:299+26 |
+| Backend/src/main/resources/db/migration/platform/V34__authoritative_subscription_access.sql | platform.company_has_paid_access, platform.authorize_company_session, platform.assign_company_role, platform.create_company_invitation, platform.accept_company_invitation, platform.transition_company_membership, platform.authorize_customer_session, platform.record_subscription_audit | 58 | V34__authoritative_subscription_access.sql:11+18 ↔ V30__allow_entitlement_independent_billing_sessions.sql:1+18; V34__authoritative_subscription_access.sql:30+14 ↔ V30__allow_entitlement_independent_billing_sessions.sql:20+14; V34__authoritative_subscription_access.sql:299+26 ↔ V33__billing_simulator_audit_actions.sql:1+26 ↔ V37__billing_administration_audit.sql:2+26 |
+| Backend/src/main/resources/db/migration/platform/V37__billing_administration_audit.sql | platform.record_billing_administration_audit | 26 | V37__billing_administration_audit.sql:2+26 ↔ V33__billing_simulator_audit_actions.sql:1+26 ↔ V34__authoritative_subscription_access.sql:299+26 |
+| Backend/src/main/resources/db/migration/billing/V3__billing_order_idempotency_reservation.sql | billing.create_order | 62 | V3__billing_order_idempotency_reservation.sql:27+16 ↔ V2__billing_orders_and_idempotency.sql:99+16; V3__billing_order_idempotency_reservation.sql:74+13 ↔ V2__billing_orders_and_idempotency.sql:140+13; V3__billing_order_idempotency_reservation.sql:88+19 ↔ V2__billing_orders_and_idempotency.sql:154+19; V3__billing_order_idempotency_reservation.sql:114+14 ↔ V2__billing_orders_and_idempotency.sql:178+14 |
+| Backend/src/main/resources/db/migration/billing/V8__simulated_payment_attempts_and_event_inbox.sql | billing.reject_payment_transaction_mutation, billing.create_simulated_payment_attempt, billing.get_payment_attempt, billing.finish_simulated_checkout, billing.receive_simulated_payment_event, billing.claim_simulated_payment_events, billing.complete_simulated_payment_event | 158 | V8__simulated_payment_attempts_and_event_inbox.sql:157+69 ↔ V10__qualify_payment_attempt_number.sql:2+69; V8__simulated_payment_attempts_and_event_inbox.sql:160+20 ↔ V10__qualify_payment_attempt_number.sql:5+20 ↔ V13__payhere_sandbox_checkout_and_notifications.sql:30+20; V8__simulated_payment_attempts_and_event_inbox.sql:181+29 ↔ V10__qualify_payment_attempt_number.sql:26+29 ↔ V13__payhere_sandbox_checkout_and_notifications.sql:52+29; V8__simulated_payment_attempts_and_event_inbox.sql:211+15 ↔ V10__qualify_payment_attempt_number.sql:56+15 ↔ V13__payhere_sandbox_checkout_and_notifications.sql:84+15; V8__simulated_payment_attempts_and_event_inbox.sql:234+26 ↔ V10__qualify_payment_attempt_number.sql:79+26; V8__simulated_payment_attempts_and_event_inbox.sql:242+18 ↔ V10__qualify_payment_attempt_number.sql:87+18 ↔ V13__payhere_sandbox_checkout_and_notifications.sql:115+18; V8__simulated_payment_attempts_and_event_inbox.sql:356+23 ↔ V11__bind_payment_event_receipts_to_attempts.sql:19+23; V8__simulated_payment_attempts_and_event_inbox.sql:387+22 ↔ V11__bind_payment_event_receipts_to_attempts.sql:56+22; V8__simulated_payment_attempts_and_event_inbox.sql:433+16 ↔ V12__materialize_payment_event_claim_candidates.sql:4+16 ↔ V9__fix_payment_event_claim_ordering.sql:11+16; V8__simulated_payment_attempts_and_event_inbox.sql:433+18 ↔ V12__materialize_payment_event_claim_candidates.sql:4+18 |
+| Backend/src/main/resources/db/migration/billing/V9__fix_payment_event_claim_ordering.sql | billing.claim_simulated_payment_events | 17 | V9__fix_payment_event_claim_ordering.sql:10+17 ↔ V12__materialize_payment_event_claim_candidates.sql:3+17; V9__fix_payment_event_claim_ordering.sql:11+16 ↔ V12__materialize_payment_event_claim_candidates.sql:4+16 ↔ V8__simulated_payment_attempts_and_event_inbox.sql:433+16 |
+
+Independent guard change applied under the explicit owner approval: retain the original 27 literal paths in `security-ci.test.mjs`, append **only** these 20 independently listed literals, assert exact ordered equality and a unique total of **47**, and retain existing no-wildcard/versioned-path assertions. Do not derive expected paths from the configuration under test. Owner-approved literal additions:
+
+```javascript
+'Backend/src/main/resources/db/migration/billing/V10__qualify_payment_attempt_number.sql',
+'Backend/src/main/resources/db/migration/billing/V11__bind_payment_event_receipts_to_attempts.sql',
+'Backend/src/main/resources/db/migration/billing/V12__materialize_payment_event_claim_candidates.sql',
+'Backend/src/main/resources/db/migration/billing/V13__payhere_sandbox_checkout_and_notifications.sql',
+'Backend/src/main/resources/db/migration/billing/V14__payhere_retrieval_and_reconciliation.sql',
+'Backend/src/main/resources/db/migration/billing/V15__revalidate_payhere_discovery_clock_and_leases.sql',
+'Backend/src/main/resources/db/migration/billing/V16__subscriptions_periods_and_provisioning_contract.sql',
+'Backend/src/main/resources/db/migration/billing/V17__durable_verified_payment_eligibility.sql',
+'Backend/src/main/resources/db/migration/billing/V20__billing_administration_and_refunds.sql',
+'Backend/src/main/resources/db/migration/billing/V21__administration_audit_and_refund_conflict_checks.sql',
+'Backend/src/main/resources/db/migration/platform/V29__billing_order_authorization_and_audit.sql',
+'Backend/src/main/resources/db/migration/billing/V2__billing_orders_and_idempotency.sql',
+'Backend/src/main/resources/db/migration/platform/V30__allow_entitlement_independent_billing_sessions.sql',
+'Backend/src/main/resources/db/migration/platform/V32__align_mfa_token_membership_status.sql',
+'Backend/src/main/resources/db/migration/platform/V33__billing_simulator_audit_actions.sql',
+'Backend/src/main/resources/db/migration/platform/V34__authoritative_subscription_access.sql',
+'Backend/src/main/resources/db/migration/platform/V37__billing_administration_audit.sql',
+'Backend/src/main/resources/db/migration/billing/V3__billing_order_idempotency_reservation.sql',
+'Backend/src/main/resources/db/migration/billing/V8__simulated_payment_attempts_and_event_inbox.sql',
+'Backend/src/main/resources/db/migration/billing/V9__fix_payment_event_claim_ordering.sql',
+```
+
+Approval of this proposal does not approve individual issue dispositions, security exclusions, migration edits or a passing hosted quality gate.
+
+## Latest PR #6 follow-up — confirmed scope cause and bounded dependency recovery
+
+The owner supplied the complete scanner log for PR revision
+`0f9f708a343fff416e7e71e1e248ee74cf201a9e`, analysis
+`3455086a-0935-455e-bb63-6a57f8ee908f`. It explicitly says `sonar.sources` and
+`sonar.tests` have no effect under the new analysis scope UX, then parses all
+236 Java files as Main and reports no Test sources. This confirms the cause
+previously unavailable from public logs; it was not a missing JaCoCo upload.
+The JaCoCo importer logged **Importing 1 report(s)**.
+
+The exact hosted coverage arithmetic is:
+
+| Hosted category | New lines to cover | Uncovered lines | Conditions to cover | Uncovered conditions |
+| --- | ---: | ---: | ---: | ---: |
+| Production Java | 1,136 | 80 | 829 | 236 |
+| Misclassified Java tests | 3,839 | 3,839 | 0 | 0 |
+| CI scripts, including misclassified Node tests | 200 | 200 | 0 | 0 |
+| SQL | 25 | 25 | 0 | 0 |
+
+Thus `(1,136 - 80 + 829 - 236) / (1,136 + 829 + 3,839 + 200 + 25)`
+is **1,649 / 6,029 = 27.35%**, displayed as 27.4%. The prior Java-only estimate
+omitted those additional denominator terms and was never combined-gate proof.
+No Frontend application source changed against the PR target; frontend scope
+remains in whole-project analysis, with no invented frontend coverage. The log
+also confirms PL/SQL parsing errors for PostgreSQL statements and a subsequent
+SQL dialect sensor identifying all 68 SQL files as `postgres`; this reinforces
+the individual Oracle-rule review recommendations without disabling SQL analysis.
+
+The correction removes the two explicitly ignored root properties and uses
+`sonar.test.inclusions=Backend/src/test/**,.github/scripts/*.test.mjs` to classify
+tests while retaining issue analysis. This test-pattern key is exposed by the
+live Cloud settings API. No general analysis or coverage exclusion is added:
+whole-project application, CI-script, frontend and SQL analysis remains enabled.
+Java binary/test-binary paths and JaCoCo import remain explicit. Genuine built-in
+Node/V8 LCOV coverage is generated and imported for CI scripts. All 67 guards
+pass uninstrumented; the 38-test instrumented subset produces LCOV. The native
+child environment guard remains unmodified and runs in Security CI: instrumenting
+that fixture would cause Node itself to inject `NODE_V8_COVERAGE` into native-child
+options. Its strict environment assertion was not weakened or bypassed.
+Hosted reindexing must still confirm actual Test classification and imports.
+The supplied log also showed Surefire looking in the incorrect root-level
+`target/surefire-reports`; `sonar.junit.reportPaths` now points explicitly to
+`Backend/target/surefire-reports` in both canonical settings and CI arguments.
+
+Dependency recovery retains the existing setup-java Maven cache and unchanged
+Spring Boot version. The Trivy prerequisite now has an 8-minute step bound and
+at most three dependency-resolution attempts, with 10s/30s backoff only for
+explicit Maven Central HTTP 429. Every attempt uses strict checksum validation
+(`-C`); only retries add `-U` to invalidate cached transfer failures. Integrity,
+authentication, spawn/signal and non-429 failures remain fail-closed. The same
+required dependency/filesystem/configuration/packaged-JAR scans and thresholds,
+historical proofs, Gitleaks job and immutable Action pins remain in place.
+
+Genuine corrections: email/phone checks now use bounded deterministic loops,
+not recursive/backtracking regex; token cache and supported-currency constants
+have unambiguous names; the disabled production refund constructor is explicit;
+stream and worker resources close through try-with-resources; test SecureRandom
+instances are reused without reducing cryptographic strength. MD5, merchant
+binding, payment evidence, negative tests, cookie security and financial controls
+are preserved. A new invalid-email fixture initially described a valid maximum-
+length address; it was corrected to a genuinely malformed repeated-dot suffix,
+and the corrected 20-test focused run passed. No original assertion was removed.
+
+Sanitized persistent evidence:
+
+- [File-level coverage](phase06-pr6-sonar-coverage.csv): 130 changed-file measures,
+  including exact production-Java uncovered lines and condition outcomes (80 / 236).
+- [Individual issue inventory](phase06-pr6-sonar-findings.csv): all 154 hosted
+  records (148 open, six already closed), exact IDs/rules/paths/lines, source
+  evidence and recommended individual owner actions. No disposition was applied.
+
+Priority owner-review issues include protocol MD5 `AaI8XV-FLLFOOeRFdi3w`
+(`java:S4790`, PayHereChecksum.java:78), Oracle `VARCHAR2` recommendations
+`AaI8XV_XLLFOOeRFdi32`, `AaI8XV_2LLFOOeRFdi33`, `AaI8XV_2LLFOOeRFdi34`
+(`plsql:CharVarchar`, billing V2:12, V20:282/283), exact callback CSRF
+`AaI8XV-_LLFOOeRFdi30`, Git object-ID SHA-1 `AaI8XWEaLLFOOeRFdi59`,
+and explicit hidden user-not-found handling `AaI8XV_MLLFOOeRFdi31`.
+For protocol MD5, recommend documented acceptance of the provider compatibility
+constraint rather than falsely claiming MD5 is a strong general-purpose hash.
+Frontend lifecycle-script finding `AaI8XWFoLLFOOeRFdi5-` remains a separate owner
+supply-chain review; passing Frontend CI was not modified. Reclassify tests first;
+do not blanket-dismiss their injection/assertion/SQL/cookie findings.
+
+Final mandatory verification: **590/590 Maven tests across 56 suites**, zero
+failures/errors/skips, including 14 ArchUnit tests. A single full offline `verify`
+ran after Java implementation stabilized, in 14m28s. The corrected focused run
+passed **20/20**; its accumulated coverage data contained older class IDs, so it
+was discarded before the full run. The full report is fresh and valid: 34
+packages, 174 source files, 304 classes, with no JaCoCo class-ID mismatch. Overall
+Java line coverage is 3,436/4,317 (79.59%). All **67/67** uninstrumented guards and
+the separate **38/38** instrumented coverage tests passed. All three workflows
+and Dependabot YAML validated; final Git diff validation passed.
+
+Combined local new-code estimate (Git diff against the actual PR base, genuine
+JaCoCo/V8 counters, correct Test classification assumed):
+
+| Category | Covered lines | Missed lines | Covered branch outcomes | Missed branch outcomes |
+| --- | ---: | ---: | ---: | ---: |
+| Changed Java | 1,077 | 78 | 625 | 234 |
+| Changed production CI scripts | 114 | 35 | 57 | 11 |
+| Unchanged SQL new-code denominator from hosted evidence | 0 | 25 | 0 | 0 |
+| Total | 1,191 | 138 | 682 | 245 |
+
+This gives **1,873/2,256 = 83.02%**. This includes SQL and CI scripts and is not
+the prior Java-only estimate. V8/JaCoCo line/branch accounting can differ from
+Sonar's exact new-code accounting; test reclassification and report import must
+still be confirmed in the next hosted run. No frontend changes or SQL coverage
+are fabricated. Local evidence is `/tmp/sonar-latest-full-verify.log`,
+`/tmp/sonar-latest-java-coverage-evidence.json`, and
+`/tmp/sonar-latest-combined-coverage-evidence.json`; genuine XML/LCOV reports are
+under `Backend/target/site/` and remain ignored build output.
+
+The exact 20 approved CPD additions were applied only after revalidating their
+recorded live block evidence and unchanged applied contents. The independent
+guard requires exactly 47 ordered, unique literal paths. All prior 27 CPD paths,
+all 25 Gitleaks fingerprints, immutable migrations, Frontend CI, Spring Boot
+version, vulnerability thresholds and financial/security controls are preserved.
+No Sonar issue was dismissed or accepted. No local result establishes hosted
+quality-gate success or PR merge approval; outstanding individual owner reviews
+and every production gate remain open. No staging, commit, push or merge occurred.
+
+## Owner acceptance and four individual disposition approvals — 2026-12-03
+
+The project owner accepts the completed local remediation on the recorded
+590/590 Maven, 67/67 Node guard, 38/38 instrumented-test evidence and genuine
+83.02% combined local coverage estimate. This does not establish hosted gate
+success or authorize PR #6 merge, staging, commit, push, or Phase 07 work.
+
+The owner separately approves only the following four issue decisions, conditional
+on their documented source evidence, which was rechecked against the current
+source. The supplied IDs each omit one `O` compared with the captured Sonar IDs.
+Both spellings are recorded below; manual actions must use the canonical ID and
+confirm the matching rule/file/line. No other issue is covered by this approval.
+
+| Owner-supplied ID (verbatim) | Canonical Sonar ID | Rule / evidence | Approved individual disposition |
+| --- | --- | --- | --- |
+| AaI8XV-FLLFOeRFdi3w | AaI8XV-FLLFOOeRFdi3w | java:S4790; PayHereChecksum.java:78; MD5 used solely for provider protocol compatibility | Accepted: documented PayHere MD5 protocol compatibility risk |
+| AaI8XV_XLLFOeRFdi32 | AaI8XV_XLLFOOeRFdi32 | plsql:CharVarchar; billing V2:12; PostgreSQL currency char(3) | False positive: inapplicable Oracle VARCHAR2 recommendation |
+| AaI8XV_2LLFOeRFdi33 | AaI8XV_2LLFOOeRFdi33 | plsql:CharVarchar; billing V20:282; PostgreSQL idempotency_digest char(64) | False positive: inapplicable Oracle VARCHAR2 recommendation |
+| AaI8XV_2LLFOeRFdi34 | AaI8XV_2LLFOOeRFdi34 | plsql:CharVarchar; billing V20:283; PostgreSQL request_digest char(64) | False positive: inapplicable Oracle VARCHAR2 recommendation |
+
+Manual SonarCloud instructions (project owner only):
+
+1. Sign in with **Administer Issues** permission, open project
+   `Didula-NR10_SaasErp`, select PR **6**, and open each canonical issue
+   individually in **Issues**. Confirm its rule and source evidence above.
+2. For `AaI8XV-FLLFOOeRFdi3w`, use the issue status menu **Open → Accept**,
+   enter the MD5 comment below, and select **Change status**. The resulting
+   status is **Accepted**, not False positive.
+3. For each of the three exact Oracle-rule issues, use **Open → False positive**,
+   enter the corresponding SQL comment below, and select **Change status**.
+4. Confirm only these four records changed; retain the issue audit comments and
+   verify the hosted gate after reanalysis. Do not bulk-select other findings,
+   disable rules or change exclusions/thresholds. If a record is already closed
+   by analysis, preserve that outcome rather than changing a different issue.
+
+MD5 comment:
+
+> Project owner approves acceptance of PayHere-required MD5 solely for checkout/callback protocol compatibility. This does not approve MD5 for password hashing or general cryptography. External PayHere verification and all production gates remain open. Evidence: PayHereChecksum.java:78 and the Phase 06 DevSecOps checkpoint.
+
+SQL comments (use the exact issue's field/location):
+
+> Project owner confirms the Oracle VARCHAR2 recommendation is inapplicable to PostgreSQL currency char(3), billing V2:12. The applied migration remains unchanged and SQL security/reliability analysis stays enabled. No rule is disabled.
+
+> Project owner confirms the Oracle VARCHAR2 recommendation is inapplicable to PostgreSQL idempotency_digest char(64), billing V20:282. The applied migration remains unchanged and SQL security/reliability analysis stays enabled. No rule is disabled.
+
+> Project owner confirms the Oracle VARCHAR2 recommendation is inapplicable to PostgreSQL request_digest char(64), billing V20:283. The applied migration remains unchanged and SQL security/reliability analysis stays enabled. No rule is disabled.
+
+UI reference: [SonarCloud individual issue editing](https://docs.sonarsource.com/sonarqube-cloud/managing-your-projects/issues/editing).
+Approval is recorded locally only: **no remote disposition was executed**.
+The CSV retains captured hosted statuses and now records the four owner approvals
+separately. Of 148 captured open issues, these four have owner-approved manual
+actions pending; 144 other records still require hosted reanalysis/review, not
+automatic dismissal. The exact 47 CPD-only paths, thresholds, SQL analysis,
+applied migrations, Gitleaks and Frontend CI remain unchanged. No tests rerun.
+
 ## Remaining blockers and deferred requirements
 
 Local foundation corrections do not establish successful remote CI/SonarCloud,

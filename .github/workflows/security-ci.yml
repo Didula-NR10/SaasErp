@@ -95,8 +95,9 @@ jobs:
       - name: Resolve Maven dependencies
         id: resolve-dependencies
         if: ${{ steps.provision-tools.outcome == 'success' }}
+        timeout-minutes: 8
         working-directory: Backend
-        run: mvn -B -ntp dependency:resolve
+        run: node ../.github/scripts/resolve-maven-dependencies.mjs
 
       # Cache only databases, never scan results.
       # Every run still checks for updates.

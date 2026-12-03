@@ -52,6 +52,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class AuthenticationIntegrationTest {
+    private static final java.security.SecureRandom TEST_RANDOM = new java.security.SecureRandom();
     private static final String RUN = UUID.randomUUID().toString().replace("-", "");
     private static final String A = "a-" + RUN + ".test";
     private static final String B = "b-" + RUN + ".test";
@@ -100,7 +101,7 @@ class AuthenticationIntegrationTest {
     @Autowired AuthorizationService authorization;
     @Value("${app.datasource.migration.url}") String url;
     @Value("${app.datasource.migration.username}") String user;
-    @Value("${app.datasource.migration.password}") String password;
+    @Value("${app.datasource.migration.password}") String migrationPassword;
     private JdbcTemplate fixtures;
     private UUID account, companyA, companyB;
     private UUID billingFixtureOrder;
@@ -123,7 +124,7 @@ class AuthenticationIntegrationTest {
         assertThat(runtime.queryForObject("SELECT current_database()", String.class)).isEqualTo("hich_erp_test");
         assertThat(runtime.queryForObject("SELECT current_user", String.class)).isEqualTo("hich_runtime_test");
         assertThat(user).isEqualTo("hich_migrator_test");
-        fixtures = new JdbcTemplate(new DriverManagerDataSource(url, user, password));
+        fixtures = new JdbcTemplate(new DriverManagerDataSource(url, user, migrationPassword));
         assertThat(fixtures.queryForObject("SELECT current_database()", String.class)).isEqualTo("hich_erp_test");
         account = UUID.randomUUID(); companyA = UUID.randomUUID(); companyB = UUID.randomUUID();
         email = account + "@example.test"; source = "source-" + account; ownedLimiterIdentities.add(email);
@@ -2762,7 +2763,7 @@ class AuthenticationIntegrationTest {
     }
     private static String newPaymentTestKey() {
         byte[] key=new byte[32];
-        new java.security.SecureRandom().nextBytes(key);
+        TEST_RANDOM.nextBytes(key);
         return Base64.getEncoder().encodeToString(key);
     }
     @Test void concurrentRegistrationHasExactlyOneWinningInsert() throws Exception {

@@ -354,16 +354,17 @@ test('all 114 embedded dependencies must be identified, including the final arch
 test('analysis configuration classifies tests, imports coverage and excludes only exact immutable migrations from duplication', () => {
   const settings = readFileSync('.sonarcloud.properties', 'utf8').split('\n')
     .filter(line => line.trim() && !line.startsWith('#'));
-  assert.equal(settings.length, 6);
-  assert.deepEqual(settings.slice(0,5), [
-    'sonar.sources=Backend/src/main,Frontend/src',
-    'sonar.tests=Backend/src/test',
+  assert.equal(settings.length, 7);
+  assert.deepEqual(settings.slice(0,6), [
+    'sonar.test.inclusions=Backend/src/test/**,.github/scripts/*.test.mjs',
     'sonar.java.binaries=Backend/target/classes',
     'sonar.java.test.binaries=Backend/target/test-classes',
+    'sonar.junit.reportPaths=Backend/target/surefire-reports',
     'sonar.coverage.jacoco.xmlReportPaths=Backend/target/site/jacoco/jacoco.xml',
+    'sonar.javascript.lcov.reportPaths=Backend/target/site/node/lcov.info',
   ]);
-  assert.ok(settings[5].startsWith('sonar.cpd.exclusions='));
-  const paths = settings[5].slice('sonar.cpd.exclusions='.length).split(',');
+  assert.ok(settings[6].startsWith('sonar.cpd.exclusions='));
+  const paths = settings[6].slice('sonar.cpd.exclusions='.length).split(',');
   const expected = [
     'Backend/src/main/resources/db/migration/billing/V1__create_billing_schema.sql',
     'Backend/src/main/resources/db/migration/billing/V4__commit_expired_order_cancellation_outcomes.sql',
@@ -392,8 +393,28 @@ test('analysis configuration classifies tests, imports coverage and excludes onl
     'Backend/src/main/resources/db/migration/platform/V25__administrator_cryptographic_ceremonies.sql',
     'Backend/src/main/resources/db/migration/platform/V26__administrator_session_timestamp_consistency.sql',
     'Backend/src/main/resources/db/migration/platform/V28__persist_verified_administrator_registration_evidence.sql',
+    'Backend/src/main/resources/db/migration/billing/V10__qualify_payment_attempt_number.sql',
+    'Backend/src/main/resources/db/migration/billing/V11__bind_payment_event_receipts_to_attempts.sql',
+    'Backend/src/main/resources/db/migration/billing/V12__materialize_payment_event_claim_candidates.sql',
+    'Backend/src/main/resources/db/migration/billing/V13__payhere_sandbox_checkout_and_notifications.sql',
+    'Backend/src/main/resources/db/migration/billing/V14__payhere_retrieval_and_reconciliation.sql',
+    'Backend/src/main/resources/db/migration/billing/V15__revalidate_payhere_discovery_clock_and_leases.sql',
+    'Backend/src/main/resources/db/migration/billing/V16__subscriptions_periods_and_provisioning_contract.sql',
+    'Backend/src/main/resources/db/migration/billing/V17__durable_verified_payment_eligibility.sql',
+    'Backend/src/main/resources/db/migration/billing/V20__billing_administration_and_refunds.sql',
+    'Backend/src/main/resources/db/migration/billing/V21__administration_audit_and_refund_conflict_checks.sql',
+    'Backend/src/main/resources/db/migration/platform/V29__billing_order_authorization_and_audit.sql',
+    'Backend/src/main/resources/db/migration/billing/V2__billing_orders_and_idempotency.sql',
+    'Backend/src/main/resources/db/migration/platform/V30__allow_entitlement_independent_billing_sessions.sql',
+    'Backend/src/main/resources/db/migration/platform/V32__align_mfa_token_membership_status.sql',
+    'Backend/src/main/resources/db/migration/platform/V33__billing_simulator_audit_actions.sql',
+    'Backend/src/main/resources/db/migration/platform/V34__authoritative_subscription_access.sql',
+    'Backend/src/main/resources/db/migration/platform/V37__billing_administration_audit.sql',
+    'Backend/src/main/resources/db/migration/billing/V3__billing_order_idempotency_reservation.sql',
+    'Backend/src/main/resources/db/migration/billing/V8__simulated_payment_attempts_and_event_inbox.sql',
+    'Backend/src/main/resources/db/migration/billing/V9__fix_payment_event_claim_ordering.sql',
   ];
-  assert.equal(paths.length, 27);
+  assert.equal(paths.length, 47);
   assert.deepEqual(paths, expected);
   assert.equal(new Set(paths).size, paths.length);
   assert.ok(paths.every(path => /^Backend\/src\/main\/resources\/db\/migration\/(platform|billing)\/V[1-9][0-9]*__[^/]+\.sql$/.test(path)));

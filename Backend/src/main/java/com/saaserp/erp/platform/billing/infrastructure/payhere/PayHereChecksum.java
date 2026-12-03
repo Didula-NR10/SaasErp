@@ -31,9 +31,9 @@ public final class PayHereChecksum {
         validateOrder(request.providerOrderReference());
         BigDecimal amount = validateAmount(request.amount(), request.currency());
         String formatted = amount.toPlainString();
-        return new CheckoutFields(formatted, BillingMoney.CURRENCY,
+        return new CheckoutFields(formatted, BillingMoney.SUPPORTED_CURRENCY,
             hex(md5(merchantId + request.providerOrderReference() + formatted
-                + BillingMoney.CURRENCY + hashedSecret)));
+                + BillingMoney.SUPPORTED_CURRENCY + hashedSecret)));
     }
 
     /** Input is decoded form fields, retaining multiplicity and exact signed text. */
@@ -68,7 +68,7 @@ public final class PayHereChecksum {
     }
 
     private static BigDecimal validateAmount(BigDecimal amount, String currency) {
-        if (!BillingMoney.CURRENCY.equals(currency) || amount == null || amount.signum() <= 0
+        if (!BillingMoney.SUPPORTED_CURRENCY.equals(currency) || amount == null || amount.signum() <= 0
                 || amount.scale() > 2 || amount.compareTo(MAX_AMOUNT) > 0) throw invalid();
         return amount.setScale(2, RoundingMode.UNNECESSARY);
     }

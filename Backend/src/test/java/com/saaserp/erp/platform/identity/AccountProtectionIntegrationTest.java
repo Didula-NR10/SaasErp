@@ -48,6 +48,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** Owner-run real PostgreSQL/Redis tests; migration fixtures use only the restricted test migrator. */
 @SpringBootTest(classes = ErpApplication.class) @AutoConfigureMockMvc @ActiveProfiles("test")
 class AccountProtectionIntegrationTest {
+    private static final SecureRandom TEST_RANDOM = new SecureRandom();
     private static final String RUN=UUID.randomUUID().toString().replace("-","");
     private static final String HOST="mfa-"+RUN+".test",OTHER="other-"+RUN+".test",NS="hich:test:mfa:"+RUN;
     private static final String PASSWORD="an original long test passphrase",NEW_PASSWORD="a different long test passphrase";
@@ -452,7 +453,7 @@ class AccountProtectionIntegrationTest {
         var approved=approvedRoleChange();
         long version=targetVersion();
         var ready=new CountDownLatch(2);var start=new CountDownLatch(1);
-        var executor=Executors.newFixedThreadPool(2);
+        try (var executor=Executors.newFixedThreadPool(2)) {
         UUID first=UUID.randomUUID(),second=UUID.randomUUID();
         try {
             var one=executor.submit(()->{ready.countDown();start.await();return assignDirect(assignmentArguments(approved,first));});
@@ -467,6 +468,7 @@ class AccountProtectionIntegrationTest {
                 """,UUID.class,company)).containsExactlyInAnyOrder(winner,winner);
             assertThat(targetVersion()).isEqualTo(version+1);
         } finally { start.countDown();executor.shutdownNow(); }
+        }
     }
 
     @Test void restrictedSqlRoleMutationApprovalAndAuditRollBackTogether() throws Exception {
@@ -1002,6 +1004,6 @@ class AccountProtectionIntegrationTest {
     private MockHttpServletRequestBuilder request(MockHttpServletRequestBuilder builder){return builder.secure(true).header("Host",HOST).with(req->{req.setServerName(HOST);req.setServletPath(req.getRequestURI());req.setRemoteAddr(source);return req;});}
     private Cookie cookie(MvcResult result){String header=result.getResponse().getHeaders("Set-Cookie").stream().filter(s->s.startsWith("__Host-HICHSESSION=")).findFirst().orElseThrow();String value=header.split(";",2)[0].substring("__Host-HICHSESSION=".length());ownedSessions.add(sessionId(new Cookie("__Host-HICHSESSION",value)));return new Cookie("__Host-HICHSESSION",value);}
     private static String sessionId(Cookie cookie){return new String(Base64.getDecoder().decode(cookie.getValue()),StandardCharsets.UTF_8);}
-    private static String testKey(){byte[] value=new byte[32];new SecureRandom().nextBytes(value);return Base64.getEncoder().encodeToString(value);}
+    private static String testKey(){byte[] value=new byte[32];TEST_RANDOM.nextBytes(value);return Base64.getEncoder().encodeToString(value);}
     private static String blocklist(){try{var path=Files.createTempFile("hich-mfa-test-blocklist-",".txt");Files.writeString(path,"0".repeat(64));path.toFile().deleteOnExit();return path.toString();}catch(java.io.IOException failure){throw new IllegalStateException(failure);}}
 }

@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 
 public record BillingMoney(BigDecimal amount, String currency) {
-    public static final String CURRENCY = "LKR";
+    public static final String SUPPORTED_CURRENCY = "LKR";
     public static final long SCHEMA_MAX_MINOR_UNITS = 999999999999L;
 
     public BillingMoney {
@@ -22,6 +22,6 @@ public record BillingMoney(BigDecimal amount, String currency) {
             throw new IllegalArgumentException("Invalid billing amount");
         }
         return new BillingMoney(BigDecimal.valueOf(minorUnits)
-            .movePointLeft(2).setScale(2, RoundingMode.UNNECESSARY), CURRENCY);
+            .movePointLeft(2).setScale(2, RoundingMode.UNNECESSARY), SUPPORTED_CURRENCY);
     }
 }

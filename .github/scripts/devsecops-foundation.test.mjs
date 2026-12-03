@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import {validateSonarConfiguration,sonarAnalysisRequired} from './check-sonar-config.mjs';
 import {historicalProofEnvironment,verifyHistoricalObjects} from './historical-exception-proof.mjs';
+import {resolveDependencies,transientCentralThrottle} from './resolve-maven-dependencies.mjs';
 const read=path=>readFileSync(path,'utf8');
 const workflows=['backend-ci.yml','frontend-ci.yml','security-ci.yml'];
 const pins={
@@ -66,7 +67,8 @@ test('Trivy guard job independently checks out full history for immutable except
 });
 test('Sonar reuses compiled Java, frontend source and exact existing settings with a blocking quality gate',()=>{
  const text=read('.github/workflows/backend-ci.yml');
- for(const item of ['sonar.sources=Backend/src/main,Frontend/src','sonar.java.binaries=Backend/target/classes','sonar.java.libraries=Backend/target/sonar-libraries/*.jar','project.settings=.sonarcloud.properties','sonar.qualitygate.wait=true','sonar.qualitygate.timeout=300'])assert.ok(text.includes(item));
+ for(const item of ['sonar.test.inclusions=Backend/src/test/**,.github/scripts/*.test.mjs','sonar.java.binaries=Backend/target/classes','sonar.java.libraries=Backend/target/sonar-libraries/*.jar','project.settings=.sonarcloud.properties','sonar.qualitygate.wait=true','sonar.qualitygate.timeout=300'])assert.ok(text.includes(item));
+ assert.doesNotMatch(text,/-Dsonar\.(?:sources|tests)=/);
  assert.doesNotMatch(text,/sonar\.(?:exclusions|cpd.exclusions|coverage.exclusions)=|continue-on-error/);
  assert.ok(text.indexOf('mvn -B -ntp verify')<text.indexOf('SonarCloud and enforce quality gate'));
 });
@@ -129,4 +131,38 @@ test('Sonar Free-plan scope retains main and PR gates and skips only unsupported
  assert.equal([...workflow.matchAll(/if: \$\{\{ steps.sonar-scope.outputs.required == 'true' \}\}/g)].length,3);
  assert.match(workflow,/id: sonar-scope\n        run: node .*check-sonar-config.mjs --scope/);
  assert.match(read('.github/scripts/check-sonar-config.mjs'),/analysis SKIPPED.*not a successful analysis or quality gate/);
+});
+
+test('Maven retries only explicit Central throttling and never integrity or authentication failures',()=>{
+ const throttle={status:1,stdout:'repo.maven.apache.org returned status code: 429 Too Many Requests'};
+ assert.equal(transientCentralThrottle(throttle),true);
+ for(const output of ['repo.maven.apache.org returned status code: 503','other.example returned status code: 429',
+  'repo.maven.apache.org HTTP 429; checksum validation failed','repo.maven.apache.org HTTP 429; 401 Unauthorized',
+  'repo.maven.apache.org HTTP 429; PKIX validation failed'])assert.equal(transientCentralThrottle({status:1,stdout:output}),false);
+ assert.equal(transientCentralThrottle({...throttle,status:0}),false);
+ assert.equal(transientCentralThrottle({...throttle,signal:'SIGTERM'}),false);
+ assert.equal(transientCentralThrottle({...throttle,error:new Error('spawn failed')}),false);
+});
+test('Maven retry is bounded with fixed backoff, cached first attempt and strict checksums',async()=>{
+ const calls=[],delays=[];
+ await resolveDependencies({run:args=>{calls.push(args);return calls.length<3?{status:1,stderr:'https://repo.maven.apache.org HTTP 429 Too Many Requests'}:{status:0};},wait:async delay=>delays.push(delay)});
+ assert.equal(calls.length,3);assert.deepEqual(delays,[10000,30000]);
+ assert.deepEqual(calls,[['-B','-ntp','-C','dependency:resolve'],['-B','-ntp','-C','-U','dependency:resolve'],['-B','-ntp','-C','-U','dependency:resolve']]);
+});
+test('Maven throttle exhaustion and permanent failures stop the scan prerequisite',async()=>{
+ let calls=0;const delays=[];
+ await assert.rejects(resolveDependencies({run:()=>{calls++;return{status:1,stdout:'repo.maven.apache.org status: 429'};},wait:async d=>delays.push(d)}),/cannot proceed/);
+ assert.equal(calls,3);assert.deepEqual(delays,[10000,30000]);
+ calls=0;
+ await assert.rejects(resolveDependencies({run:()=>{calls++;return{status:1,stdout:'Checksum validation failed'};},wait:async()=>assert.fail('Permanent errors must not sleep')}),/cannot proceed/);
+ assert.equal(calls,1);
+});
+test('CI retains Maven cache and bounded prerequisite retry and imports genuine Node coverage',()=>{
+ const security=read('.github/workflows/security-ci.yml');
+ assert.match(security,/cache: maven/);
+ assert.match(security,/Resolve Maven dependencies[\s\S]*?timeout-minutes: 8[\s\S]*?run: node \.\.\/\.github\/scripts\/resolve-maven-dependencies.mjs/);
+ const backend=read('.github/workflows/backend-ci.yml');
+ for(const value of ['--experimental-test-coverage','--test-reporter=lcov','--test-reporter-destination=Backend/target/site/node/lcov.info',
+  '-Dsonar.javascript.lcov.reportPaths=Backend/target/site/node/lcov.info','-Dsonar.junit.reportPaths=Backend/target/surefire-reports'])assert.ok(backend.includes(value));
+ assert.doesNotMatch(backend,/--test-coverage-exclude|continue-on-error/);
 });

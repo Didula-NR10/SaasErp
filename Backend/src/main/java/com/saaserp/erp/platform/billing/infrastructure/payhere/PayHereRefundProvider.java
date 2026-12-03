@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 @Component
 public final class PayHereRefundProvider implements PaymentRefund {
     private final PayHereMerchantClient controlledClient;
+    @org.springframework.beans.factory.annotation.Autowired
     public PayHereRefundProvider(){this.controlledClient=null;}
     PayHereRefundProvider(PayHereMerchantClient controlledClient){this.controlledClient=java.util.Objects.requireNonNull(controlledClient);}
     @Override public boolean executionEnabled(){return controlledClient!=null;}

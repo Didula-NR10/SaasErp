@@ -31,6 +31,18 @@ class PaymentEvidenceValueTest {
             assertThatThrownBy(()->contact(email)).isInstanceOf(IllegalArgumentException.class);
         }
     }
+    @Test void contactValidationIsBoundedAndRejectsInvalidDomainAndPhoneCharacters() {
+        String maximumEmail="x".repeat(241)+"@example.test";
+        assertThat(contact(maximumEmail).email()).hasSize(254);
+        for(String email:new String[]{"x"+maximumEmail,"@example.invalid","owner@","owner@example.invalid.",
+                "owner\u2003@example.invalid","owner@"+"a.".repeat(120)})
+            assertThatThrownBy(()->contact(email)).isInstanceOf(IllegalArgumentException.class);
+        for(String phone:new String[]{"12","+94x12345","+94;12345","+94"+"1".repeat(30)})
+            assertThatThrownBy(()->new Contact("Test","Owner","owner@example.invalid",phone,
+                "Synthetic address","Colombo","Sri Lanka")).isInstanceOf(IllegalArgumentException.class);
+        assertThat(new Contact("Test","Owner","owner@example.invalid","+94"+"1".repeat(29),
+            "Synthetic address","Colombo","Sri Lanka").phone()).hasSize(32);
+    }
     private Contact contact(String email) {
         return new Contact("Test","Owner",email,"+94112345678","Synthetic address","Colombo","Sri Lanka");
     }

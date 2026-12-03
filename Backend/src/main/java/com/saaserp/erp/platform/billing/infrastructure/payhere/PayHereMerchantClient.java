@@ -27,7 +27,7 @@ public final class PayHereMerchantClient implements PaymentRetrieval {
         .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build())
         .enable(tools.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
         .enable(tools.jackson.databind.DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS).build();
-    private Token token;
+    private Token cachedToken;
     public PayHereMerchantClient(PayHereMerchantProperties properties, PaymentReconciliationRepository repository,Clock clock) {
         this(properties,repository,clock,new JdkTransport());
     }
@@ -95,7 +95,7 @@ public final class PayHereMerchantClient implements PaymentRetrieval {
         return new com.saaserp.erp.platform.billing.application.PaymentRefund.Result("UNKNOWN",null);
     }
     private synchronized String accessToken() throws Exception {
-        if(token!=null && clock.instant().isBefore(token.expiry())) return token.value();
+        if(cachedToken!=null && clock.instant().isBefore(cachedToken.expiry())) return cachedToken.value();
         String basic=Base64.getEncoder().encodeToString((properties.appId()+":"+properties.appSecret()).getBytes(StandardCharsets.UTF_8));
         Instant issuedBefore=clock.instant();
         Response response=request(TOKEN,"POST","Basic "+basic,"grant_type=client_credentials",16_384);
@@ -108,9 +108,9 @@ public final class PayHereMerchantClient implements PaymentRetrieval {
         if(seconds<=5 || seconds>3600 || !value.matches("[A-Za-z0-9._~-]{8,2048}")) throw new IllegalStateException("Invalid token response");
         Instant expiry=issuedBefore.plusSeconds(seconds-5);
         if(!clock.instant().isBefore(expiry)) throw new IllegalStateException("Expired token response");
-        token=new Token(value,expiry);return value;
+        cachedToken=new Token(value,expiry);return value;
     }
-    private synchronized void invalidate(String value) { if(token!=null && token.value().equals(value))token=null; }
+    private synchronized void invalidate(String value) { if(cachedToken!=null && cachedToken.value().equals(value))cachedToken=null; }
     private Response request(URI uri,String method,String auth,String body,int max) throws Exception {
         if(!repository.acquireMerchantRequest(merchantId())) throw new Limited();
         Response result=transport.exchange(uri,method,auth,body,max);

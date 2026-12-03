@@ -21,8 +21,30 @@ public interface HostedPaymentProvider {
         public Contact {
             check(firstName, 100); check(lastName, 100); check(email, 254);
             check(phone, 32); check(address, 250); check(city, 100); check(country, 100);
-            if (!email.matches("[^\\s@]++@[^\\s@.]++(?:\\.[^\\s@.]++)+")
-                    || !phone.matches("[+0-9 ()-]{3,32}")) throw new IllegalArgumentException("Invalid billing contact");
+            if (!validEmail(email) || !validPhone(phone)) throw new IllegalArgumentException("Invalid billing contact");
+        }
+        private static boolean validEmail(String value) {
+            int at = value.indexOf('@');
+            if (at <= 0 || at != value.lastIndexOf('@') || at == value.length()-1) return false;
+            boolean dot = false, segment = false;
+            for (int i=0; i<value.length(); i++) {
+                char c=value.charAt(i);
+                if (Character.isWhitespace(c)) return false;
+                if (i<=at) continue;
+                if (c=='.') {
+                    if (!segment) return false;
+                    dot=true; segment=false;
+                } else segment=true;
+            }
+            return dot && segment;
+        }
+        private static boolean validPhone(String value) {
+            if (value.length()<3) return false;
+            for (int i=0; i<value.length(); i++) {
+                char c=value.charAt(i);
+                if (!(c>='0'&&c<='9') && "+ ()-".indexOf(c)<0) return false;
+            }
+            return true;
         }
         private static void check(String value, int maximum) {
             if (value == null || value.isBlank() || value.length() > maximum

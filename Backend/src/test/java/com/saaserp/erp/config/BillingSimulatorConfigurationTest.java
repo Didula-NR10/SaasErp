@@ -16,6 +16,7 @@ import tools.jackson.databind.ObjectMapper;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class BillingSimulatorConfigurationTest {
+    private static final java.security.SecureRandom TEST_RANDOM = new java.security.SecureRandom();
     private static final String TEST_KEY = testKey();
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
@@ -23,7 +24,7 @@ class BillingSimulatorConfigurationTest {
 
     private static String testKey() {
         byte[] key=new byte[32];
-        new java.security.SecureRandom().nextBytes(key);
+        TEST_RANDOM.nextBytes(key);
         String encoded=java.util.Base64.getEncoder().encodeToString(key);
         java.util.Arrays.fill(key,(byte)0);
         return encoded;
