@@ -54,6 +54,15 @@ test('Gitleaks CI uses verified protected binary and full redacted history scan'
  assert.doesNotMatch(text,/sudo install \/tmp\/gitleaks/);
  for(const script of ['security-ci.test.mjs','provision-ci-tools.test.mjs','provision-gitleaks.test.mjs','devsecops-foundation.test.mjs'])assert.ok(text.includes(script));
 });
+test('Trivy guard job independently checks out full history for immutable exception proofs',()=>{
+ const text=read('.github/workflows/security-ci.yml');
+ const job=text.split(/^  vulnerability-scan:\s*$/m)[1];
+ assert.ok(job,'Trivy job must exist');
+ const checkout=job.match(/      - name: Checkout repository\n([\s\S]*?)(?=\n      - name:)/)?.[1];
+ assert.ok(checkout,'Trivy checkout must exist');
+ assert.match(checkout,/^          fetch-depth: 0\s*$/m);
+ assert.match(checkout,/^          persist-credentials: false\s*$/m);
+});
 test('Sonar reuses compiled Java, frontend source and exact existing settings with a blocking quality gate',()=>{
  const text=read('.github/workflows/backend-ci.yml');
  for(const item of ['sonar.sources=Backend/src/main,Frontend/src','sonar.java.binaries=Backend/target/classes','sonar.java.libraries=Backend/target/sonar-libraries/*.jar','project.settings=.sonarcloud.properties','sonar.qualitygate.wait=true','sonar.qualitygate.timeout=300'])assert.ok(text.includes(item));

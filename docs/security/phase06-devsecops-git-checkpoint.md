@@ -228,6 +228,49 @@ for green results. Configure repository/Dependabot secrets and branch protection
 for these checks through the owner-controlled settings. Measure actual hosted
 job durations against the bounded 25-minute backend budget.
 
+## Remote CI configuration follow-up — 2026-12-03
+
+Owner-reported hosted results: Frontend CI, Gitleaks and backend build/tests
+passed; Trivy failed in the historical exception guard before scanning, and
+SonarCloud rejected missing/invalid `SONAR_PROJECT_KEY`. These are owner-provided
+results, not independently inspected hosted logs.
+
+The current Trivy `vulnerability-scan` checkout already has `fetch-depth: 0`
+and `persist-credentials: false`, introduced in `be40791`. Exit 128 establishes
+that the guard's historical `git show` failed; it does not establish why. A
+shallow checkout can cause this, but the reported failure cannot be attributed
+to missing fetch depth in the current source. The owner must compare the failing
+run's exact SHA and checkout logs with this configuration; if they match, inspect
+the Git failure for missing historical objects or repository access errors.
+Re-running an older failed run reuses its older revision; use a run on the
+corrected branch revision. Added a job-specific regression test because the
+existing full-history assertion could match only the separate Gitleaks job.
+No workflow, existing assertion or approved exception was changed.
+
+Sonar configuration remains fail-closed. In GitHub repository **Settings →
+Secrets and variables → Actions**, the owner must configure:
+
+| Kind | Exact name | Required value |
+| --- | --- | --- |
+| Repository variable | `SONAR_PROJECT_KEY` | Actual SonarCloud project key, copied from the intended project |
+| Repository variable | `SONAR_ORGANIZATION` | Actual SonarCloud organization key, not its display name |
+| Repository secret | `SONAR_TOKEN` | Valid analysis token authorized for that project |
+
+Do not use placeholders, quotes, whitespace or invented identifiers. Both keys
+must match the existing validator's `[A-Za-z0-9_.:-]{1,200}` contract; the token
+must contain at least eight characters and no newline. `SONAR_TRUSTED_CONTEXT`
+is computed by the workflow, not an owner-configured variable. `SONAR_HOST_URL`
+is already fixed to `https://sonarcloud.io`. Never paste a token into logs or
+Git. Preserve the CI-analysis transition and quality-gate settings above.
+After setup, run Backend CI on the current trusted branch and verify actual
+Sonar analysis and the enforced quality gate; no successful analysis is claimed.
+
+Local follow-up verification: all four Node guard suites **60/60 passed**, zero
+failures/skips; all three workflow YAML files and Dependabot parsed with duplicate
+keys rejected. Git diff validation passed. Full Maven was not repeated for these
+test/documentation-only changes. Frontend, Gitleaks configuration, 25 exceptions,
+Action pins, permissions and application/database code remain unchanged.
+
 ## Remaining blockers and deferred requirements
 
 Local foundation corrections do not establish successful remote CI/SonarCloud,
