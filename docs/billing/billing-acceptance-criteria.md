@@ -1,5 +1,13 @@
 # Billing acceptance criteria
 
+**Stage 04 local development: PASS — S04D-ACCEPT-01, 2026-12-03 UTC.**
+Implementation acceptance remains 72/72 (04A 30, 04B 18, 04C 24); Stage 04D’s
+16/16 final verification checks also passed. Fresh Maven 541/541 across 49 suites,
+Node 47/47 and Git validation passed. The
+[canonical Stage 04D handoff](phase06-stage04d-final-verification.md) consolidates
+the evidence and approval. This is local development acceptance only. Existing
+production release checkboxes below remain unchanged.
+
 Status: proposed release criteria; none are satisfied merely by this design.
 Production launch requires all mandatory items and explicit owner sign-off.
 
@@ -11,8 +19,8 @@ approval dated 2026-12-02 UTC, decision S03-ACCEPT-01. The
 is the approved canonical replacement for the unavailable original checklist.
 All 38 scenarios passed with fresh Maven 454/454 (42 suites) and Node 47/47.
 This documents local development closure only; all production release criteria
-and unchecked release gates below remain unchanged. Stage 04 is **READY**
-for the next development prompt and has not started.
+and unchecked release gates below remain unchanged. At that handoff Stage 04
+was READY; its subsequent local verification/closure status is tracked above.
 
 ## Catalog and purchase
 
