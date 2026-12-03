@@ -1882,3 +1882,26 @@ remote CI totals remain subject to the complete verification run.
 | SEC-DATA-001/002/003 | Additive platform V29 and billing V2/V3 migrations preserve history; runtime direct table mutation is denied and financial functions are restricted. | A populated V11/V15 upgrade fixture remains outstanding. |
 | SEC-AUDIT-001/002/003 | Create/cancel/expire operations integrate existing append-only audit and atomic billing-audit details. | Independent audit preservation and notification delivery remain release gates. |
 | SEC-BUSINESS-002/003 | No payment verification or callback is implemented. Idempotency and audit are transactional; no provider success is possible. | PayHere signature exception and sandbox/merchant verification remain blocked. |
+
+## Phase 06 Stage 07 local billing verification
+
+Stage 02–06 implementations and the owner-approved Stage 05/06 policies supersede
+the historical Phase 06 proposed-only implementation statuses above. The
+[Stage 07 canonical checklist](../billing/phase06-stage07-security-integration-verification.md)
+records current per-control test evidence and remaining gates. Local Stage 07
+passed under S07-ACCEPT-01: 584/584 fresh Maven tests across 53 suites, 47/47 Node
+guards and 24/24 local acceptance criteria. S07-REVIEW-01 explicitly retains
+independent human code/security review as a mandatory production release gate;
+automated verification is not that review. No global/production security acceptance
+is implied.
+
+Local coverage maps SEC-CLIENT-002/003 and SEC-BUSINESS-001/003 to server-owned
+prices, independent retrieval, transactional allocation, immutable periods and
+idempotent financial effects; SEC-AUTHZ-001–007 to current company/platform
+permissions, hardware MFA, exact step-up/independent approval and current
+entitlements; SEC-API/SEC-BROWSER to exact callback exceptions and safe bounded
+DTOs; SEC-DATA/SEC-TENANT to restricted functions, immutable audit/migrations and
+connection isolation. Source review and automated guards do not satisfy independent
+human approval, external provider testing or operational restore acceptance.
+SEC-BUSINESS-002 remains blocked; Phase 12 restore/isolation/independent audit,
+commercial/legal approvals, remote CI and SonarCloud remain release gates.

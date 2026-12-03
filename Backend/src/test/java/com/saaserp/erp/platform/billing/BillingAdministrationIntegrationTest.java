@@ -261,6 +261,38 @@ class BillingAdministrationIntegrationTest {
         assertThat(fixture.queryForObject("SELECT state FROM billing.orders WHERE id=?",String.class,order)).isEqualTo("PAYMENT_REVIEW");
         assertThat(fixture.queryForObject("SELECT provider_refund_reference FROM billing.refund_provider_observations WHERE attempt_id=?",String.class,attemptId)).isEqualTo("61003");
     }
+    @Test void stage07ConfirmedRefundPreservesCommittedPeriodAndCurrentPaidAuthority() {
+        stage07AssertRefundPreservesPeriod("SUCCEEDED");
+    }
+    @Test void stage07UnknownRefundRecoveryPreservesPaidAuthorityAndNeverResubmits() {
+        stage07AssertRefundPreservesPeriod("UNKNOWN");
+    }
+    private void stage07AssertRefundPreservesPeriod(String outcome) {
+        // Trusted immutable paid-period fixture; actual allocation/readiness is exercised through HTTP separately.
+        UUID subscription=UUID.randomUUID();
+        fixture.update("INSERT INTO billing.subscriptions(id,company_id,product_id,sequence) SELECT ?,company_id,product_id,1 FROM billing.orders WHERE id=?",subscription,order);
+        fixture.update("""
+            INSERT INTO billing.subscription_periods(subscription_id,company_id,product_id,order_id,transaction_id,plan_version_id,sequence,terms,state,valid_from,valid_until)
+            SELECT ?,company_id,product_id,id,?,plan_version_id,1,COALESCE(entitlement_snapshot,'{"features":[]}'::jsonb),'ALLOCATED',statement_timestamp(),statement_timestamp()+interval '720 hours' FROM billing.orders WHERE id=?
+            """,subscription,payment,order);
+        var before=fixture.queryForMap("SELECT id,terms,valid_from,valid_until FROM billing.subscription_periods WHERE order_id=?",order);
+        var refund=request("stage07-request");approve(refund);int[] calls={0};
+        PaymentRefund controlled=new PaymentRefund(){
+            public boolean executionEnabled(){return true;}
+            public Result refund(Command command){calls[0]++;assertThat(command.amount()).isEqualByComparingTo("100.00");
+                assertThat(command.merchantId()).isEqualTo("1000000");return new Result(outcome,"SUCCEEDED".equals(outcome)?"67001":null);}
+        };
+        var workflow=new BillingAdministrationService(repository,controlled);
+        UUID step=refundStep(approver,"platform.billing.refund.execute",refund,2);
+        assertThat(workflow.command(approver,"EXECUTE_REFUND",id(refund),2,null,step,"stage07-execution-key").get("state")).isEqualTo(outcome);
+        workflow.command(approver,"EXECUTE_REFUND",id(refund),2,null,step,"stage07-execution-key");
+        assertThat(calls[0]).isEqualTo(1);
+        assertThat(fixture.queryForMap("SELECT id,terms,valid_from,valid_until FROM billing.subscription_periods WHERE order_id=?",order)).isEqualTo(before);
+        assertThat(fixture.queryForObject("SELECT platform.company_has_paid_access(?)",Boolean.class,company)).isTrue();
+        assertThat(fixture.queryForObject("SELECT state FROM billing.orders WHERE id=?",String.class,order)).isEqualTo("PAYMENT_REVIEW");
+        assertThat(fixture.queryForObject("SELECT count(*) FROM billing.payment_transactions WHERE order_id=?",Integer.class,order)).isEqualTo(1);
+        assertThat(fixture.queryForObject("SELECT count(*) FROM billing.administration_evidence WHERE order_id=? AND operation='REFUND_RESULT'",Integer.class,order)).isEqualTo(1);
+    }
     @Test void runtimeCannotEditFinancialTablesOrUseInternalHelpers() {
         assertThat(fixture.queryForObject("SELECT checksum FROM billing.flyway_schema_history WHERE version='15' AND success",Integer.class)).isEqualTo(-2118006103);
         assertThat(fixture.queryForObject("SELECT count(*) FROM platform.authorization_role_permissions WHERE permission_code IN ('platform.billing.orders.read','platform.billing.subscriptions.read','platform.billing.reconcile.read','platform.billing.reconcile','platform.billing.reconcile.resolve','platform.billing.refund.request','platform.billing.refund.approve','platform.billing.refund.execute','platform.billing.audit.read') AND role_code NOT LIKE 'TEST_BILL_%' ",Integer.class)).isZero();

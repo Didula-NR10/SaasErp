@@ -202,6 +202,38 @@ class PlatformAdministratorAuthenticationIntegrationTest {
         fixtures.update("DELETE FROM platform.platform_account_roles WHERE account_id=?",account);
         fixtures.update("DELETE FROM platform.accounts WHERE id=?",account);
     }
+    @Test void stage07ExplicitBillingReadPermissionAllowsOnlyItsExactHttpBoundary() throws Exception {
+        var authenticated=authenticate();
+        String role="TEST_VERIFY_"+UUID.randomUUID().toString().replace("-","").substring(0,12).toUpperCase(Locale.ROOT);
+        var fixtureTx=new org.springframework.transaction.support.TransactionTemplate(new org.springframework.jdbc.datasource.DataSourceTransactionManager(fixtures.getDataSource()));
+        fixtureTx.executeWithoutResult(tx->{
+            fixtures.queryForObject("SELECT set_config('hich.security.actor_id',?,true)",String.class,account.toString());
+            fixtures.update("INSERT INTO platform.authorization_roles(scope,code) VALUES('PLATFORM',?)",role);
+            fixtures.update("INSERT INTO platform.authorization_role_permissions VALUES('PLATFORM',?,'platform.billing.orders.read')",role);
+            fixtures.update("INSERT INTO platform.platform_account_roles(account_id,role_code,granted_by) VALUES(?,?,?)",account,role,account);
+        });
+        try {
+            // Roll back only this HTTP read's transactional audit fixture; production privileges/triggers stay intact.
+            new org.springframework.transaction.support.TransactionTemplate(transactionManager).executeWithoutResult(tx->{
+                try {
+                    var result=mvc.perform(request(get("/api/v1/platform/billing/orders").param("companyId",UUID.randomUUID().toString()).param("size","1"))
+                        .cookie(authenticated.browser().cookie())).andExpect(status().isOk()).andReturn();
+                    assertThat(body(result).path("size").asInt()).isEqualTo(1);
+                    assertThat(body(result).path("total").asInt()).isZero();
+                    assertThat(body(result).path("realRefundExecutionEnabled").asBoolean()).isFalse();
+                    mvc.perform(request(get("/api/v1/platform/billing/subscriptions")).cookie(authenticated.browser().cookie())).andExpect(status().isForbidden());
+                } catch(Exception failure){throw new IllegalStateException(failure);}
+                finally {tx.setRollbackOnly();}
+            });
+        } finally {
+            fixtureTx.executeWithoutResult(tx->{
+                fixtures.queryForObject("SELECT set_config('hich.security.actor_id',?,true)",String.class,account.toString());
+                fixtures.update("DELETE FROM platform.platform_account_roles WHERE account_id=? AND role_code=?",account,role);
+                fixtures.update("DELETE FROM platform.authorization_role_permissions WHERE role_code=?",role);
+                fixtures.update("DELETE FROM platform.authorization_roles WHERE code=?",role);
+            });
+        }
+    }
     @Test void stage06FinancialPermissionsAreNotImplicitInAdministratorRole() throws Exception {
         var authenticated=authenticate();
         mvc.perform(request(get("/api/v1/platform/billing/orders")).cookie(authenticated.browser().cookie()))

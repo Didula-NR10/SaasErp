@@ -1215,6 +1215,35 @@ class AuthenticationIntegrationTest {
 
 
     @Test
+    void stage07HttpPaymentReadinessAndReplayPreserveOnePaidAccessGrant() throws Exception {
+        var owner=preparePayHereOwner();var payment=createPayHereFixture(owner);
+        String callback=payHereBody(payment.providerOrderReference(),"stage07-unsigned-hint","123.45","LKR","2");
+        payHereCallback(callback).andExpect(status().isOk());
+        assertThat(authorization.permitsCompany(stage05Grant(owner),companyA,new com.saaserp.erp.platform.authorization.domain.Permission("company.roles.manage"))).isFalse();
+        try(var provider=new com.saaserp.erp.platform.billing.infrastructure.payhere.PayHereMerchantHttpFixture(reconciliation,payment.providerOrderReference())) {
+            provider.payments(List.of(com.saaserp.erp.platform.billing.infrastructure.payhere.PayHereMerchantHttpFixture.payment(payment.providerOrderReference(),97001)));
+            var worker=new com.saaserp.erp.platform.billing.application.PaymentReconciliationWorker(reconciliation,provider.provider());
+            assertThat(worker.processPending()).isOne();
+            stage05Allocate(owner,payment.orderId()).andExpect(status().isOk()).andExpect(jsonPath("$.state").value("PENDING_READINESS"));
+            assertThat(authorization.permitsCompany(stage05Grant(owner),companyA,new com.saaserp.erp.platform.authorization.domain.Permission("company.roles.manage"))).isFalse();
+            stage05Ready(payment);
+            var original=fixtures.queryForMap("SELECT id,terms,valid_from,valid_until FROM billing.subscription_periods WHERE order_id=?",payment.orderId());
+            assertThat(authorization.permitsCompany(stage05Grant(owner),companyA,new com.saaserp.erp.platform.authorization.domain.Permission("company.roles.manage"))).isTrue();
+            assertThat(fixtures.queryForObject("SELECT extract(epoch FROM(valid_until-valid_from))::bigint FROM billing.subscription_periods WHERE order_id=?",Long.class,payment.orderId())).isEqualTo(2592000L);
+            payHereCallback(callback).andExpect(status().isOk());assertThat(worker.processPending()).isZero();
+            payHereCallback(payHereBody(payment.providerOrderReference(),"stage07-second-hint","123.45","LKR","2")).andExpect(status().isOk());
+            assertThat(worker.processPending()).isOne();
+            stage05Allocate(owner,payment.orderId()).andExpect(status().isOk()).andExpect(jsonPath("$.state").value("ALLOCATED"));
+            assertThat(fixtures.queryForMap("SELECT id,terms,valid_from,valid_until FROM billing.subscription_periods WHERE order_id=?",payment.orderId())).isEqualTo(original);
+            assertThat(provider.contractValid()).isTrue();assertThat(provider.tokenCalls()).isOne();
+        }
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.payment_transactions WHERE order_id=?",Long.class,payment.orderId())).isOne();
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.subscription_periods WHERE order_id=?",Long.class,payment.orderId())).isOne();
+        assertThat(fixtures.queryForObject("SELECT count(*) FROM billing.provisioning_outbox WHERE id=? AND state='ACKNOWLEDGED'",Long.class,stage05Event(payment))).isOne();
+        assertThat(fixtures.queryForObject("SELECT entitled FROM platform.auth_companies WHERE id=?",Boolean.class,companyA)).isFalse();
+    }
+
+    @Test
     void stage04dCheckoutCallbackHttpRetrievalAndReplayHaveOneFinancialEffect() throws Exception {
         var owner=preparePayHereOwner();
         var schemas=fixtures.queryForList("SELECT nspname FROM pg_catalog.pg_namespace ORDER BY nspname",String.class);

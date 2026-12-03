@@ -150,3 +150,29 @@ financial enablement. S06-ACCEPT-01 is now effective for local development: 580/
 [Stage 06 handoff](phase06-stage06-billing-administration.md). Real execution,
 commercial/legal approvals and production release remain unapproved; no gate
 is waived and no financial role assignments are made.
+
+## Stage 07 independent review boundary — S07-REVIEW-01
+
+On 2026-12-03 UTC the project owner explicitly approved local Stage 07 closure
+without independent human code/security review, conditional on every mandatory
+local source review, automated security/integration check and verification passing.
+Independent human code and security review **remains a mandatory production release
+gate**. Automated verification is not that independent review; no external or
+human review is claimed. This clarifies local acceptance only, without changing
+canonical security requirements or waiving any production control. The owner
+reconfirms conditional S07-ACCEPT-01 and the relevant local commit authorization.
+LIVE payments and real refunds remain blocked. See the
+[Stage 07 handoff](phase06-stage07-security-integration-verification.md).
+
+## Stage 07 local acceptance — S07-ACCEPT-01
+
+All mandatory local criteria passed on 2026-12-03 UTC: fresh Maven 584/584 across
+53 suites, Node 47/47, canonical checklist 24/24 and Git validation. The owner's
+conditional acceptance and relevant local commit authorization are effective.
+S07-REVIEW-01 remains binding: independent human code/security review is mandatory
+before production and is not represented by automated verification. Existing
+commercial/legal/security, provider, populated migration, Phase 12, remote CI and
+SonarCloud gates remain open. LIVE and real refunds stay blocked. Stage 08 is
+ready for a separate local review prompt, not production deployment or automatic
+implementation. Canonical evidence is in the
+[Stage 07 handoff](phase06-stage07-security-integration-verification.md).
