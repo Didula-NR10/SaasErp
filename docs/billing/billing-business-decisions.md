@@ -32,7 +32,7 @@ discounts, legal invoices, production limits or PayHere commercial checkout.
 | ID | Decision and owner | Current evidence / options | Recommended interim treatment | Gate |
 | --- | --- | --- | --- | --- |
 | BD-01 | Which products/plans are initially purchaseable? Business/product owner. | Phase 05 V14 has Plus/Premium drafts with no configured terms; products do not support provisioning; publishing fails closed without platform step-up. | None purchaseable; checkout disabled. Publish only reviewed immutable versions after complete price/features and provisioning eligibility. | Mandatory before Stage 02 order purchase and launch. |
-| BD-02 | Plan prices and supported currencies? Finance/product owner. | No approved price points. Proposed initial currency is LKR, but no catalogue row is ready. | Use only exact server catalog price; proposed LKR-only initial release. Do not invent prices, exchange rates or zero-price fallback. | Mandatory before enabling orders. |
+| BD-02 | Plan prices and supported currencies? Finance/product owner. | LKR is approved for local development under Stage 02; commercial price points and purchaseable production catalogue remain unapproved. | Use only exact server catalogue prices and approved LKR; no production catalogue or amount cap is approved by local fixtures. Do not invent prices, exchange rates or zero-price fallback. | Mandatory before enabling orders. |
 | BD-03 | Maximum order/payment/refund amount and PayHere account limit? Finance + provider account owner. | `numeric(12,2)` technical maximum is 9,999,999,999.99; PayHere merchant maximum is unverified. | Approve a finite cap no greater than schema/provider limits and enforce at order, provider request and refund. | Mandatory before checkout. |
 | BD-04 | PayHere checksum vs original-byte signature requirement? Security owner. | Official Checkout API documents MD5 over selected fields plus MD5 of secret; not HMAC/raw body, omits payment ID and freshness. Canonical `SEC-BUSINESS-002` requires original-byte signature. | Select a provider meeting the canonical control, or document and approve a narrowly scoped PayHere exception with residual-risk assessment. Do not silently mark equivalent. | Hard blocker before any PayHere callback can grant payment. |
 | BD-05 | PayHere checkout Referer vs global no-referrer? Security + frontend owner. | Official Checkout docs warn of missing Referer; current global response policy is `no-referrer`. | Preserve global privacy; verify a checkout-only origin-only solution and exact browser behavior, or choose another provider. | Hard blocker before hosted checkout. |
@@ -49,10 +49,10 @@ discounts, legal invoices, production limits or PayHere commercial checkout.
 | BD-16 | PII encryption, retention, legal hold and deletion schedule? Privacy/legal/security owner. | Hosted checkout needs billing contact fields; no billing privacy retention policy exists. | Minimize and encrypt contact snapshot; never log raw provider payload; no cleanup until approved. | Mandatory before production PII persistence. |
 | BD-17 | Exact notification delivery behavior and operator SLA? Operations/product owner. | `platform.notification_deliveries` is durable, but current delivery adapter is unavailable and `processNext()` does not deliver. | Commit notice request with state; expose delivery status internally; do not promise email delivery. | Mandatory before promising outbound email. |
 | BD-18 | Provisioning eligibility/readiness contract. Platform/Phase 07 owner. | Stage 05 defines versioned durable eligibility, privileged claim/ack, lease fencing, bounded retry and readiness-only first activation. | Ordinary runtime cannot acknowledge readiness; actual provisioning is excluded and requires a dedicated reviewed consumer identity. | Local contract defined; Phase 07 implementation, grants, SLA and end-to-end release evidence remain required. |
-| BD-19 | Migration history and billing runtime grants in each environment? DBA/operations. | Repository billing stream is V1 schema-only; actual target histories are not inspected during documentation stage. | Query/verify each target history/checksum and exact Flyway locations; keep administrator/migration/runtime identities distinct; do not assume V2. | Mandatory before migration work. |
+| BD-19 | Migration history and billing runtime grants in each environment? DBA/operations. | Local platform V1–V37 and billing V1–V24 histories/checksums and restricted identities are verified through Stage 07. Production target histories and populated upgrades remain unverified. | Query/verify each target history/checksum and exact Flyway locations; keep administrator/migration/runtime identities distinct; do not assume V2. | Mandatory before migration work. |
 | BD-20 | PayHere callback retry, response/ack and provider status semantics? Provider account owner. | Reviewed page does not specify callback retry/ack or a signed event ID/timestamp. | Verify official current account contract and sandbox before choosing ack semantics; durable inbox handles replays. | Mandatory before callback deployment. |
 | BD-21 | Customer/company billing data views and dashboard privacy? Business/security owner. | Existing frontend is a prototype using browser local storage; not an authority-backed billing portal. | New server DTOs require explicit permissions, redaction, pagination and no-store; do not reuse local role storage. | Mandatory before UI release. |
-| BD-22 | Operational kill switch, alert thresholds, response and backup/restore SLA? Operations/security owner. | No billing runbook/traffic data exists. | Server-side checkout/refund disablement that preserves history; define measurable alert and recovery thresholds after load/provider evidence. | Mandatory before live release. |
+| BD-22 | Operational kill switch, alert thresholds, response and backup/restore SLA? Operations/security owner. | Stage 07 documents local recovery/containment procedures; approved production traffic, alert thresholds, restore evidence and SLAs remain unavailable. | Server-side checkout/refund disablement that preserves history; define measurable alert and recovery thresholds after load/provider evidence. | Mandatory before live release. |
 
 ## Stage 03 owner acceptance — S03-ACCEPT-01
 
@@ -176,3 +176,30 @@ SonarCloud gates remain open. LIVE and real refunds stay blocked. Stage 08 is
 ready for a separate local review prompt, not production deployment or automatic
 implementation. Canonical evidence is in the
 [Stage 07 handoff](phase06-stage07-security-integration-verification.md).
+
+## Stage 08 and overall Phase 06 local closure — S08-ACCEPT-01
+
+The project owner's Stage 08 prompt explicitly authorizes local acceptance,
+overall Phase 06 local development closure, its relevant local commit and Phase 07
+scope-review readiness after mandatory local criteria pass. Those criteria passed
+on 2026-12-03 UTC: 20/20 canonical Stage 08 checks; all 34 existing release checklist
+items reconciled; reused unchanged Stage 07 Maven 584/584 across 53 suites; fresh
+Node guards 47/47; documentation/Git validation. Documentation-only changes do not
+invalidate the accepted Maven evidence; no new Maven, remote CI, SonarCloud or
+external provider execution is claimed. See the
+[Stage 08 handoff](phase06-stage08-final-acceptance.md).
+
+S08-ACCEPT-01 is effective for local development only. Historical Stage 02
+commercial-incomplete status, the approved Stage 03 replacement checklist and the
+one-time V15 formatting exception remain recorded; no further waiver or migration
+edit is authorized. All 33 unchecked release criteria and production gates remain
+open: independent human review under S07-REVIEW-01; SEC-BUSINESS-002; external
+PayHere; commercial prices/caps/refund methods/windows/fees/provider capability;
+reviewed financial role assignments; populated migrations; Phase 12 isolation,
+restore and independent audit; remaining business/legal/security/operations
+approvals; remote CI and SonarCloud. LIVE and real refunds remain blocked.
+
+Phase 07 is ready for scope review only, reusing BD-18's durable eligibility/
+readiness contract. Actual tenant provisioning, dedicated consumer identity and
+grants, tenant migration orchestration and end-to-end acceptance are not implemented
+or approved by this closure. No deployment, push or Phase 07 implementation occurs.

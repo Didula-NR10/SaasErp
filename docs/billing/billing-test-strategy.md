@@ -1,15 +1,18 @@
 # Billing test strategy
 
-Status: Stage 03 local development acceptance is PASS under project-owner
-decision S03-ACCEPT-01 (2026-12-02). The reconstructed 38-scenario checklist
-is now the approved canonical acceptance baseline; its 38/38 evidence and
-fresh Maven 454/454 / Node 47/47 results are recorded in the
-[Stage 03 handoff](phase06-stage03-payment-simulator.md). The original
-checklist remains unavailable after documented searches; its replacement is
-an explicit documentation exception without a functional or security waiver.
-PayHere, populated V11/V15 migration fixtures and release gates remain
-unverified. Full verification counts are reported from the actual final run,
-not inferred from the previous Stage 02 baseline.
+Status: Phase 06 Stage 07 local verification passed under S07-ACCEPT-01:
+584/584 Maven tests across 53 suites, zero failures/errors/skips, Node 47/47.
+The [Stage 07 handoff](phase06-stage07-security-integration-verification.md) is
+the execution source; the [Stage 08 handoff](phase06-stage08-final-acceptance.md)
+records S08-ACCEPT-01, local Phase 06 closure (20/20) and all open production gates. Documentation-only Stage 08 reuses
+that unchanged evidence and runs local guards/documentation/Git checks; application,
+test or verification-configuration changes require affected verification and the
+mandatory full Maven pass after stabilization. No such changes are required here.
+
+S03-ACCEPT-01's approved reconstructed 38-scenario baseline remains canonical;
+the original checklist remains unavailable. Independent human review under
+S07-REVIEW-01, SEC-BUSINESS-002, external PayHere, populated legacy upgrades,
+commercial approvals, Phase 12, remote CI and SonarCloud remain release gates.
 
 ## Test principles
 
@@ -92,4 +95,6 @@ Record separately:
 - tests not run and their blocker.
 
 Do not report local configuration as proof of remote GitHub Actions or provider
-behavior. Current Stage 01 ran no Maven, Node, database or provider tests.
+behavior. Stage 01 historically ran no Maven, Node, database or provider tests. Later local
+execution is recorded only in its canonical stage handoffs; no external provider
+or remote result is inferred from local success.

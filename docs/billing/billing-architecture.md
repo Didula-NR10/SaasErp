@@ -21,10 +21,11 @@ authenticator or HTTP route and cannot mutate financial or tenant state.
 Enabled LIVE/production configurations remain blocked. Current scope and
 canonical acceptance evidence are in the [Stage 04A handoff](phase06-stage04a-payhere-foundation.md).
 
-Status: Phase 06 Stages 02-03 have source implementations. The current module
-supports server-priced orders and an explicitly enabled development/test
-simulator only. No external provider communication, subscription activation
-or tenant provisioning is implemented.
+Status: Phase 06 local development is closed under S08-ACCEPT-01 after Stage 07
+verification and Stage 08 acceptance/CI-CD review. Stages 04–06 implement sandbox
+checkout/callback/retrieval, subscription/entitlement and administrative/refund
+workflows. Real provider integration is externally unverified; LIVE and real
+refund execution remain blocked. Actual provisioning remains Phase 07.
 
 ## Current implementation boundary
 
@@ -39,13 +40,16 @@ does not grant a subscription or entitlement. The simulator's provider-side
 record is process-local; a restart can leave inbox items requiring
 reconciliation.
 
-The flowcharts below describe the future PayHere/Phase 07 design, not current
-behavior. Stage 04B implements sandbox checkout/callback receipts only. Stage 04C adds sandbox provider verification; refund execution, subscriptions
-and provisioning remain unimplemented and release-gated.
+The flowcharts combine implemented billing contracts with the future Phase 07
+provisioner. Stages 04C/05/06 now provide independent sandbox confirmation,
+PostgreSQL-authoritative paid periods, readiness eligibility/outbox and platform
+administration. Real refunds remain unconditionally disabled; actual provisioning
+is not implemented. See the [Stage 08 reconciliation](phase06-stage08-final-acceptance.md)
+for current local evidence and outstanding production gates.
 
 ## Module boundaries and reuse
 
-Add a billing feature under `com.saaserp.erp.platform.billing` with only the
+The billing feature exists under `com.saaserp.erp.platform.billing` with only the
 needed `api`, `application`, `domain` and `infrastructure` packages. Domain
 types remain framework-independent; application defines ports; controllers
 consume application use cases; infrastructure owns JDBC, PayHere protocol and

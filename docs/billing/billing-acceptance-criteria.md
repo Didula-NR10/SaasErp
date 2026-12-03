@@ -1,5 +1,18 @@
 # Billing acceptance criteria
 
+## Current local reconciliation
+
+**Stage 08 and overall Phase 06 local development: PASS — S08-ACCEPT-01.**
+Canonical local acceptance 20/20; retained Maven 584/584 (53 suites), fresh Node
+47/47 and documentation/Git checks passed. No new Maven execution or remote
+verification is claimed. The complete reconciliation is in the
+[canonical Stage 08 handoff](phase06-stage08-final-acceptance.md). It maps every
+existing release checkbox (R01–R34) to retained local evidence and outstanding
+production dependencies. The 33 unchecked release criteria and one checked
+historical item below are deliberately unchanged. Local development acceptance
+does not mark these combined release requirements satisfied. Independent human
+review remains mandatory before production under S07-REVIEW-01.
+
 **Stage 04 local development: PASS — S04D-ACCEPT-01, 2026-12-03 UTC.**
 Implementation acceptance remains 72/72 (04A 30, 04B 18, 04C 24); Stage 04D’s
 16/16 final verification checks also passed. Fresh Maven 541/541 across 49 suites,

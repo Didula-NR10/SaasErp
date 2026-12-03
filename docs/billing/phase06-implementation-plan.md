@@ -1,6 +1,6 @@
 # Phase 06 implementation plan
 
-Status: **Stage 07 PASS — local development closure, S07-ACCEPT-01 (2026-12-03 UTC)**.
+Status: **Stage 08 PASS — S08-ACCEPT-01; overall Phase 06 local development CLOSED (2026-12-03 UTC)**.
 Stage 04 remains PASS under S04D-ACCEPT-01.
 
 Stage 03: **PASS — accepted with documented checklist replacement**
@@ -39,8 +39,16 @@ See the [Stage 07 handoff](phase06-stage07-security-integration-verification.md)
 S07-REVIEW-01 retains independent human code/security review as a mandatory
 production release gate, without blocking local Stage 07 acceptance. Automated
 verification is not independent human review.
-Next: **Stage 08 — Final acceptance and CI/CD: READY for a separate local review
-prompt; not started.** Production dependencies remain open.
+**Stage 08 — PASS, S08-ACCEPT-01 (2026-12-03 UTC).** Canonical local
+acceptance 20/20; all 34 existing release checklist items reconciled without
+clearing production gates. Reused unchanged Stage 07 Maven 584/584 (53 suites),
+fresh Stage 08 Node 47/47 and documentation/Git validation passed. See the
+[Stage 08 handoff](phase06-stage08-final-acceptance.md). No application, test,
+workflow, scanner configuration or migration changes; Maven was not rerun.
+**Overall Phase 06 local development is CLOSED. Production release remains NO-GO.**
+Next: **Phase 07 — tenant provisioning integration: READY for scope review only;
+not started.** Dedicated consumer identity/grants and actual end-to-end provisioning
+remain dependencies; no migration identity may become a deployed consumer identity.
 Actual provisioning remains Phase 07.
 Stage 03 remains simulator-only: no PayHere integration, subscription or
 entitlement activation, or provisioning. Readiness is not provider/security
@@ -76,20 +84,18 @@ external-provider and production release gates remain open.
   Spring sessions, React/Vite, and Flyway remain the architecture.
 - The Stage 02 implementation adds platform V29-V32 and billing V2-V7.
   Stage 03 adds platform V33 and billing V8-V11; these are additive and must
-  retain their applied checksums.
-- Billing domain/application/API/infrastructure code now exists under the
-  modular monolith. No external provider adapter or entitlement integration
-  exists.
-- Phase 05 V14 defines stable product/plan-version records, but current plan
-  versions are unconfigured drafts, products do not support provisioning, and
-  publishing remains unavailable until trusted platform step-up exists.
-  Checkout must remain unavailable until a plan is published, price-approved,
-  and provisioning support is independently accepted.
-- The current authentication query uses `platform.auth_companies.entitled`.
-  This legacy boolean cannot become a second source of billing truth. Before
-  paid operations are enabled, replace/extend the authoritative entitlement
-  decision with current billing-period validation in a restricted database
-  contract; do not implement a best-effort flag synchronizer.
+  retain their applied checksums. Current accepted central histories extend through
+  platform V37 and billing V24; all earlier migration bytes remain immutable.
+- Billing layers now implement sandbox checkout/callback/independent retrieval,
+  durable reconciliation, paid periods/current entitlements and platform financial
+  administration. Real refunds and LIVE remain blocked; external provider verification
+  and actual Phase 07 provisioning remain outstanding.
+- Phase 05 defines stable product/plan versions and hardware-step-up publishing.
+  Production catalogue/prices/caps and actual provisioning support still need
+  approval; local synthetic published fixtures are not commercial catalogue approval.
+- Stage 05 replaced legacy `auth_companies.entitled` paid authority with a
+  PostgreSQL current-period contract. No flag synchronizer or positive entitlement
+  cache is an authority; legacy companies receive no fabricated periods.
 - PayHere's official documented notification checksum is MD5 over selected
   form fields, not an HMAC or a signature over the raw body. This conflicts
   with `SEC-BUSINESS-002`'s current original-byte signature requirement.
@@ -120,14 +126,14 @@ duplication analysis.
 | 05 - Subscription and entitlement | PASS — S05-ACCEPT-01: 556/556 Maven, 47/47 Node, 24/24 acceptance. Approved 720-hour readiness/renewal policies and current-period authority replace legacy boolean paid access; no automatic refund/access mutation. | Subscription/period aggregate, current-writer entitlement port, access checks, transactional integration outbox. | Entitlement follows a verified transaction and owner-approved activation rule; current access check is fail closed and time-bounded; no scheduler-only expiry. | Concurrency, exact UTC boundary, early/late renewal, clock, expiry, revoked/suspended and DB outage integration tests. | A period is granted once per paid order; validity is checked on every protected request. Excludes actual tenant schema provisioning. |
 | 06 - Billing administration, reconciliation and refunds | PASS — S06-ACCEPT-01: 580/580 Maven, 47/47 Node, 24/24 acceptance. Separate unassigned permissions and independent approval; real execution blocked pending commercial/provider approval. | Permission-gated dashboard, investigation cases, reconcile operations, refund request/approval/execution flows. | Separate request/approve/execute; operation-bound step-up and applicable independent approval; no blind retries on unknown provider result; append-only evidence. | Two-person controls, role revocation, provider unknown outcomes, refund caps, cross-company denial and reconciliation discrepancy cases. | Financial mutation has one auditable outcome and cannot exceed paid balance. Excludes automatic recurring charging, unsupported partial refunds and legal/accounting certification. |
 | 07 - Security and integration testing | PASS — S07-ACCEPT-01: 584/584 Maven, 47/47 Node, 24/24 local acceptance. Independent human review remains a mandatory production gate under S07-REVIEW-01. | Full regression evidence, threat-model review, independent code/security review and recovery runbooks. | No weakened tests/scanners/privileges; verify DB privilege and callback bypass scope; preserve CI gates. | Full Maven verification plus Node guard suite; real PostgreSQL and Redis; concurrency/outage/restore, HTTP and architecture tests. | All applicable P0 controls have evidence; existing 401/47 baselines remain. Excludes claims of physical payment-provider/live review without evidence. |
-| 08 - Final acceptance and CI/CD | Requires Stage 07, owner/legal/operations decisions and live merchant readiness. | Owner acceptance, reviewed prices/policies, production secret and network readiness, CI/monitoring/recovery evidence. | Independent production release approval, environment separation, key rotation, backups, audit preservation and provider allowlisting. | GitHub Actions, staging/sandbox evidence, deployment/configuration checks, rollback/reconciliation exercise. | Security owner, business owner and operations approve; live integration is explicitly verified. Excludes automatic production enablement from a green unit-test result. |
+| 08 - Final acceptance and CI/CD | Local PASS — S08-ACCEPT-01: 20/20; reused Maven 584/584, fresh Node 47/47 and docs/Git validation. Production still requires owner/legal/operations, live merchant and hosted quality-gate evidence. | Owner acceptance, reviewed prices/policies, production secret and network readiness, CI/monitoring/recovery evidence. | Independent production release approval, environment separation, key rotation, backups, audit preservation and provider allowlisting. | GitHub Actions, staging/sandbox evidence, deployment/configuration checks, rollback/reconciliation exercise. | Security owner, business owner and operations approve; live integration is explicitly verified. Excludes automatic production enablement from a green unit-test result. |
 
 ## Recommended implementation order
 
 1. Stage 03 local verification and owner acceptance are complete. Preserve
    the accepted Stage 04A/04B baselines, evidence and additive migration history;
    preserve accepted Stage 04D/overall Stage 04 and Stage 05 evidence; preserve
-   Stage 06/07 acceptance and await a separate Stage 08 final acceptance/CI-CD prompt.
+   Stage 06/07/08 acceptance and begin only a separately prompted Phase 07 scope review.
 2. Resolve the decision and compatibility gates in
    [billing-business-decisions.md](billing-business-decisions.md).
 3. Obtain explicit security acceptance of the PayHere protocol before any
@@ -140,7 +146,7 @@ duplication analysis.
    own approval gates.
 
 Each stage is independently reviewable. Stage 04A and 04B are locally verified
-and owner accepted; 04C is locally verified and owner accepted; 04D and overall Stage 04 are locally accepted under S04D-ACCEPT-01. Stage 05 is locally accepted under S05-ACCEPT-01; Stage 06 is locally accepted under S06-ACCEPT-01; Stage 07 is locally accepted under S07-ACCEPT-01; Stage 08 is ready for a separate local review prompt and is not started. Simulator acceptance is not PayHere
+and owner accepted; 04C is locally verified and owner accepted; 04D and overall Stage 04 are locally accepted under S04D-ACCEPT-01. Stage 05 is locally accepted under S05-ACCEPT-01; Stage 06 is locally accepted under S06-ACCEPT-01; Stage 07 is locally accepted under S07-ACCEPT-01; Stage 08 and overall Phase 06 local development are closed under S08-ACCEPT-01; Phase 07 is ready only for scope review. No production release is approved. Simulator acceptance is not PayHere
 verification or production approval.
 
 ## Documentation set
