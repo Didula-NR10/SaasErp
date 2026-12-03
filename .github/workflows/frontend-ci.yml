@@ -32,7 +32,7 @@ jobs:
           cache: npm
           cache-dependency-path: Frontend/package-lock.json
       - name: Install locked dependencies including native optional bindings
-        run: npm ci --include=optional
+        run: npm ci --include=optional --ignore-scripts
       - name: Lint
         run: npm run lint
       - name: Build

@@ -40,7 +40,7 @@ test('backend preserves bootstrap, clean certificates and full tests with bounde
 });
 test('frontend enforces locked optional dependencies, lint, build and honest test reporting',()=>{
  const text=read('.github/workflows/frontend-ci.yml');
- for(const item of ['node-version: \'22\'','Frontend/package-lock.json','npm ci --include=optional','npm run lint','npm run build','npm test','No frontend test script exists'])assert.ok(text.includes(item));
+ for(const item of ['node-version: \'22\'','Frontend/package-lock.json','npm ci --include=optional --ignore-scripts','npm run lint','npm run build','npm test','No frontend test script exists'])assert.ok(text.includes(item));
  assert.doesNotMatch(text,/continue-on-error|npm install|--no-optional|--omit=optional/);
 });
 test('Dependabot covers npm, Maven and Actions without ignore rules or automerge',()=>{

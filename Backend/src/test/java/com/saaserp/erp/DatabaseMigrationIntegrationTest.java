@@ -814,9 +814,8 @@ class DatabaseMigrationIntegrationTest {
         UUID unsupportedProduct = migrationFixtures.queryForObject("""
                 SELECT id FROM platform.catalog_products WHERE code='mobile_shop'
                 """, UUID.class);
-        SQLException assignmentFailure = assertThrows(SQLException.class, () -> {
-            try (Connection connection = DriverManager.getConnection(
-                    testMigrationUrl, testMigrationUsername, testMigrationPassword)) {
+        try (Connection connection = DriverManager.getConnection(
+                testMigrationUrl, testMigrationUsername, testMigrationPassword)) {
                 connection.setAutoCommit(false);
                 try {
                     UUID companyId = UUID.randomUUID();
@@ -840,15 +839,15 @@ class DatabaseMigrationIntegrationTest {
                         profile.setString(5, "Test City");
                         profile.setString(6, "catalog-" + companyId.toString().substring(0, 12));
                         profile.setObject(7, unsupportedProduct);
-                        profile.executeUpdate();
+                        SQLException assignmentFailure = assertThrows(SQLException.class, profile::executeUpdate);
+                        assertThat(assignmentFailure.getSQLState()).isEqualTo("23514");
                     }
-                } catch (SQLException failure) {
+                } finally {
                     connection.rollback();
-                    throw failure;
                 }
-            }
-        });
-        assertThat(assignmentFailure.getSQLState()).isEqualTo("23514");
+        } catch (SQLException unexpected) {
+            throw new AssertionError("Unsupported-product fixture setup or cleanup failed", unexpected);
+        }
 
         DataAccessException publicationFailure = assertThrows(DataAccessException.class, () ->
             migrationFixtures.update("""
@@ -1343,19 +1342,19 @@ class DatabaseMigrationIntegrationTest {
     }
 
     private void assertPermissionDenied(String sql) {
-        var exception = assertThrows(SQLException.class, () -> {
-            try (Connection connection = dataSource.getConnection()) {
+        try (Connection connection = dataSource.getConnection()) {
                 connection.setAutoCommit(false);
                 try (Statement statement = connection.createStatement()) {
-                    statement.execute(sql);
-                } catch (SQLException failure) {
-                    connection.rollback();
-                    throw failure;
+                    try {
+                        var exception = assertThrows(SQLException.class, () -> statement.execute(sql));
+                        assertThat(exception.getSQLState()).isEqualTo("42501");
+                    } finally {
+                        connection.rollback();
+                    }
                 }
-                connection.rollback();
-            }
-        });
-        assertThat(exception.getSQLState()).isEqualTo("42501");
+        } catch (SQLException unexpected) {
+            throw new AssertionError("Permission-denial fixture setup or cleanup failed", unexpected);
+        }
     }
 
     private static void assertDatabaseConnectionDenied(

@@ -713,6 +713,73 @@ actions pending; 144 other records still require hosted reanalysis/review, not
 automatic dismissal. The exact 47 CPD-only paths, thresholds, SQL analysis,
 applied migrations, Gitleaks and Frontend CI remain unchanged. No tests rerun.
 
+## Six remaining finding review — 2026-12-03
+
+The owner reports hosted coverage and duplication gates passing. This correction
+preserves the current Sonar scope/autoconfiguration settings, coverage imports,
+47 exact CPD-only exclusions and quality thresholds. No Trivy/Gitleaks setting,
+applied migration, PayHere MD5 implementation or approved Oracle disposition was
+changed. This entry records source review and verification, not remote issue
+dispositions or production release approval.
+
+| Finding | Exact source evidence / correction | Individual disposition |
+| --- | --- | --- |
+| historical-exception-proof.mjs:21; javascript:S4790; AaI8XWEaLLFOOeRFdi59 | SHA-1 is used only to compare raw Git object bytes with the existing 40-hex Git ID. Before parsing or inflation, verifyHistoricalObjects checks the entire archive against independently stored SHA-256 b6a2de76685201f221fe7b60d10ca4d49a7070bb9d20817ad5c1a7ea82f033cf. All 48 objects and existing commit/path/line SHA-256 assertions remain verified. The fingerprint allowlist remains exactly 25 independently asserted historical entries. No authentication/password/payment signature uses this SHA-1 operation. | Recommend approval of this constrained Git compatibility use and individual False positive (or safe hotspot review if presented as a hotspot); owner approval still required. |
+| PayHereCallbackSecurityConfiguration.java:29; java:S4502; AaI8XV-_LLFOOeRFdi30 | The same exact matcher gates the entire chain and CSRF exemption: HTTP POST plus both requestURI and servletPath equal /api/v1/billing/provider-notifications/payhere. NullSecurityContextRepository and STATELESS prevent browser-session authentication; the boundary rejects Cookie and Authorization headers and enforces HTTPS, exact Host, optional same Origin, bounded form body and no query parameters. Provider signature/merchant/order/amount validation, durable replay protection and independent retrieval/reconciliation remain unchanged. GET/suffix and PUT/PATCH/DELETE negative HTTP cases are verified. | Recommend individual False positive/safe hotspot review; no scope defect found and no production exemption widened. Owner approval still required. |
+| AuthenticationConfig.java:70; java:S5804; AaI8XV_MLLFOOeRFdi31 | DaoAuthenticationProvider explicitly hides user-not-found exceptions; CompanyAuthenticationProvider checks account/MFA state only after password verification. A deterministic spy test verifies one same-parameter Argon2id match for unknown, active, suspended and pending accounts after dummy-hash initialization, with no grant or password upgrade. Real HTTP tests require identical generic 401 responses for known/unknown wrong passwords and identical 429 responses after ten attempts, with no authenticated session. | Recommend individual False positive; owner approval still required. Equal configured password-verification work is verified, not a statistical guarantee of identical end-to-end latency. |
+| frontend-ci.yml:35; githubactions:S6505 | npm ci now retains --include=optional and adds --ignore-scripts. The frontend regression guard requires this command. Clean locked installation, oxlint and Vite build pass without any lifecycle-script exception or trusted-script fallback. Source, lockfile and Action pins remain unchanged. | Code correction; verify closure in hosted reanalysis. |
+| DatabaseMigrationIntegrationTest.java:817 | Only profile.executeUpdate can satisfy the expected SQLException/23514. Connection setup, company fixture insertion, statement preparation, rollback and resource closing are outside assertThrows. Unexpected setup/cleanup SQLExceptions fail the test separately. | Code correction; verify closure in hosted reanalysis. |
+| DatabaseMigrationIntegrationTest.java:1346 | Only statement.execute(sql) can satisfy the expected SQLException/42501. Connection/statement acquisition and rollback/closing cannot satisfy the assertion; rollback remains in finally and resources close through try-with-resources. | Code correction; verify closure in hosted reanalysis. |
+
+Focused Java verification passed **15/15**: seven CompanyAuthenticationProviderTest
+cases, two targeted DatabaseMigrationIntegrationTest cases and six targeted HTTP
+authentication/callback/replay/retrieval/rollback cases. All four relevant Node
+guard suites passed **67/67**. Clean frontend command was
+`npm ci --include=optional --ignore-scripts --prefer-offline --no-audit --no-fund`;
+24 packages installed from the existing lockfile, then `npm run lint` and
+`npm run build` passed. No frontend test runner is configured; no frontend test
+pass is claimed. Existing PostgreSQL/Redis services and dependency caches were
+reused. The single mandatory full offline Maven verification passed **592/592
+tests across 56 suites**, with zero failures/errors/skips, including 14 ArchUnit
+tests and all 38 account-protection integration cases. Fresh reports/execution
+data were used; no full-suite rerun was needed. Logs are
+`/tmp/sonar-six-focused-java.log`, `/tmp/sonar-six-full-java.log`,
+`/tmp/sonar-six-node.log`, and `/tmp/sonar-six-frontend-{install,lint,build}.log`.
+Git diff validation passed. Hosted closure of the three code-corrected findings
+still requires reanalysis; the three review recommendations require separate
+individual owner approval.
+
+No finding was accepted/dismissed remotely, no Git staging/commit/push/merge was
+performed, and Phase 07 has not started. All existing production release gates
+remain open, including external timing calibration/security review and provider
+verification; the three recommendations above do not constitute their approval.
+
+## Owner approval of the three reviewed findings — 2026-12-03
+
+The project owner explicitly accepts the completed local remediation and approves
+these three individual dispositions based on the documented evidence above:
+
+| Canonical issue ID | Owner-approved disposition | Scope of the decision |
+| --- | --- | --- |
+| AaI8XWEaLLFOOeRFdi59 | Accepted — documented Git SHA-1 compatibility | Historical Git object identity only, independently protected by the pinned SHA-256 archive and existing proof assertions; not approval of SHA-1 for authentication, passwords or payment verification. |
+| AaI8XV-_LLFOOeRFdi30 | False positive | Restricted exact POST server-to-server callback boundary, without browser credential authentication; payment verification, replay protection and reconciliation remain required. |
+| AaI8XV_MLLFOOeRFdi31 | False positive | Verified generic public login responses, equivalent configured Argon2 verification work and account-protection controls. |
+
+The owner's Markdown-escaped `AaI8XV-\_LLFOOeRFdi30` denotes the canonical
+`AaI8XV-_LLFOOeRFdi30`. These approvals supersede the pending-owner-review
+recommendations for these three issues in the preceding review; SHA-1 is approved
+as **Accepted**, rather than the earlier proposed False positive. They authorize
+no disposition of other findings and preserve all prior approvals.
+
+All three remote actions remain **NOT EXECUTED**. Recording owner approval is
+not a claim that SonarCloud status changed, the hosted quality gate passed, or
+production deployment is approved. Security controls, coverage configuration,
+all 47 exact CPD-only exclusions, quality thresholds, applied migrations,
+Gitleaks and Frontend CI remain unchanged. No implementation or test rerun was
+performed, and no Git staging, commit, push or merge occurred. Phase 07 has not
+started. Execution stops after this approval record; all production gates remain
+preserved.
+
 ## Remaining blockers and deferred requirements
 
 Local foundation corrections do not establish successful remote CI/SonarCloud,

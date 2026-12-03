@@ -44,6 +44,25 @@ class CompanyAuthenticationProviderTest {
         assertThatThrownBy(() -> manager.authenticate(input("wrong"))).isInstanceOf(BadCredentialsException.class);
         verify(repository, never()).createGrant(any(), anyLong(), anyString());
     }
+    @Test void unknownAndKnownBadPasswordsPerformEquivalentArgon2VerificationWork() {
+        var repository = mock(IdentityRepository.class);
+        var encoder = spy(config.passwordEncoder());
+        String hash = encoder.encode("correct passphrase");
+        var manager = config.authenticationManager(repository, encoder);
+        when(repository.findAccount("alice@example.com")).thenReturn(Optional.empty());
+        // Initialize Spring's cached dummy hash before comparing steady-state work.
+        assertThatThrownBy(() -> manager.authenticate(input("wrong"))).isInstanceOf(BadCredentialsException.class);
+        for (String status : new String[]{"UNKNOWN", "ACTIVE", "SUSPENDED", "PENDING_ADMIN_APPROVAL"}) {
+            when(repository.findAccount("alice@example.com")).thenReturn(status.equals("UNKNOWN")
+                ? Optional.empty() : Optional.of(account(hash,status,false,false,true)));
+            clearInvocations(encoder);
+            assertThatThrownBy(() -> manager.authenticate(input("wrong"))).isInstanceOf(BadCredentialsException.class);
+            verify(encoder).matches(eq("wrong"),startsWith("$argon2id$v=19$m=65536,t=3,p=1$"));
+            verify(encoder,never()).encode(any());
+        }
+        verify(repository,never()).createGrant(any(),anyLong(),anyString());
+        verify(repository,never()).upgradePassword(any(),anyString(),anyString());
+    }
     @Test void suspendedPendingApprovalUnverifiedMfaAndPrivilegedAccountsCannotCreateSessions() {
         var encoder = config.passwordEncoder();
         String hash = encoder.encode("a sufficiently long password");

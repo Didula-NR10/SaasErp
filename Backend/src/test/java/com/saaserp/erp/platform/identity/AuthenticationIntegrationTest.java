@@ -202,6 +202,23 @@ class AuthenticationIntegrationTest {
             """,Long.class,correlation)).isEqualTo(1L);
         mvc.perform(request(get("/api/v1/auth/session"),A).cookie(csrf.cookie())).andExpect(status().isUnauthorized());
     }
+    @Test void knownAndUnknownLoginFailuresHaveEquivalentPublicResponsesAndAccountLimits() throws Exception {
+        String absent="absent-"+UUID.randomUUID()+"@example.invalid";
+        ownedLimiterIdentities.add(absent);
+        for(String identity:List.of(email,absent)) {
+            var csrf=csrf(A);
+            for(int attempt=0;attempt<10;attempt++) {
+                mvc.perform(form("/api/v1/auth/login",A).cookie(csrf.cookie()).header("X-CSRF-TOKEN",csrf.token())
+                    .param("email",identity).param("password","incorrect"))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(content().json("{\"code\":\"authentication_failed\"}"));
+            }
+            mvc.perform(form("/api/v1/auth/login",A).cookie(csrf.cookie()).header("X-CSRF-TOKEN",csrf.token())
+                .param("email",identity).param("password","incorrect"))
+                .andExpect(status().isTooManyRequests()).andExpect(content().json("{\"code\":\"too_many_requests\"}"));
+            mvc.perform(request(get("/api/v1/auth/session"),A).cookie(csrf.cookie())).andExpect(status().isUnauthorized());
+        }
+    }
     @Test void apiResponsesSetSecurityHeadersAndAllowOnlyTheExactOrigin() throws Exception {
         UUID correlation=UUID.randomUUID();
         var result=mvc.perform(request(get("/api/v1/auth/csrf"),A)
@@ -1633,6 +1650,12 @@ class AuthenticationIntegrationTest {
             .andExpect(status().isForbidden());
         mvc.perform(request(get(com.saaserp.erp.platform.billing.application.HostedPaymentProvider.NOTIFY_PATH),A))
             .andExpect(status().isUnauthorized());
+        for(var method:List.of(org.springframework.http.HttpMethod.PUT,org.springframework.http.HttpMethod.PATCH,
+                org.springframework.http.HttpMethod.DELETE)) {
+            mvc.perform(request(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request(method,
+                    com.saaserp.erp.platform.billing.application.HostedPaymentProvider.NOTIFY_PATH),A)
+                .contentType("application/x-www-form-urlencoded").content(body)).andExpect(status().isForbidden());
+        }
         assertPayHereState(owner,payment,"PENDING",0);
         assertThat(TenantContextHolder.current()).isEmpty();
     }
