@@ -111,11 +111,17 @@ Create packages and classes only when needed.
 
 ## Git and CI
 
-- Only the project owner performs remote Git pushes.
-- Codex must never execute `git push`, force-push, publish branches, merge
-  remotely, or trigger production deployment.
-- Local commit/checkpoint authorization never authorizes remote publication
-  or deployment; provide exact manual commands for the project owner instead.
+- Only the project owner may perform Git operations that modify repository
+  history, staging state or remote repositories. This permanent policy is
+  non-negotiable and overrides all previous conditional commit authorizations.
+- Codex must never execute `git add`, `git commit`, `git push`, `git merge`,
+  `git rebase`, `git reset`, `git tag`, `git stash`, `git cherry-pick`,
+  `git revert`, `git commit --amend`, force-push or remote publishing operations.
+- Codex may perform read-only Git inspection, implementation, testing,
+  security scanning and documentation updates.
+- Leave all implementation changes unstaged and uncommitted for project-owner
+  review. Do not undo, amend or remove existing commits.
+- Codex must never trigger production deployment.
 - Use feature branches.
 - Do not commit directly to main.
 - Do not commit environment secrets.
@@ -282,15 +288,17 @@ Do not remove tests, weaken assertions, bypass security guards, introduce fake e
 
 ### 10. Final reporting format
 
-Return only:
+At the end of every implementation task, provide:
 
 1. Implementation status.
-2. Key changes.
-3. Verification results.
-4. Actual blockers.
-5. Remaining production gates.
-6. Next action.
+2. Verification results.
+3. Modified files.
+4. Exact recommended `git add` commands.
+5. Recommended `git commit` command.
+6. Recommended `git push` command when appropriate.
 
 Avoid repeating information already recorded in the canonical handoff.
+Report actual blockers and remaining production gates when applicable.
+Provide Git commands for the project owner to execute; never execute them.
 
 These instructions apply permanently to all subsequent development stages.
