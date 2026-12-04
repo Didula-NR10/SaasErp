@@ -128,7 +128,7 @@
         <dependency>
             <groupId>com.webauthn4j</groupId>
             <artifactId>webauthn4j-metadata</artifactId>
-            <version>0.31.11.RELEASE</version>
+            <version>0.32.1.RELEASE</version>
         </dependency>
         <dependency>
             <groupId>com.eatthepath</groupId>
