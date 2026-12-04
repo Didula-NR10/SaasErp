@@ -36,9 +36,9 @@ test('CI remains read-only and has no production deployment or unsafe PR trigger
 });
 test('backend preserves bootstrap, clean certificates and full tests with bounded headroom',()=>{
  const text=read('.github/workflows/backend-ci.yml');
- assert.match(text,/timeout-minutes: 25/);assert.match(text,/Build and run tests\n        timeout-minutes: 20\n        run: mvn -B -ntp verify/);
+ assert.match(text,/timeout-minutes: 25/);assert.match(text,/Build and run tests\n        timeout-minutes: 20\n        run: \|[\s\S]*?source \"\$RUNNER_TEMP\/hich-migration\.env\"[\s\S]*?mvn -B -ntp verify/);
  assert.ok(text.indexOf('mvn -B -ntp clean')<text.indexOf('generate-admin-test-authenticator-certificates.sh'));
- assert.ok(text.indexOf('generate-admin-test-authenticator-certificates.sh')<text.indexOf('run: mvn -B -ntp verify'));
+ assert.ok(text.indexOf('generate-admin-test-authenticator-certificates.sh')<text.indexOf('          mvn -B -ntp verify'));
  for(const item of ['00_create_roles.sql','02_configure_hich_erp_test.sql','04_create_test_tenant_fixtures.sql','--baseline-central-v1'])assert.ok(text.includes(item));
  assert.doesNotMatch(text,/skipTests|maven\.test\.skip/);
 });
@@ -308,4 +308,21 @@ test('protected Maven rejects library substitution, added files and manifest ide
   if(mutation==='identity')writeFileSync(join(f.root,'installation.json'),'{}');
   assert.throws(()=>validateSealedMaven(f.root,f.policy),/digest changed|file set changed|installation identity/);
  }
+});
+
+test('central migration secrets stay out of ordinary step exports and web container mounts',()=>{
+ const text=read('.github/workflows/backend-ci.yml');
+ const exports=text.match(/\{\n([\s\S]*?)\} >> "\$GITHUB_ENV"/)?.[1];
+ assert.ok(exports);assert.doesNotMatch(exports,/MIGRATION_PASSWORD/);
+ assert.match(exports,/DB_RUNTIME_PASSWORD/);assert.match(exports,/TEST_DB_RUNTIME_PASSWORD/);
+ assert.match(text,/umask 077/);assert.match(text,/run-central-migrations\.sh/);
+ assert.match(text,/verify-execution-boundary\.sh/);assert.match(text,/if: always\(\)/);
+ const compose=read('compose.yml').replaceAll('\r','');
+ const web=compose.split('  web-runtime:')[1]?.split('  central-migration:')[0];
+ assert.ok(web);assert.match(web,/user: "10001:10001"/);
+ assert.match(web,/read_only: true/);assert.match(web,/no-new-privileges:true/);
+ assert.doesNotMatch(web,/MIGRATION|docker\.sock|env_file|\.:\/workspace|\.env/);
+ assert.match(web,/erp-0\.0\.1-SNAPSHOT\.jar:\/app\/erp\.jar:ro/);
+ const migration=compose.split('  central-migration:')[1]?.split('# POSTGRESQL DATABASE')[0];
+ assert.ok(migration);assert.doesNotMatch(migration,/RUNTIME_PASSWORD|docker\.sock|env_file|\.:\/workspace/);
 });

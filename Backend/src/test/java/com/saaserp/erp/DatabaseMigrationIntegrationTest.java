@@ -35,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @SpringBootTest
 @ActiveProfiles("test")
+@org.springframework.context.annotation.Import(com.saaserp.erp.config.PrivilegedMigrationTestConfig.class)
 class DatabaseMigrationIntegrationTest {
 
     @Autowired

@@ -518,3 +518,287 @@ severities and criteria are preserved, and remediation/evidence mappings are
 recorded. Documentation is ready for owner review, not self-approved. All ten
 findings remain OPEN; implementation and adversarial evidence are pending.
 Stage 02B must not begin without separate owner authorization.
+
+## Stage 02B pre-implementation checkpoint — historical blocker (superseded)
+
+Stage 02B is authorized, but no remediation code has been implemented. P07-02
+remains **OPEN / High**. Inspection identified an incompatibility with the existing
+CI initialization; the owner's explicit stop condition applies before workflow edits.
+
+- `.github/workflows/backend-ci.yml` exports both runtime and migration passwords
+  through GITHUB_ENV to subsequent steps. Its standalone CentralSchemaBootstrap
+  commands baseline V1 only; no separate command applies remaining central
+  migrations before `mvn verify` starts application contexts.
+- `FlywayConfig` currently instantiates and initializes platform/billing migrators
+  in the ordinary Spring application. Removing them as required leaves a freshly
+  baselined CI database incomplete; the new compatibility check must reject it.
+- `DatabaseMigrationIntegrationTest` explicitly requires both Flyway beans and
+  their initializers inside the application context. It needs separation into
+  privileged migration verification and unprivileged application verification,
+  retaining the existing integrity/privilege assertions.
+- `compose.yml` delivers development/test migration credentials to the workspace
+  container and mounts the entire repository, including the ignored `.env` path.
+  An environment-only launcher scrub would not establish a secret-file boundary.
+  No secret values were inspected or printed in this checkpoint.
+
+Required owner direction: authorize the narrowly scoped CI initialization and
+credential-delivery adjustment needed to run central migration separately before
+web tests, and isolate web process secrets from privileged test/setup processes.
+Preserve fresh-database bootstrap, restricted identities, fixture/certificate
+setup and independent CI guards; no test, history protection or gate may be waived.
+Do not silently reinterpret the baseline-only command to run migrations or hide
+privileged migration work inside ordinary web initialization.
+
+Verification here is static source inspection only. No process/container boundary,
+compatibility mechanism, privilege negative, authentication/billing regression or
+migration execution result has been established. No Maven suite was run because
+implementation stopped before code changes. No new independently verified security
+finding is asserted; the observed secret co-residency is part of existing P07-02.
+Production secret-delivery verification remains required after local remediation.
+
+Modified file for this checkpoint: this canonical register only. Stage 02B is
+incomplete; execution modes and credentials retain their existing behavior. No
+workflow, application, SQL, migration, container or security-policy changes were
+made. Stage 02C has not begun. Stop for owner review.
+
+## Stage 02B implementation and verification — 2026-12-04
+
+The owner's blocker-resolution authorization permits only necessary backend CI,
+test initialization, Docker and secret-delivery changes. It supersedes the stop
+condition recorded above. **P07-02 remains OPEN / High**, with local remediation
+implemented and verification tracked below; no finding is closed by this entry.
+Stage 02C and tenant provisioning remain disabled/unstarted.
+
+### Execution and credential contracts
+
+| Boundary | Before Stage 02B | Implemented Stage 02B behavior |
+| --- | --- | --- |
+| Ordinary web | Runtime and central migrator credentials; Flyway beans initialize at startup | Explicit HICH_EXECUTION_MODE=web; no production Flyway beans; Boot Flyway auto-configuration excluded; migration/provisioning environment rejected; runtime datasource plus boolean compatibility contract; Hibernate validate retained |
+| Central migration | Ordinary web startup performs migrations | HICH_EXECUTION_MODE=central-migrate; standalone code with no Spring context/listener/workers; only selected restricted migrator credentials delivered by launcher/container; exact platform then billing locations; nonzero sanitized failure |
+| Future provisioning | Placeholder role; no consumer | Explicit provision mode fails closed; no worker, issuer, tenant migration or capability implemented |
+| Trusted tests/developer workspace | Both environments' setup credentials available | Explicit privileged test boundary, not claimed as a production sandbox; original Flyway test graph moved to test-only configuration |
+| Restricted web container | No separate configured boundary | Separate uid 10001, read-only artifact-only mount, dropped capabilities/no-new-privileges, no workspace/.env/secret-file/Docker socket mount; only runtime/Redis credentials delivered |
+| Migration command container | No separate configured boundary | On-demand same artifact, uid 10002, restricted filesystem/capabilities and selected migration environment, no runtime/Redis passwords or HTTP listener |
+
+The two Compose profiles are command execution boundaries, not new microservices.
+Use the existing built `Backend/target/erp-0.0.1-SNAPSHOT.jar`; no image was built
+or downloaded here. The developer workspace remains trusted and retains setup
+credentials. Its ignored `.env` permissions were restricted to 0600 locally;
+its contents were not printed or modified. The restricted container never mounts it.
+Production must supply its own reviewed secret-delivery and host-access controls.
+The migration command retains CentralSchemaBootstrap's existing explicit database/
+identity target map; no new production identity allowlist or administrator fallback
+is introduced. Deployment-specific identities/grants require separate verification.
+
+### Compatibility and integrity
+
+Additive platform V38 and billing V25 establish owner-only compatibility evidence
+and a narrow SECURITY DEFINER boolean function with fixed pg_catalog lookup path,
+revoked PUBLIC execution and explicit runtime grants. No history SELECT or owner
+authority is granted to web. The expected manifest hashes filenames/bytes of the
+packaged approved migration resources; the stored history fingerprint detects
+history changes after validation. This is migrator-owned compatibility evidence,
+not a replacement for Flyway checksum validation or artifact signature verification.
+
+The standalone command obtains a session advisory execution fence, validates the
+restricted identity, withdraws previous attestations for both streams, applies and
+validates each exact stream, rejects unresolved migration states, then publishes
+both attestations in one transaction. Failure cannot publish new success; missing,
+incompatible or altered evidence rejects web startup before Hibernate initialization.
+The explicit V1 baseline command and every applied historical migration stay intact.
+Normal web component scanning cannot instantiate migration datasources.
+
+### CI and changed test semantics
+
+Migration passwords no longer propagate through GITHUB_ENV. A 0600 temporary file
+is available only to trusted setup/test steps and removed after the restricted
+probe and in an always-run cleanup step. This file is not an isolation boundary
+against the trusted runner account. The probe executes the packaged web as uid
+65534, proves secret-file denial and reads that actual uid's process environment.
+The launcher explicitly removes all non-allowlisted variables, since local sudo
+policy was observed to preserve more variables than requested. Failure to inspect
+the actual environment fails the probe; a denied /proc read is never a pass.
+
+CI explicitly applies/attests both databases after unchanged V1 bootstrap and
+before existing clean/generated certificate/full verification steps. The original
+DatabaseMigrationIntegrationTest assertions are retained, with an explicit import
+of the test-only privileged configuration. Its initializer/Hibernate ordering
+assertions now verify that privileged test graph; ordinary web instead depends
+on the compatibility gate and has no Flyway beans. New integration cases use
+actual runtime/migrator logins for evidence integrity and role denial. No test is
+removed, skipped or weakened. Independent Node assertions cover the new delivery
+contract while preserving the original bootstrap, fixture and required full tests.
+
+### Local verification ledger
+
+- Standalone test-database migration: PASS, platform V38/billing V25 validated.
+- Development V1-only schema initialization: PASS; 37 platform and 24 billing
+  migrations applied using the restricted migrator, preserving V1 baseline.
+  This is fresh central-schema evidence, not a new PostgreSQL server installation.
+- Separate-uid packaged web process: PASS; compatible startup without Flyway;
+  actual `.env`/sentinel secret reads denied; disabled/invalid/conflicting modes
+  and migration without credentials fail; actual child environment contains no
+  migration/provisioning/PGPASSWORD values; migration passwords absent from logs.
+- Node guard suites: 81/81 PASS after workflow/launcher changes.
+- Focused Java verification: original migration integrity 37/37, bootstrap 20/20
+  and final execution-boundary 4/4 PASS (61 distinct cases across focused runs).
+- Comprehensive `mvn -o -B -ntp verify`: BUILD SUCCESS; 598 tests, zero failures,
+  errors or skips; 14 architecture tests retained; JaCoCo XML generated.
+  Local duration 19:25. Existing 20-minute verify step and 25-minute job budgets
+  remain unchanged; hosted timing/headroom still requires verification.
+- Rebuilt JAR: standalone migration with selected migrator-only environment PASS;
+  repeated execution validated both streams with zero new migrations and no HTTP.
+  Final web probe PASS, including kernel UID 65534, missing/invalid/disabled/
+  conflicting mode rejection, secret-file denial and actual child environment.
+- Password-value scan of focused/full/artifact verification logs: PASS; no configured
+  password values found. No secrets were emitted by that scan.
+- Applied historical migrations, both original source reports and protected
+  scanner/Maven provisioning files: no tracked changes, verified by read-only Git diff.
+- `git diff --check`, local document links and original 17 criteria / ten OPEN
+  findings consistency checks: PASS. All implementation changes remain unstaged.
+
+An initial overlapping compile/package attempt caused test-compilation failure;
+serial verification supersedes it. No application source was changed to mask that
+failure. An initial probe incorrectly treated a denied /proc read as success;
+that harness error was corrected and the fail-closed probe rerun successfully.
+
+### Remaining acceptance and deployment gates
+
+Hosted backend CI and clean service bootstrap have not run. Docker is unavailable
+in this workspace: Compose mount/identity restrictions have static guard evidence,
+not executed container evidence. Actual image/runtime secret delivery, lack of host
+or daemon escalation access and production compatibility/restore procedures still
+require owner/deployment verification. Keep P07-02 OPEN until sufficient reviewed
+adversarial evidence exists. No new independent security finding is claimed.
+All other findings and original criteria retain their OPEN/pending dispositions.
+
+Runtime credentials still retain their existing reviewed central permissions and
+shared tenant grants; changing tenant authority belongs to 02C. Redis ACL/session,
+billing logic, frontend, scanner configuration, historical exceptions, Sonar scope,
+exclusions, thresholds and protected Maven/tool provisioning are not changed.
+
+### Operator execution and review inventory
+
+Run commands from Backend in the trusted developer/setup boundary:
+
+```bash
+# Preserve the existing explicit V1 bootstrap procedure for fresh schemas first.
+bash ../scripts/run-central-migrations.sh hich_erp
+bash ../scripts/run-central-migrations.sh hich_erp_test
+mvn -o -B -ntp verify
+bash ../scripts/verify-execution-boundary.sh
+```
+
+The migration launcher whitelists the selected environment's DB connection and
+migrator variables; it never forwards runtime/Redis credentials in the child
+environment or command line. The trusted setup account still controls its runner
+and files, which is why ordinary web runs under a different identity. The probe
+requires existing sudo/runuser access and a built artifact; it installs nothing.
+For artifact-only containers, use the separately selected `central-migration` or
+`restricted-runtime` Compose profiles after building/verifying the JAR. Do not run
+the web app inside the privileged workspace and call that an isolated deployment.
+No production ingress/TLS configuration is supplied here.
+
+Changed files for owner review:
+
+- `.github/workflows/backend-ci.yml`: credential-file scope, standalone migration
+  setup, privileged test harness, separate-uid runtime probe and guaranteed cleanup.
+- `.github/scripts/devsecops-foundation.test.mjs`: retain bootstrap/full-test guards
+  and independently assert the new secret-delivery/container contract.
+- `Backend/src/main/java/com/saaserp/erp/ErpApplication.java`: explicit mode selection,
+  fail-closed unsupported modes, no Boot Flyway auto-configuration, safe command failure.
+- Remove `Backend/src/main/java/com/saaserp/erp/config/FlywayConfig.java`; preserve its
+  bean graph/policies as test-only `Backend/src/test/java/com/saaserp/erp/config/PrivilegedMigrationTestConfig.java`.
+- Add `Backend/src/main/java/com/saaserp/erp/config/CentralMigrations.java` and
+  `SchemaCompatibilityConfig.java`: non-HTTP command and pre-Hibernate startup gate.
+- `Backend/src/main/resources/application.properties`: remove migration credentials;
+  retain Hibernate validation and disabled automatic Flyway execution.
+- Add platform `V38__central_runtime_compatibility.sql` and billing
+  `V25__central_runtime_compatibility.sql`; no historical migration edits.
+- `Backend/src/test/java/com/saaserp/erp/DatabaseMigrationIntegrationTest.java`:
+  one explicit privileged-configuration import; all original assertions retained.
+- Add `Backend/src/test/java/com/saaserp/erp/config/ExecutionBoundaryIntegrationTest.java`.
+- Add `scripts/launch-restricted-web.sh`, `scripts/run-central-migrations.sh` and
+  `scripts/verify-execution-boundary.sh`.
+- `compose.yml`: on-demand artifact-only runtime/command boundaries; line endings
+  normalized to LF so new lines pass the repository whitespace check.
+- This canonical design/register: blocker history, current remediation, evidence,
+  changed-file inventory, residual risks and hosted/production gates.
+
+Ignored local `.env` permission change (0600) is not a tracked content change and
+must never be staged. No credentials or generated build artifacts belong in Git.
+
+### Stage 02B conditional-acceptance verification follow-up — 2026-12-04
+
+Owner conditionally accepted the implementation and local regression evidence;
+final acceptance still requires the outstanding container/deployment evidence.
+This follow-up changes only this Stage 02B register entry. No rebuild, Maven run,
+new dependency installation, application change or CI timeout change was performed.
+
+**Exact execution blocker:** command lookup found no docker, podman, nerdctl or ctr.
+Neither DOCKER_HOST nor DOCKER_CONTEXT is configured. No socket exists at
+/var/run/docker.sock, /run/docker.sock, /run/podman/podman.sock,
+/run/user/1000/docker.sock or /run/user/1000/podman/podman.sock.
+Consequently the actual web/migration containers cannot be launched or inspected
+from this workspace. No executed container-isolation or container-startup pass is
+claimed. A trusted environment with an existing Docker daemon/client and the
+verified artifact is required to complete these outstanding checks; no daemon
+socket may be delivered to the web container.
+
+| Outstanding verification | Evidence reused / inspected | Disposition |
+| --- | --- | --- |
+| Actual web/migration container execution | No available client, endpoint or socket | BLOCKED; not executed |
+| Web container migration environment, secret files, privileged mounts and Docker socket denial | Compose explicitly selects runtime/Redis variables, uid 10001, artifact-only read-only mount, no env_file/workspace/socket mount; static guards previously passed | Container negative tests remain UNVERIFIED; static configuration is not proof of running-container state |
+| Migration completion with no HTTP | Retained same-JAR migration log shows both streams validated and no HTTP startup; command constructs no Spring context | Local process evidence retained; actual container verification BLOCKED |
+| Compatible web startup after migration | Retained /tmp/phase07-artifact-web.log records PASS for separate uid, startup, file denial, mode rejection and clean actual environment | Local process evidence retained; actual container verification BLOCKED |
+| Actual restricted database identities | Retained 4/4 ExecutionBoundaryIntegrationTest and 37/37 DatabaseMigrationIntegrationTest results; probes use hich_runtime_test and hich_migrator_test logins directly; development initialization used hich_migrator_dev | Previous real PostgreSQL evidence retained; no superuser SET ROLE substitute; new container verification not performed |
+
+**Deleted file:** Backend/src/main/java/com/saaserp/erp/config/FlywayConfig.java.
+Its production @Configuration registered privileged Flyway data sources and migration
+initializers during ordinary component scanning. Removing it from production is
+necessary to prevent web startup from constructing/executing that privileged graph.
+Its full bean graph is preserved in
+Backend/src/test/java/com/saaserp/erp/config/PrivilegedMigrationTestConfig.java.
+A read-only comparison against HEAD confirmed exact content preservation after
+normalizing only the class name and the test-only annotation. The existing
+DatabaseMigrationIntegrationTest explicitly imports it; all assertions remain.
+The standalone production migration command replaces the old startup behavior.
+
+**CI timeout inspection:** backend-ci.yml retains a 20-minute Maven verification
+step and a 25-minute job timeout. Retained BUILD SUCCESS records 19:25 (1,165 seconds),
+leaving 35 seconds, about 2.9%, against the 1,200-second step limit. If that duration
+were reproduced, the job would have 5:35 for all other work, including setup,
+migrations, probes and analysis. Its dependency preparation and Sonar analysis
+have separate 3-minute and 8-minute caps; those caps are not measured runtimes.
+No hosted run/timing evidence is available in this follow-up. Local timing does
+not establish hosted timing: headroom is narrow and must be assessed against the
+actual hosted critical path. No speculative timeout adjustment was made.
+
+**Exact working-tree inventory:** independently compared Git status with the
+expected 17 paths: seven modified, one deleted, nine untracked, none staged.
+No .env, secret directory, private-key, certificate-store or generated build file
+is included. The ignored local .env remains mode 0600; no contents were read or
+changed in this follow-up.
+
+- `.github/scripts/devsecops-foundation.test.mjs`
+- `.github/workflows/backend-ci.yml`
+- `Backend/src/main/java/com/saaserp/erp/ErpApplication.java`
+- `Backend/src/main/java/com/saaserp/erp/config/CentralMigrations.java`
+- `Backend/src/main/java/com/saaserp/erp/config/FlywayConfig.java`
+- `Backend/src/main/java/com/saaserp/erp/config/SchemaCompatibilityConfig.java`
+- `Backend/src/main/resources/application.properties`
+- `Backend/src/main/resources/db/migration/billing/V25__central_runtime_compatibility.sql`
+- `Backend/src/main/resources/db/migration/platform/V38__central_runtime_compatibility.sql`
+- `Backend/src/test/java/com/saaserp/erp/DatabaseMigrationIntegrationTest.java`
+- `Backend/src/test/java/com/saaserp/erp/config/ExecutionBoundaryIntegrationTest.java`
+- `Backend/src/test/java/com/saaserp/erp/config/PrivilegedMigrationTestConfig.java`
+- `compose.yml`
+- `docs/tenant/phase07-stage01-security-design.md`
+- `scripts/launch-restricted-web.sh`
+- `scripts/run-central-migrations.sh`
+- `scripts/verify-execution-boundary.sh`
+
+Existing 598/598 Java and 81/81 Node results are retained, not rerun or relabelled
+as container evidence. P07-02 remains OPEN / High; Stage 02C has not begun.
+Final local acceptance is still conditional on the missing actual container
+verification or an explicit owner disposition. No Git mutations were performed.
