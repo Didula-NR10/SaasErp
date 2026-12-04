@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,readdirSync} from 'node:fs';
+import {readFileSync,readdirSync,mkdtempSync,writeFileSync,chmodSync,symlinkSync,mkdirSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {validateSonarConfiguration,sonarAnalysisRequired} from './check-sonar-config.mjs';
 import {historicalProofEnvironment,verifyHistoricalObjects} from './historical-exception-proof.mjs';
-import {resolveDependencies,transientCentralThrottle} from './resolve-maven-dependencies.mjs';
+import {resolveDependencies,transientCentralThrottle,mavenDependencyRunner,validateMavenInstallation} from './resolve-maven-dependencies.mjs';
 const read=path=>readFileSync(path,'utf8');
 const workflows=['backend-ci.yml','frontend-ci.yml','security-ci.yml'];
 const pins={
@@ -161,9 +163,102 @@ test('Maven throttle exhaustion and permanent failures stop the scan prerequisit
 test('CI retains Maven cache and bounded prerequisite retry and imports genuine Node coverage',()=>{
  const security=read('.github/workflows/security-ci.yml');
  assert.match(security,/cache: maven/);
- assert.match(security,/Resolve Maven dependencies[\s\S]*?timeout-minutes: 8[\s\S]*?run: node \.\.\/\.github\/scripts\/resolve-maven-dependencies.mjs/);
+ const resolverStep=security.match(/      - name: Resolve Maven dependencies\n[\s\S]*?(?=\n      # Cache only databases)/)?.[0];
+ assert.ok(resolverStep,'Maven dependency prerequisite must exist');
+ assert.match(resolverStep,/timeout-minutes: 8\n        working-directory: Backend\n        run: \|/);
+ assert.ok(resolverStep.includes('          set -euo pipefail\n'
+  +'          node ../.github/scripts/resolve-maven-dependencies.mjs'));
+ assert.doesNotMatch(resolverStep,/continue-on-error|\|\| true|command -v|CI_MAVEN_EXECUTABLE/);
  const backend=read('.github/workflows/backend-ci.yml');
  for(const value of ['--experimental-test-coverage','--test-reporter=lcov','--test-reporter-destination=Backend/target/site/node/lcov.info',
   '-Dsonar.javascript.lcov.reportPaths=Backend/target/site/node/lcov.info','-Dsonar.junit.reportPaths=Backend/target/surefire-reports'])assert.ok(backend.includes(value));
  assert.doesNotMatch(backend,/--test-coverage-exclude|continue-on-error/);
+});
+
+
+function mavenFixture(t) {
+ const anchor=mkdtempSync(join(tmpdir(),'maven-security-'));
+ t.after(()=>rmSync(anchor,{recursive:true,force:true}));
+ const parent=join(anchor,'usr/share'),root=join(parent,'apache-maven-3.10.2');
+ const link=join(anchor,'usr/bin/mvn'),home=join(anchor,'home'),javaHome=join(anchor,'jdk');
+ for(const path of [join(anchor,'usr/bin'),home,join(javaHome,'bin'),...['bin','boot','lib','conf'].map(p=>join(root,p))])mkdirSync(path,{recursive:true,mode:0o755});
+ for(const path of [join(root,'bin/mvn'),join(javaHome,'bin/java')])writeFileSync(path,'fixture; never executed',{mode:0o755});
+ for(const path of ['bin/m2.conf','boot/launcher.jar','lib/core.jar','conf/settings.xml'])writeFileSync(join(root,path),'fixture',{mode:0o644});
+ symlinkSync(join(root,'bin/mvn'),link);
+ return {link,parent,root,home,javaHome,policy:{anchor,owner:process.getuid()}};
+}
+
+test('Maven validation accepts the hosted provider layout and rejects arbitrary installation roots',t=>{
+ const f=mavenFixture(t);
+ assert.equal(validateMavenInstallation(f),join(f.root,'bin/mvn'));
+ for(const root of [join(f.policy.anchor,'workspace'),join(f.parent,'apache-maven-3.10.2-evil')]) {
+  mkdirSync(join(root,'bin'),{recursive:true});writeFileSync(join(root,'bin/mvn'),'fixture',{mode:0o755});
+  rmSync(f.link);symlinkSync(join(root,'bin/mvn'),f.link);
+  assert.throws(()=>validateMavenInstallation(f),/outside trusted installation roots/);
+ }
+});
+
+test('Maven validation rejects writable ancestors, installation directories and library files',t=>{
+ for(const relativePath of ['', 'usr', 'usr/bin', 'usr/share', 'usr/share/apache-maven-3.10.2',
+  'usr/share/apache-maven-3.10.2/bin', 'usr/share/apache-maven-3.10.2/lib/core.jar']) {
+  const f=mavenFixture(t),path=join(f.policy.anchor,relativePath);
+  chmodSync(path,0o777);
+  assert.throws(()=>validateMavenInstallation(f),/writ(?:e|able)|permissions/i);
+ }
+});
+
+test('Maven ownership checks reject a different owner without normalizing permissions',t=>{
+ const f=mavenFixture(t);
+ assert.throws(()=>validateMavenInstallation({...f,policy:{...f.policy,owner:process.getuid()+1}}),/expected UID/);
+});
+
+test('Maven executable validation rejects missing, empty, nonexecutable and linked targets',t=>{
+ for(const mutation of ['missing','empty','nonexecutable','directory','symlink']) {
+  const f=mavenFixture(t),path=join(f.root,'bin/mvn');
+  if(mutation==='missing')rmSync(path);
+  if(mutation==='empty')writeFileSync(path,'');
+  if(mutation==='nonexecutable')chmodSync(path,0o644);
+  if(mutation==='directory'){rmSync(path);mkdirSync(path);}
+  if(mutation==='symlink'){rmSync(path);symlinkSync(join(f.root,'bin/m2.conf'),path);}
+  assert.throws(()=>validateMavenInstallation(f),/ENOENT|nonempty regular executable|execute permission|trusted installation roots/);
+ }
+});
+
+test('Maven distribution rejects symlinked libraries and incomplete configuration',t=>{
+ for(const mutation of ['link','missing-conf']) {
+  const f=mavenFixture(t);
+  if(mutation==='link')symlinkSync(join(f.root,'lib/core.jar'),join(f.root,'lib/alias.jar'));
+  else rmSync(join(f.root,'bin/m2.conf'));
+  assert.throws(()=>validateMavenInstallation(f),/Writable Maven installation entry|Unexpected Maven installation entry type|ENOENT/);
+ }
+});
+
+test('Maven runner allowlists environment, protects Java and retains the account cache home',t=>{
+ const f=mavenFixture(t),calls=[];
+ const injected={CI_MAVEN_EXECUTABLE:'/attacker/mvn',HOME:'/attacker/home',JAVA_HOME:'/attacker/jdk',
+  PATH:'/attacker/bin',MAVEN_OPTS:'-javaagent:/attacker.jar',MAVEN_ARGS:'-DskipTests',MAVEN_SKIP_RC:'',
+  JAVA_TOOL_OPTIONS:'-javaagent:/attacker.jar',JDK_JAVA_OPTIONS:'-javaagent:/attacker.jar',
+  LD_PRELOAD:'/attacker.so',BASH_ENV:'/attacker/rc',NODE_OPTIONS:'--inspect',SECRET_TOKEN:'synthetic'};
+ const previous=Object.fromEntries(Object.keys(injected).map(key=>[key,process.env[key]]));
+ try {
+  Object.assign(process.env,injected);
+  const runner=mavenDependencyRunner((file,args,options)=>{calls.push({file,args,options});return {status:0};},f);
+  const args=['-B','-ntp','-C','dependency:resolve'];
+  assert.deepEqual(runner(args),{status:0});
+  assert.deepEqual(calls,[{file:join(f.root,'bin/mvn'),args,options:{encoding:'utf8',maxBuffer:8*1024*1024,
+   shell:false,env:{HOME:f.home,JAVA_HOME:f.javaHome,PATH:'/usr/bin:/bin',LANG:'C.UTF-8',LC_ALL:'C.UTF-8',MAVEN_SKIP_RC:'1'}}}]);
+ } finally {for(const [key,value] of Object.entries(previous)){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
+ chmodSync(join(f.javaHome,'bin/java'),0o777);
+ assert.throws(()=>mavenDependencyRunner(()=>assert.fail('Must not execute'),f),/write permissions/);
+});
+
+test('Maven runner rejects unsafe cache home and fails before any execution',t=>{
+ const f=mavenFixture(t);chmodSync(f.home,0o777);
+ assert.throws(()=>mavenDependencyRunner(()=>assert.fail('Must not execute'),f),/Unsafe Maven account home/);
+});
+
+test('Maven reported success cannot hide a spawn error or signal',async()=>{
+ for(const result of [{status:0,error:new Error('spawn failed')},{status:0,signal:'SIGTERM'}]) {
+  await assert.rejects(resolveDependencies({run:()=>result,wait:()=>assert.fail('Must not retry')}),/cannot proceed/);
+ }
 });

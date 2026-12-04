@@ -780,6 +780,73 @@ performed, and no Git staging, commit, push or merge occurred. Phase 07 has not
 started. Execution stops after this approval record; all production gates remain
 preserved.
 
+## Maven executable correction and email simplification — 2026-12-04
+
+Implementation complete; final full verification pending. The initial absolute
+path/environment implementation was insufficient: it trusted arbitrary paths and
+inherited JVM/loader/Maven injection variables. The completed resolver uses only
+`/usr/bin/mvn`, requires a root-owned provider link into
+`/usr/share/apache-maven-3.<minor>.<patch>/bin/mvn`, validates root ownership and
+nonwritable parent directories, and checks the complete distribution (including
+boot/lib/configuration) for unexpected ownership, group/other writes, special
+entries and links. The executable must be nonempty, regular and executable.
+It reuses the existing protected-tool validators and validates the protected JDK
+installation before use. Runtime never reads executable/policy overrides from
+CLI arguments or environment variables. In-process fixture/local verification
+seams follow the existing protected-tool test pattern.
+
+Hosted compatibility is based on the official
+[runner image Java-tools installer](https://github.com/actions/runner-images/blob/main/images/ubuntu/scripts/build/install-java-tools.sh),
+which extracts Maven under `/usr/share` and links `/usr/bin/mvn` to it. Unexpected
+future provider layouts fail closed. This relies on the trusted hosted image's
+root-owned Maven distribution; no independent upstream archive attestation is
+claimed. No permission normalization or root execution of Maven is performed.
+
+The child receives only `HOME` (from passwd), protected `JAVA_HOME`, fixed
+`PATH=/usr/bin:/bin`, `LANG`, `LC_ALL`, and `MAVEN_SKIP_RC=1`. No inherited
+credentials, loader/JVM injection variables, Maven arguments/options or shell
+startup settings are forwarded. The real account home preserves setup-java's
+existing `~/.m2` cache/settings; Maven rc scripts are skipped. Cache configuration,
+strict `-C` checksums, fixed 10s/30s bounded Central HTTP 429 retries and fail-closed
+scanner prerequisites remain intact. A reported zero exit with a spawn error or
+signal also fails closed.
+
+The exact multiline workflow command is independently asserted. Regression tests
+cover valid hosted layout, arbitrary roots, writable ancestors/directories/JARs,
+wrong ownership policy, missing/empty/nonexecutable or linked launchers, linked
+libraries, incomplete configuration, unsafe home, protected Java and malicious
+inherited environment. The requested `Contact.validEmail()` is preserved; two
+additional contact tests exercise five accepted addresses (including existing
+local-part dot behavior) and eleven malformed addresses, covering both outcomes.
+
+Verification:
+- All four existing Node guard suites: **75/75**, zero failures/skips, via
+  `node --test .github/scripts/*.test.mjs`; log `/tmp/maven-trust-node-all.log`.
+- Focused contact/payment-provider Java verification: **8/8**, zero
+  failures/errors/skips; `mvn -o -f Backend/pom.xml
+  -Dtest=PayHereHostedPaymentProviderTest test`,
+  log `/tmp/maven-trust-java-focused.log`.
+- One final offline Maven verification: pending; prior 592/592 evidence is retained
+  in `/tmp/valid-email-maven.log` but does not cover the two new tests.
+- Actual offline `dependency:resolve` with `-B -ntp -C` and the restricted child
+  environment: **BUILD SUCCESS**, reusing existing artifacts. Local evidence uses
+  an isolated snapshot of the existing Maven 3.10.2 installation and the cached
+  JDK, with explicit in-process UID-1000 fixture policies. It does not claim that
+  the Dev Container has the root-owned hosted `/usr/bin/mvn` layout. Logs:
+  `/tmp/maven-trust-dependency-execution.log`,
+  `/tmp/maven-trust-child-environment.json`. No dependency download/install needed.
+
+Modified files: `.github/scripts/resolve-maven-dependencies.mjs`,
+`.github/scripts/devsecops-foundation.test.mjs`,
+`.github/workflows/security-ci.yml`,
+`Backend/src/main/java/com/saaserp/erp/platform/billing/application/HostedPaymentProvider.java`,
+`Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereHostedPaymentProviderTest.java`,
+and this canonical handoff. Sonar scope, coverage configuration, the 47 CPD-only
+exclusions, applied migrations, Gitleaks, Trivy scanning logic and quality-gate
+thresholds are unchanged. No staging, commits, pushes, merges, deployment or
+remote issue changes were performed. Hosted CI/SonarCloud confirmation and all
+production gates below remain owner actions; Phase 07 has not started.
+
 ## Remaining blockers and deferred requirements
 
 Local foundation corrections do not establish successful remote CI/SonarCloud,

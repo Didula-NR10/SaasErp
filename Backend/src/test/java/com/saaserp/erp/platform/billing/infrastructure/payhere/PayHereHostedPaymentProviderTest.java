@@ -68,4 +68,25 @@ class PayHereHostedPaymentProviderTest {
             .run(context->assertThat(context).hasFailed());
     }
 
+    @Test void contactAcceptsSupportedEmailShapes() {
+        for (String email : new String[]{"owner@example.invalid", "first.last+tag@sub.example.invalid",
+                "a@b.c", "a..b@example.invalid", "a.@example.invalid"}) {
+            var contact = new HostedPaymentProvider.Contact("Test", "Owner", email, "+94112345678",
+                    "Address", "City", "Country");
+            assertThat(contact.email()).isEqualTo(email);
+        }
+    }
+
+    @Test void contactRejectsMalformedEmailShapes() {
+        for (String email : new String[]{"owner.example.invalid", "@example.invalid", "owner@",
+                "owner@@example.invalid", "owner@example", "owner@.example.invalid",
+                "owner@example.invalid.", "owner@example..invalid", "ow ner@example.invalid",
+                "owner@exam ple.invalid", "owner@exam\u2003ple.invalid"}) {
+            assertThatThrownBy(() -> new HostedPaymentProvider.Contact("Test", "Owner", email, "+94112345678",
+                    "Address", "City", "Country"))
+                    .as("Malformed contact email must be rejected")
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
 }

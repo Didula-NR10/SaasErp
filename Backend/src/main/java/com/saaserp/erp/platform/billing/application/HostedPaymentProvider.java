@@ -25,18 +25,19 @@ public interface HostedPaymentProvider {
         }
         private static boolean validEmail(String value) {
             int at = value.indexOf('@');
-            if (at <= 0 || at != value.lastIndexOf('@') || at == value.length()-1) return false;
-            boolean dot = false, segment = false;
-            for (int i=0; i<value.length(); i++) {
-                char c=value.charAt(i);
-                if (Character.isWhitespace(c)) return false;
-                if (i<=at) continue;
-                if (c=='.') {
-                    if (!segment) return false;
-                    dot=true; segment=false;
-                } else segment=true;
+
+            if (at <= 0 || at != value.lastIndexOf('@')
+                    || at == value.length() - 1) {
+                return false;
             }
-            return dot && segment;
+
+            String domain = value.substring(at + 1);
+
+            return value.chars().noneMatch(Character::isWhitespace)
+                    && domain.indexOf('.') >= 0
+                    && !domain.startsWith(".")
+                    && !domain.endsWith(".")
+                    && !domain.contains("..");
         }
         private static boolean validPhone(String value) {
             if (value.length()<3) return false;
