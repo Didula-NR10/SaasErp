@@ -86,6 +86,13 @@ jobs:
             /usr/local/bin/node .github/scripts/provision-ci-tools.mjs
           echo "JAVA_HOME=/hich-ci-tools/jdk-21" >> "$GITHUB_ENV"
 
+      - name: Provision independently verified protected Maven
+        id: provision-maven
+        if: ${{ steps.provision-tools.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          /usr/bin/sudo /usr/bin/env -i /usr/local/bin/node .github/scripts/provision-maven.mjs
+
       - name: Verify packaged scan security guards
         if: ${{ steps.provision-tools.outcome == 'success' }}
         run: node --test .github/scripts/security-ci.test.mjs .github/scripts/provision-ci-tools.test.mjs .github/scripts/provision-gitleaks.test.mjs .github/scripts/devsecops-foundation.test.mjs
@@ -94,7 +101,7 @@ jobs:
 
       - name: Resolve Maven dependencies
         id: resolve-dependencies
-        if: ${{ steps.provision-tools.outcome == 'success' }}
+        if: ${{ steps.provision-tools.outcome == 'success' && steps.provision-maven.outcome == 'success' }}
         timeout-minutes: 8
         working-directory: Backend
         run: |

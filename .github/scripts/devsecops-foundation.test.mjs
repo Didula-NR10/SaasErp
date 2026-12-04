@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,readdirSync,mkdtempSync,writeFileSync,chmodSync,symlinkSync,mkdirSync,rmSync} from 'node:fs';
+import {readFileSync,readdirSync,mkdtempSync,writeFileSync,chmodSync,symlinkSync,mkdirSync,rmSync,existsSync,lstatSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {MAVEN_ROOT,MAVEN_VERSION,MAVEN_ARCHIVE_SHA512,verifyMavenArchive,provisionMaven,sealMavenInstallation,validateMavenInstallation as validateSealedMaven} from './provision-maven.mjs';
+import {validateProtectedChain} from './provision-ci-tools.mjs';
 import {validateSonarConfiguration,sonarAnalysisRequired} from './check-sonar-config.mjs';
 import {historicalProofEnvironment,verifyHistoricalObjects} from './historical-exception-proof.mjs';
 import {resolveDependencies,transientCentralThrottle,mavenDependencyRunner,validateMavenInstallation} from './resolve-maven-dependencies.mjs';
@@ -163,6 +165,11 @@ test('Maven throttle exhaustion and permanent failures stop the scan prerequisit
 test('CI retains Maven cache and bounded prerequisite retry and imports genuine Node coverage',()=>{
  const security=read('.github/workflows/security-ci.yml');
  assert.match(security,/cache: maven/);
+ assert.match(security,/id: provision-maven\n        if: \$\{\{ steps\.provision-tools\.outcome == 'success' \}\}/);
+ assert.ok(security.includes('/usr/bin/sudo /usr/bin/env -i /usr/local/bin/node .github/scripts/provision-maven.mjs'));
+ assert.ok(security.indexOf('id: provision-maven')<security.indexOf('name: Verify packaged scan security guards'));
+ assert.ok(security.includes("id: resolve-dependencies\n        if: ${{ steps.provision-tools.outcome == 'success' && steps.provision-maven.outcome == 'success' }}"));
+
  const resolverStep=security.match(/      - name: Resolve Maven dependencies\n[\s\S]*?(?=\n      # Cache only databases)/)?.[0];
  assert.ok(resolverStep,'Maven dependency prerequisite must exist');
  assert.match(resolverStep,/timeout-minutes: 8\n        working-directory: Backend\n        run: \|/);
@@ -179,28 +186,24 @@ test('CI retains Maven cache and bounded prerequisite retry and imports genuine 
 function mavenFixture(t) {
  const anchor=mkdtempSync(join(tmpdir(),'maven-security-'));
  t.after(()=>rmSync(anchor,{recursive:true,force:true}));
- const parent=join(anchor,'usr/share'),root=join(parent,'apache-maven-3.10.2');
- const link=join(anchor,'usr/bin/mvn'),home=join(anchor,'home'),javaHome=join(anchor,'jdk');
- for(const path of [join(anchor,'usr/bin'),home,join(javaHome,'bin'),...['bin','boot','lib','conf'].map(p=>join(root,p))])mkdirSync(path,{recursive:true,mode:0o755});
+ const root=join(anchor,'hich-maven-tools'),home=join(anchor,'home'),javaHome=join(anchor,'jdk');
+ for(const path of [home,join(javaHome,'bin'),...['bin','boot','lib','conf'].map(p=>join(root,p))])mkdirSync(path,{recursive:true,mode:0o755});
  for(const path of [join(root,'bin/mvn'),join(javaHome,'bin/java')])writeFileSync(path,'fixture; never executed',{mode:0o755});
  for(const path of ['bin/m2.conf','boot/launcher.jar','lib/core.jar','conf/settings.xml'])writeFileSync(join(root,path),'fixture',{mode:0o644});
- symlinkSync(join(root,'bin/mvn'),link);
- return {link,parent,root,home,javaHome,policy:{anchor,owner:process.getuid()}};
+ const policy={anchor,owner:process.getuid()};
+ sealMavenInstallation(root,policy);
+ return {root,home,javaHome,policy};
 }
 
-test('Maven validation accepts the hosted provider layout and rejects arbitrary installation roots',t=>{
+test('Maven validation accepts only a complete sealed installation',t=>{
  const f=mavenFixture(t);
  assert.equal(validateMavenInstallation(f),join(f.root,'bin/mvn'));
- for(const root of [join(f.policy.anchor,'workspace'),join(f.parent,'apache-maven-3.10.2-evil')]) {
-  mkdirSync(join(root,'bin'),{recursive:true});writeFileSync(join(root,'bin/mvn'),'fixture',{mode:0o755});
-  rmSync(f.link);symlinkSync(join(root,'bin/mvn'),f.link);
-  assert.throws(()=>validateMavenInstallation(f),/outside trusted installation roots/);
- }
+ rmSync(join(f.root,'installation.json'));
+ assert.throws(()=>validateMavenInstallation(f),/ENOENT/);
 });
 
 test('Maven validation rejects writable ancestors, installation directories and library files',t=>{
- for(const relativePath of ['', 'usr', 'usr/bin', 'usr/share', 'usr/share/apache-maven-3.10.2',
-  'usr/share/apache-maven-3.10.2/bin', 'usr/share/apache-maven-3.10.2/lib/core.jar']) {
+ for(const relativePath of ['', 'hich-maven-tools', 'hich-maven-tools/bin', 'hich-maven-tools/lib/core.jar']) {
   const f=mavenFixture(t),path=join(f.policy.anchor,relativePath);
   chmodSync(path,0o777);
   assert.throws(()=>validateMavenInstallation(f),/writ(?:e|able)|permissions/i);
@@ -220,7 +223,7 @@ test('Maven executable validation rejects missing, empty, nonexecutable and link
   if(mutation==='nonexecutable')chmodSync(path,0o644);
   if(mutation==='directory'){rmSync(path);mkdirSync(path);}
   if(mutation==='symlink'){rmSync(path);symlinkSync(join(f.root,'bin/m2.conf'),path);}
-  assert.throws(()=>validateMavenInstallation(f),/ENOENT|nonempty regular executable|execute permission|trusted installation roots/);
+  assert.throws(()=>validateMavenInstallation(f),/ENOENT|nonempty regular executable|execute permission|Writable Maven installation entry|Unexpected Maven installation entry type/);
  }
 });
 
@@ -260,5 +263,49 @@ test('Maven runner rejects unsafe cache home and fails before any execution',t=>
 test('Maven reported success cannot hide a spawn error or signal',async()=>{
  for(const result of [{status:0,error:new Error('spawn failed')},{status:0,signal:'SIGTERM'}]) {
   await assert.rejects(resolveDependencies({run:()=>result,wait:()=>assert.fail('Must not retry')}),/cannot proceed/);
+ }
+});
+
+function fixture(t){
+ const anchor=mkdtempSync(join(tmpdir(),'maven-permission-'));
+ t.after(()=>rmSync(anchor,{recursive:true,force:true}));
+ return {anchor,root:join(anchor,'hich-maven-tools'),policy:{anchor,owner:process.getuid()}};
+}
+function install(f){
+ for(const name of ['bin','boot','lib','conf'])mkdirSync(join(f.root,name),{recursive:true,mode:0o755});
+ writeFileSync(join(f.root,'bin/mvn'),'fixture; never executed',{mode:0o755});
+ for(const name of ['bin/m2.conf','boot/launcher.jar','lib/core.jar','conf/settings.xml'])writeFileSync(join(f.root,name),'fixture',{mode:0o644});
+ return sealMavenInstallation(f.root,f.policy);
+}
+test('Maven independent release identity and protected root are exact reviewed constants',()=>{
+ assert.equal(MAVEN_ROOT,'/hich-maven-tools');assert.equal(MAVEN_VERSION,'3.10.2');
+ assert.equal(MAVEN_ARCHIVE_SHA512,'57d2db6b37e7582119137ade544557bba741b29e62109ef81539a2bdfd6d0e641fdd5d8edb014af1816d0510deac6fac8f347433b3a1aa36316ba85aa77b8119');
+ assert.throws(()=>verifyMavenArchive(Buffer.from('corrupt archive')),/independently pinned SHA-512/);
+});
+test('previously failing writable usr/share stays writable while the separate protected Maven validates',t=>{
+ const f=fixture(t),share=join(f.anchor,'usr/share');mkdirSync(share,{recursive:true});chmodSync(share,0o777);
+ assert.throws(()=>validateProtectedChain(share,f.policy),/unsafe ownership or write permissions/);
+ assert.equal(install(f),join(f.root,'bin/mvn'));
+ assert.equal(validateSealedMaven(f.root,f.policy),join(f.root,'bin/mvn'));
+ assert.equal(lstatSync(share).mode&0o777,0o777);
+});
+test('corrupt Maven archive fails before extraction and leaves no installation',t=>{
+ const f=fixture(t);
+ assert.throws(()=>provisionMaven(f.root,f.policy,path=>writeFileSync(path,'corrupt archive')),/SHA-512/);
+ assert.equal(existsSync(f.root),false);assert.deepEqual(readdirSync(f.anchor),[]);
+});
+test('Maven provisioning rejects writable parents and existing or symlink destinations',t=>{
+ const f=fixture(t);
+ chmodSync(f.anchor,0o777);assert.throws(()=>provisionMaven(f.root,f.policy),/write permissions/);chmodSync(f.anchor,0o700);
+ symlinkSync(join(f.anchor,'missing'),f.root);assert.throws(()=>provisionMaven(f.root,f.policy),/refusing replacement/);rmSync(f.root);
+ install(f);assert.throws(()=>provisionMaven(f.root,f.policy),/refusing replacement/);
+});
+test('protected Maven rejects library substitution, added files and manifest identity changes',t=>{
+ for(const mutation of ['digest','added','identity']){
+  const f=fixture(t);install(f);
+  if(mutation==='digest')writeFileSync(join(f.root,'lib/core.jar'),'substituted');
+  if(mutation==='added')writeFileSync(join(f.root,'lib/additional.jar'),'unexpected');
+  if(mutation==='identity')writeFileSync(join(f.root,'installation.json'),'{}');
+  assert.throws(()=>validateSealedMaven(f.root,f.policy),/digest changed|file set changed|installation identity/);
  }
 });

@@ -847,6 +847,59 @@ thresholds are unchanged. No staging, commits, pushes, merges, deployment or
 remote issue changes were performed. Hosted CI/SonarCloud confirmation and all
 production gates below remain owner actions; Phase 07 has not started.
 
+## Hosted Maven permission regression correction — 2026-12-04
+
+The owner reports that SonarCloud now passes and all seven approved dispositions
+have been applied remotely. No Sonar setting or remote disposition is changed by
+this correction. That report supersedes the older pending-hosted-Sonar statements
+above; remaining production release requirements are preserved.
+
+Comparison: `356a12c^` resolved dependencies through PATH and did not validate
+`/usr/share`; `356a12c` required the provider installation and all its parents to
+be protected. Hosted `/usr/share` is writable and correctly fails the unchanged
+shared validator. That new provider-tree assumption caused the regression.
+
+Correction: independently authenticated Maven **3.10.2** is staged privately and
+installed root-owned under `/hich-maven-tools`, using the existing protected-tool
+validators. The SHA-512 pin was retrieved separately from
+[Apache Archive](https://archive.apache.org/dist/maven/maven-3/3.10.2/binaries/apache-maven-3.10.2-bin.tar.gz.sha512)
+and [Maven Central](https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.2/apache-maven-3.10.2-bin.tar.gz.sha512),
+then matched against the downloaded archive. A protected manifest records every
+installed file digest; runtime rechecks ownership, permissions, file inventory
+and digests. No hosted provider permissions are readjusted or trusted. Provisioning
+runs as root; dependency resolution still runs unprivileged with the protected
+Java installation, existing account/cache home and restricted child environment.
+Strict checksums, bounded HTTP 429 retries and fail-closed scan prerequisites are
+preserved. This correction supersedes the provider-path design described above.
+
+Verification: all existing Node guards plus focused provisioning regressions
+passed **80/80**, zero failures/skips (`/tmp/maven-permission-final-node.log`).
+The unchanged instrumented backend Node command also passed **51/51** with LCOV
+outputs isolated in `/tmp/maven-permission-{instrumented-node.log,node-lcov.info}`;
+no coverage configuration or existing Java report was changed. Workflow shell
+syntax and final diff checks passed.
+The previous failure was reproduced against a mode-777 simulated `usr/share`;
+separate protected provisioning and actual cached `-o -B -ntp -C
+dependency:resolve` then passed **BUILD SUCCESS**, leaving that directory mode
+unchanged (`/tmp/maven-permission-dependency-success.log`). The local fixture uses
+an explicit UID-1000 policy; hosted root-owned provisioning still needs CI
+confirmation. An initial Maven 3.9.11 probe could not reuse the newer cache's
+repository-ID metadata and failed closed; pinning the matching verified 3.10.2
+release resolved that local compatibility issue without cache changes.
+
+The previous full Java verification completed **594/594 across 56 suites**, zero
+failures/errors/skips (`/tmp/maven-trust-final-verify.log`), superseding the older
+pending marker above. Java/application/test/migration files remain unchanged in
+this correction; no full Maven verification or Java tests were rerun. Sonar,
+coverage configuration, 47 CPD exclusions, quality thresholds, shared validators,
+Gitleaks, Frontend CI and Trivy scanning code remain unchanged.
+
+Changed files: `provision-maven.mjs` (new), `resolve-maven-dependencies.mjs`,
+`devsecops-foundation.test.mjs` (all under `.github/scripts`),
+`.github/workflows/security-ci.yml`, and this canonical handoff. No local blocker
+remains. Hosted Trivy rerun is required to confirm recovery. No staging, commits,
+pushes, merges, deployment or remote status changes were performed.
+
 ## Remaining blockers and deferred requirements
 
 Local foundation corrections do not establish successful remote CI/SonarCloud,
