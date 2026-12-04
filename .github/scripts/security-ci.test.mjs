@@ -424,7 +424,7 @@ test('analysis configuration classifies tests, imports coverage and excludes onl
   assert.ok(paths.every(path => !/[?*]/.test(path)));
 });
 
-test('Gitleaks exceptions contain only the 25 exact owner-approved historical fingerprints', () => {
+test('Gitleaks exceptions contain only the 34 exact owner-approved fingerprints', () => {
   const expected = [
     'f8732921a9b1127064990557c2eb407c9efbc901:docs/security/phase04-authentication-foundation.md:generic-api-key:107',
     'f8732921a9b1127064990557c2eb407c9efbc901:docs/security/security-acceptance-criteria.md:generic-api-key:191',
@@ -451,10 +451,19 @@ test('Gitleaks exceptions contain only the 25 exact owner-approved historical fi
     'f75520af7b62698e13c0e16ac2ec58b34530372f:docs/security/security-acceptance-criteria.md:generic-api-key:191',
     'a75ff1907dccc0142c2c50378d434e360aba7c2e:docs/security/phase04-authentication-foundation.md:generic-api-key:107',
     'a75ff1907dccc0142c2c50378d434e360aba7c2e:docs/security/security-acceptance-criteria.md:generic-api-key:191',
+    '414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereChecksumTest.java:generic-api-key:12',
+    '414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereConfigurationTest.java:generic-api-key:19',
+    '414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereHostedPaymentProviderTest.java:generic-api-key:14',
+    '414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereMerchantHttpFixture.java:generic-api-key:15',
+    '414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:454',
+    '414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:468',
+    '414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:595',
+    '414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:623',
+    '414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:1571',
   ];
   const actual = readFileSync('.gitleaksignore', 'utf8').trim().split('\n');
   assert.deepEqual(actual, expected);
-  assert.equal(actual.length, 25);
-  assert.equal(new Set(actual).size, 25);
+  assert.equal(actual.length, 34);
+  assert.equal(new Set(actual).size, 34);
   assert.ok(actual.every(value => /^[a-f0-9]{40}:[A-Za-z0-9_./-]+:generic-api-key:[0-9]+$/.test(value)));
 });

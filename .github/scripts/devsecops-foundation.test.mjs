@@ -99,7 +99,7 @@ test('Maven records forked unit and integration tests and CI requires the import
 test('approved exceptions bind only reviewed immutable synthetic or public source lines',async()=>{
  const {createHash}=await import('node:crypto');const {spawnSync}=await import('node:child_process');
  const review=JSON.parse(read('.github/gitleaks-reviewed-findings.json'));
- assert.equal(review.findings.length,21);
+ assert.equal(review.findings.length,30);
  const proof=historicalProofEnvironment();
  try {for(const f of review.findings){
   const [commit,path,rule,line]=f.fingerprint.split(':');assert.equal(rule,'generic-api-key');assert.equal(path,f.file);assert.equal(Number(line),f.line);
@@ -325,4 +325,37 @@ test('central migration secrets stay out of ordinary step exports and web contai
  assert.match(web,/erp-0\.0\.1-SNAPSHOT\.jar:\/app\/erp\.jar:ro/);
  const migration=compose.split('  central-migration:')[1]?.split('# POSTGRESQL DATABASE')[0];
  assert.ok(migration);assert.doesNotMatch(migration,/RUNTIME_PASSWORD|docker\.sock|env_file|\.:\/workspace/);
+});
+
+
+test('all 34 Gitleaks exceptions have an explicit reviewed approval mechanism',async()=>{
+ const {createHash}=await import('node:crypto');const {spawnSync}=await import('node:child_process');
+ const review=JSON.parse(read('.github/gitleaks-reviewed-findings.json'));
+ const originalDocumentation=[
+  ['f8732921a9b1127064990557c2eb407c9efbc901:docs/security/phase04-authentication-foundation.md:generic-api-key:107','aff80dd22062af401e88a425b576e2f994a72b6fba13bc9a4cc2e4b38db6cb2f'],
+  ['f8732921a9b1127064990557c2eb407c9efbc901:docs/security/security-acceptance-criteria.md:generic-api-key:191','af6eceef83638c6a036ecb487d1768cc8dcb4eae5f823db1e3ed67bc36d6efad'],
+  ['c37dab57a60697d5a2c32065200481cbafec813e:docs/security/phase04-authentication-foundation.md:generic-api-key:107','aff80dd22062af401e88a425b576e2f994a72b6fba13bc9a4cc2e4b38db6cb2f'],
+  ['c37dab57a60697d5a2c32065200481cbafec813e:docs/security/security-acceptance-criteria.md:generic-api-key:191','af6eceef83638c6a036ecb487d1768cc8dcb4eae5f823db1e3ed67bc36d6efad'],
+ ];
+ assert.equal(review.findings.length,30);
+ const mechanisms=[...originalDocumentation.map(([fingerprint])=>fingerprint),...review.findings.map(f=>f.fingerprint)];
+ assert.equal(mechanisms.length,34);assert.equal(new Set(mechanisms).size,34);
+ assert.deepEqual(mechanisms.sort(),read('.gitleaksignore').trim().split('\n').sort());
+ assert.equal(review.postSquashApproval.id,'main-ci-recovery-task01-post-squash');
+ assert.equal(review.postSquashApproval.commit,'414ec640936e187b62f94078392911fb755500ce');
+ assert.equal(review.postSquashApproval.fingerprints.length,9);
+ const postSquash=review.findings.filter(f=>f.approvalReference==='main-ci-recovery-task01-post-squash');
+ assert.equal(postSquash.length,9);
+ assert.deepEqual(postSquash.map(f=>f.fingerprint).sort(),[...review.postSquashApproval.fingerprints].sort());
+ assert.ok(postSquash.every(f=>f.fingerprint.startsWith('414ec640936e187b62f94078392911fb755500ce:')));
+ assert.equal(postSquash.filter(f=>f.classification==='explicit synthetic/test literal').length,6);
+ assert.equal(postSquash.filter(f=>f.classification==='public idempotency identifier, not an authentication credential').length,3);
+ assert.equal(review.findings.filter(f=>!f.approvalReference).length,21);
+ const proof=historicalProofEnvironment();
+ try {for(const [fingerprint,sha] of originalDocumentation){
+  const [commit,path,,line]=fingerprint.split(':');
+  const result=spawnSync('git',['show',commit+':'+path],{env:proof.env,encoding:'utf8',maxBuffer:4*1024*1024});
+  assert.equal(result.status,0,'Original documentation proof missing; source withheld');
+  assert.equal(createHash('sha256').update(result.stdout.split('\n')[Number(line)-1]).digest('hex'),sha);
+ }}finally{proof.cleanup();}
 });
