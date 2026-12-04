@@ -925,3 +925,76 @@ S07-REVIEW-01, SEC-BUSINESS-002, PayHere external verification, commercial refun
 approvals, populated migrations, Phase 12 isolation/restore, remaining business/
 security/legal approvals, remote CI and SonarCloud. LIVE and real refunds remain
 blocked. Phase 07 has not started.
+
+
+## Main CI recovery Task 01 — owner-approved post-squash Gitleaks correction
+
+Branch: fix/post-merge-ci-recovery. Phase 07 is paused. This entry records the
+owner's explicit approval of exactly nine verified post-squash exceptions under
+“APPROVED — MAIN CI RECOVERY TASK 01 IMPLEMENTATION”. Prior approvals remain intact.
+
+The pinned Gitleaks 8.30.1 full-history CI scan reproduced nine unapproved findings
+across 87 commits (~16.44 MB), exit 1. All belong to squash commit
+414ec640936e187b62f94078392911fb755500ce and generic-api-key. Squashing changed the
+commit component of each fingerprint and moved some source lines; whole-line
+SHA-256 values still match previously approved immutable source. Six findings are
+synthetic test literals and three are public Idempotency-Key identifiers, not
+authentication credentials. No new/real credential was identified among these nine.
+
+Before editing, every full fingerprint, complete hash and classification was
+compared with the investigation matrix and the squash source. Prior source evidence
+was revalidated using the checksum-pinned historical object archive. All comparisons
+passed. No source line or secret value is reproduced in this report.
+
+| Approved post-squash fingerprint | Classification | Complete source-line SHA-256 |
+| --- | --- | --- |
+| `414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereChecksumTest.java:generic-api-key:12` | explicit synthetic/test literal | `fa24dfdbc5ddc6c7efa51a5a7ef70984a486e919ea0ab3a089f38dba1f107282` |
+| `414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereConfigurationTest.java:generic-api-key:19` | explicit synthetic/test literal | `fa24dfdbc5ddc6c7efa51a5a7ef70984a486e919ea0ab3a089f38dba1f107282` |
+| `414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereHostedPaymentProviderTest.java:generic-api-key:14` | explicit synthetic/test literal | `dfe0c44f3ead1ea4c4dfa8f03f0a18aa6565ba0d7e94ef681c4f9fa9b9ea065d` |
+| `414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereMerchantHttpFixture.java:generic-api-key:15` | explicit synthetic/test literal | `1eb8737cf6a414a9bee456ab747faeca9dfcf84af5b546e3e0395b2ec47da152` |
+| `414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:454` | public idempotency identifier, not an authentication credential | `accd8bb59c9aa984dec7437cc384ad4d92ebe4a14b6c4c397ca5d4946eff5791` |
+| `414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:468` | public idempotency identifier, not an authentication credential | `f8142f9e82900dfcb201fa61a2e2f95242f0b010e1273a77975992bb958d64ab` |
+| `414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:595` | explicit synthetic/test literal | `4fd91a0736095eb7c52ac03987f7e4e4c9601a22f97a6d8662921dc6f0a53187` |
+| `414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:623` | explicit synthetic/test literal | `1491e581e2b4f32935784964f2988b8369018b76b630ec9aacd25b8bb8cc3a1e` |
+| `414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:1571` | public idempotency identifier, not an authentication credential | `bd6d34d350094a21289b14d843299fcb0e62495ffb544fdf0d91f904d831488c` |
+
+The original 25 exception entries are retained byte-for-byte in their original
+order; exactly these nine are appended, total 34. The independent literal expected
+list and count in security-ci.test.mjs are updated together. The reviewed evidence
+retains its original 21 records and original approval, with nine records and a
+separate explicit post-squash approval appended, total 30. A new guard accounts for
+all 34 approvals: four original documentation exceptions, 21 previously reviewed
+records and nine newly approved squash records. All 30 evidence hashes are checked
+against their immutable source, and the original four documentation hashes have
+independent literal assertions. The pinned 48-object proof archive is unchanged.
+
+To avoid recurrence, preserve reviewed commit IDs with non-rewriting merges where
+possible. Squash/rebase results require fresh fingerprint review on the resulting
+history; feature-branch scan success cannot authorize future commit identities.
+Never generate automatic exceptions merely from a path or a synthetic-looking
+value. Keep exact owner-reviewed dispositions and the full-history scan fail closed.
+
+Changed recovery files only: .gitleaksignore;
+.github/gitleaks-reviewed-findings.json; .github/scripts/security-ci.test.mjs;
+.github/scripts/devsecops-foundation.test.mjs; this checkpoint. The pre-existing
+modified tenant register is outside recovery scope and remains untouched.
+No scanner/rule, proof archive, workflow, Trivy, SonarCloud, Maven provisioning,
+application, migration or threshold changes. No Maven tests or Git mutations.
+
+Verification completed locally:
+
+| Check | Result |
+| --- | --- |
+| Before correction, unchanged pinned full-history scan | Gitleaks 8.30.1: 87 commits, nine unapproved findings, exit 1; private redacted report /tmp/post-squash-gitleaks-dAyseC/findings.json. |
+| After correction, same scan mode/version and CI detection configuration | 87 commits, zero unapproved findings, exit 0; private redacted report /tmp/main-ci-recovery-task01-xWkv3l/findings.json. |
+| All affected security guards | node --test .github/scripts/*.test.mjs: 82 passed, zero failures/errors/skips; log /tmp/main-ci-recovery-task01-guards.log. |
+| Exception accounting | Exactly 34 unique entries: original 25 preserved byte-for-byte and nine approved additions. Four legacy documentation approvals plus 30 reviewed records cover every entry. |
+| Evidence preservation | Original 21 evidence records and their approval/scope unchanged; nine exact approved records appended, total 30. Complete hashes match the investigation matrix and immutable source. |
+| Historical proof integrity | Same pinned archive hash and 48 verified Git objects; checksum/corruption rejection guard passes. Original four documentation line hashes independently verified. |
+| Scope and working tree | Exactly five recovery files changed; pre-existing tenant-register edit SHA-256 unchanged; branch remains fix/post-merge-ci-recovery; nothing staged. |
+| Final diff review | git diff --check PASS; literal allowlist/assertion and metadata diffs reviewed; no unintended paths or protected configuration changes. |
+
+No remaining local blocker for this narrow correction. Hosted verification remains
+owner-managed and unverified by this task; no claim of recovery for other CI jobs
+or production readiness. No SonarCloud recovery begins here. Owner performs any
+staging, commit, push or merge after review, excluding the unrelated tenant edit.
