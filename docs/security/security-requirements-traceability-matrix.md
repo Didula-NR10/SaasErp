@@ -31,6 +31,22 @@ Statuses follow the canonical source records. Partial implementation means a bou
 
 Each entry’s release gate means P0 must pass before the applicable feature is exposed; P1 requires completion by its named phase or an approved bounded exception under the baseline policy. No exception silently downgrades mandatory MFA, independent production approval, verified payment or unsupported isolation claims. Existing Phase 03 evidence remains scoped to routed APIs, not fully hostile runtime containment.
 
+### Phase 07 Stage 02A design baseline — 2026-12-04
+
+The owner conditionally approved the [Phase 07 security design](../tenant/phase07-stage01-security-design.md).
+Its amendments and register supplement the Phase 07 roadmap row above. Stage 02
+now proceeds through separately reviewed packages: 02A design/register; 02B
+privileged execution separation; 02C PostgreSQL tenant authority; 02D connection
+and credential lifecycle; 02E billing finalization correction; 02F Redis ACLs;
+02G session serialization/rotation; 02H cache limits; 02I architecture enforcement;
+02J integrated acceptance. This sequence authorizes no subsequent implementation.
+All ten P07 findings remain OPEN with original severities. The canonical design
+preserves all 17 original security criteria from the supplied Stage 00 report,
+with remediation/evidence mappings and the amended Stage 01 contracts. Stage 02A
+is ready for owner review; Stage 02B has not begun. The design also records the
+revised Stage 02–06 roadmap. Both source reports, historical evidence and existing
+requirements remain unchanged. Production ingress/infrastructure stay gated.
+
 ### Phase 05 customer registration approval traceability — proposed
 
 This feature-level mapping supplements, and does not replace or weaken, any of

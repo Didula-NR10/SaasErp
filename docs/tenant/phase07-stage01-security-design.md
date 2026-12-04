@@ -1,0 +1,520 @@
+# Phase 07 — accepted security design and Stage 02A register
+
+Date: 2026-12-04 UTC. Canonical Stage 02A design/handoff.
+
+**Status: conditionally approved architecture; Stage 02A documentation complete for owner review.**
+The owner approved the baseline subject to the amendments below. This is design
+approval, not implementation or finding closure. All ten P07 findings remain
+**OPEN**. Stage 02B is not authorized by this document. Each work package requires
+separate owner review. No production clearance follows from local acceptance.
+
+## Sources and evidence hierarchy
+
+1. The owner's current “PHASE 07 — STAGE 02A: SECURITY DESIGN BASELINE” request,
+   continuing the prior conditional approval, governs this baseline, its eleven mandatory amendments and the revised work packages.
+   It was supplied as a conversation attachment; this document records its
+   durable requirements without depending on an attachment filesystem path.
+2. [AGENTS.md](../../AGENTS.md) governs engineering and owner-only Git operations.
+3. The existing authoritative scheduling reference is the
+   [numbered roadmap crosswalk](../security/security-requirements-traceability-matrix.md#roadmap-and-workstream-crosswalk).
+   [Canonical security requirements](../security/security-requirements.md) and
+   their independent acceptance assertions remain mandatory. This baseline
+   supplements them; it does not replace their criteria or historical evidence.
+4. [Billing final acceptance](../billing/phase06-stage08-final-acceptance.md),
+   [subscription handoff](../billing/phase06-stage05-subscriptions-entitlements.md),
+   [pool isolation](../architecture/connection-pool-isolation.md),
+   [Redis isolation](../architecture/redis-tenant-isolation.md), and the
+   [DevSecOps checkpoint](../security/phase06-devsecops-git-checkpoint.md) provide
+   historical context, not proof of the new Phase 07 controls.
+5. Future executed adversarial evidence must identify revision, environment,
+   identities, assertions and results. Source code, planned tests, local results,
+   hosted results and deployed controls must be reported separately.
+
+The supplied [Stage 00 audit](evidence/phase07-stage00-audit-source.md) is
+authoritative for original finding IDs, severities and P07-AC-01–17. The supplied
+[Stage 01 proposal](evidence/phase07-stage01-design-source.md) supplies architecture,
+privilege, lifecycle and evidence detail subject to the owner's amendments.
+Both source reports are preserved unchanged. The audit contains repeated report
+sections with some title variations; finding IDs and severities agree. The first
+finding titles are retained below; the original criterion table appears in its
+section 12. Stage 01's shortened AC labels map to the same numbered P07-AC IDs.
+The owner's current conditional approval takes precedence over proposal text,
+including its historical requests for approval and repository-status statements.
+Accepted [ADR-0001](../adr/0001-modular-monolith.md),
+[ADR-0002](../adr/0002-schema-per-tenant.md),
+[ADR-0003](../adr/0003-clean-architecture.md) and
+[ADR-0004](../adr/0004-authentication-and-session-architecture.md) remain governing.
+Historical 594/594 Java evidence is regression context only; it proves none of
+these proposed controls. No new audit or security redesign was performed here.
+
+## Accepted architecture
+
+Retain the Java 21/Spring Boot modular monolith, React/Vite, PostgreSQL, Redis,
+Flyway, Clean Architecture dependency directions and explicit module contracts.
+Use one PostgreSQL database with schema-per-company isolation, separate platform
+and billing schemas, validated identifiers and no public-schema tenant fallback.
+Each tenant receives a restricted database identity and bounded tenant pools.
+The tenant login confines database authority; application authorization remains
+an independent requirement on every protected transaction.
+
+Privileged work runs in separate non-HTTP processes using the existing application
+artifact, with actual process identities and separate secret delivery. A private
+provisioning-security capability schema confines privileged contracts. Profiles
+select behavior but cannot enforce the security boundary. Reuse the billing
+outbox; do not introduce a competing event authority or new microservice.
+
+Retain the existing 45-second billing lease, bounded transactional migrations,
+verified-payment/readiness prerequisites and exactly **720 elapsed hours** of
+subscription validity. Preserve customer data at expiry. Redis ACLs and credentials
+must separate tenant cache, authentication/session storage and execution roles.
+Sessions require safe serialization and a controlled fresh-authentication cutover.
+Preserve the existing DevSecOps pipeline and security policies.
+
+All initial connection, cache, execution and migration-duration budgets are
+**provisional** until measured acceptance. No numeric budget beyond the approved
+lease and subscription term is invented here.
+
+## Security requirements register and adversarial evidence
+
+Identifiers A01–A11 track the owner's amendments, not the original
+17 acceptance criteria. All requirements are design requirements, with execution
+evidence pending. Accountable roles require assignment to named people by owner.
+Implementation stages below are proposed within Phase 07 Stage 02; Stage 02J
+independently verifies every applicable requirement.
+
+| ID | Required control and design constraint | Responsible package / role | Required adversarial evidence |
+| --- | --- | --- | --- |
+| A01 | Credential issuance must account for CREATEROLE, implicit ADMIN OPTION, effective/transitive role membership, SET ROLE and ownership authority. A NOLOGIN capability owner remains privileged. Deny unintended schema, role and ownership authority. | 02C; database/security owner | Restricted login attempts cross-tenant access, role creation/alteration, membership grants, SET ROLE, ownership transfer and capability invocation; inspect effective privileges and owner paths using the actual deployment PostgreSQL version. |
+| A02 | Non-HTTP privileged processes use distinct execution identities and narrowly delivered secrets; HTTP runtime cannot obtain privileged credentials, start privileged work by profile switching, or invoke unrestricted capability entry points. | 02B; runtime/security owner | Demonstrate HTTP process cannot read worker secret mounts/environment/files, assume its identity or reach privileged entry points; inspect actual process and secret-delivery configuration. Same artifact alone proves no separation. |
+| A03 | Credential envelopes use an established authenticated-encryption implementation. Require unique nonces per key under the implementation's rules, versioned keys, authenticated binding to tenant, credential generation and purpose, rotation, revocation, redaction and recovery. No custom cryptography. | 02D; security/operations owner | Reject changed ciphertext/tag/context, cross-tenant and cross-generation envelope swaps, unknown/revoked key versions and unavailable keys. Exercise rotation and restore without plaintext logs. Implementation/library and key custody remain review items before issuance. |
+| A04 | Fencing must prevent competing privileged database execution, not merely reject stale acknowledgements. Establish actual database-session quiescence before replacement execution, bounded lock handling and reconciliation of ambiguous commits. | 02B/02C/02D; worker/database owner | Pause/partition a worker through lease expiry; prove its database session stops executing before successor DDL. Exercise blocked locks, connection loss after commit and restart reconciliation. Java lease checks or cancellation requests alone are insufficient proof. |
+| A05 | Enforce a whole-operation deadline covering acquisition, lock waits, transaction and completion/reconciliation. Per-statement timeouts alone do not bound a migration. Duration limits remain provisional and must fit the existing 45-second lease safely. Do not silently extend it. | 02C/02D, verified with 02E; database/billing owner | Measure contention, many short statements, long transaction, network stalls and rollback. Demonstrate enforced limits and safe session quiescence. Operations that cannot fit fail closed for explicit review; preserve applied Flyway checksums. |
+| A06 | Tenant login is database authority only. At the tenant transaction boundary verify current authenticated user identity, company membership, operation permission, required MFA/step-up and entitlement against trusted current authority. No caller-supplied user/tenant parameter is proof. Carry a server-established bounded context and fence revocation/expiry races through commit. | 02C with 02B/02E/02I; authorization owner | Forged context, another company, removed membership, revoked grant, stale assurance, expired/suspended subscription and writer outage deny. Race authority revocation against transaction commit; define and prove the central-authority/tenant transaction fence before activation. |
+| A07 | Connection admission must cover all HTTP/worker processes, draining credential generations, central/migration/control connections and future replicas. Establish a deployment-wide limit and reserve; local pool limits alone do not suffice. | 02D; database/operations owner | Measure total server connections under simultaneous cold tenants, process scale-out, rotation/draining, retries and worker overlap. Prove aggregate admission/backpressure and reserved recovery capacity; record topology, headroom and peak measurements. |
+| A08 | Safe serialization and fresh-authentication cutover preserve atomic session rotation, concurrent delta writes, CSRF, MFA assurance, revocation and existing authentication semantics. No unsafe legacy-deserialization fallback. | 02G; identity owner | Race rotation/save/logout and concurrent attribute updates; reject old IDs, old CSRF, malformed/unknown payloads, downgraded assurance and revoked grants. Exercise mixed-version/cutover restart without reading unsafe legacy objects or resurrecting sessions. |
+| A09 | Redis isolation includes credential, command, key and channel restrictions, separated from authentication/session storage. Key prefixes alone are insufficient. | 02F; cache/security owner | Use actual restricted credentials for negative cross-namespace read/write, forbidden/admin commands, scripts and pub/sub channel operations. Demonstrate tenant-cache credentials cannot read or alter session/limiter/authentication state. |
+| A10 | DNS, TLS and production ingress verification remain deployment gates. Do not configure live Cloudflare or Nginx in Stage 02A. | 02J evidence tracking; Phase 12 operations owner | Future deployed DNS/certificate/hostname/origin/proxy/ingress checks with owner evidence. Local tests cannot establish production edge isolation. |
+| A11 | Exact recovery permission assignments, independent approval policy and production credential-key custody require explicit owner decisions. No inferred permission grants or self-approved recovery. | 02B/02C/02D/02J; owner/security approver | Approved permission matrix, independent actor rejection tests, scoped audited recovery, key access/restore/revocation rehearsal and named custodians. Keep affected capabilities closed until decisions and evidence exist. |
+
+Additional baseline register entries: **B01** verified payment, idempotent outbox
+processing, trusted readiness, exact 720-hour term and financial reconciliation
+(02E, billing owner; replay/concurrency/crash/boundary tests);
+**B02** cache resource limits (02H, cache owner; cardinality, eviction, quota,
+memory and noisy-tenant saturation measurements with fail-closed security state);
+**B03** architecture enforcement (02I, architecture owner; ArchUnit guards for
+application ports, separate JPA/domain models, explicit cross-module contracts,
+privileged process boundaries and no API-to-infrastructure bypass).
+These are new baseline tracking IDs, not reconstructed P07 finding mappings.
+
+## Original findings, severities and remediation register
+
+Source: Stage 00 section 4. All ten remain **OPEN**; register publication does
+not close P07-10. Stages beyond 02 are future implementation stages, not
+postponement of an existing weakness required to pass the Stage 02 gate.
+Required adversarial evidence is specified by the linked criterion and amendment
+registers and the unchanged source reports. Accountable roles follow those registers.
+
+| Finding | Original severity | Original title | Status | Responsible packages / stages | Register IDs | P07-AC suffixes |
+| --- | --- | --- | --- | --- | --- | --- |
+| P07-01 | High | Verified shared-runtime isolation limitation | OPEN | 02C/02D; 02J; Stage 02 | A01/A06/A07 | 02/03/14 |
+| P07-02 | High | Verified migration-credential co-residency; compromise risk | OPEN | 02B/02C; 02J; Stage 02 | A01/A02 | 03/04/17 |
+| P07-03 | High | Verified tenant lifecycle and admission gap | OPEN | 02C/02I; Stages 03/05/06 | A06/B03 | 01/05/06/10 |
+| P07-04 | High | Verified readiness-check mismatch; activation race risk unverified | OPEN | 02E; 02J; Stage 05 | A06/B01 | 10/11/12 |
+| P07-05 | High | Verified missing downstream fencing and recovery | OPEN | 02B/02C/02D; Stages 03/04/06 | A04/A05 | 05/07/08/09 |
+| P07-06 | High | Verified shared Redis development configuration; production exposure unverified | OPEN | 02F/02G; 02J; Stage 02 | A08/A09 | 13/14/15 |
+| P07-07 | Medium | Verified hostname publication gap; proxy posture unverified | OPEN | 02I; Stages 03/05/06; Phase 12 | A06/A10 | 01/06/13 |
+| P07-08 | Medium | Potential resource-exhaustion risk | OPEN | 02D/02H; 02J; Stage 06 | A07/B02 | 14/16 |
+| P07-09 | Medium | Verified architecture-test coverage blind spots | OPEN | 02I; 02J; every stage | B03 | 17 |
+| P07-10 | Low | Verified evidence/documentation reconciliation gap | OPEN | 02A/02J; every stage | A11/B03 | 15/17 |
+
+## Original 17 security acceptance criteria
+
+Verbatim Stage 00 section 12 criterion text and IDs; all mandatory, all execution
+evidence pending. The 02A documentation check is not a security test pass.
+
+| ID | Required evidence |
+| --- | --- |
+| P07-AC-01 | Client tenant/schema identifiers cannot establish authority; company UUID mapping remains canonical.                                 |
+| P07-AC-02 | Compromised runtime credentials fail direct qualified cross-tenant SQL and unauthorized role-switching tests for the approved model. |
+| P07-AC-03 | Runtime cannot create/drop schemas, alter grants, modify histories or claim/ack provisioning.                                        |
+| P07-AC-04 | Consumer cannot forge payment, subscription terms, arbitrary tenants or administrative roles.                                        |
+| P07-AC-05 | One company schema and idempotent company/product provisioning under concurrent and duplicate events.                                |
+| P07-AC-06 | Missing, failed, partial and quarantined resources remain inaccessible.                                                              |
+| P07-AC-07 | Every migration uses an explicit approved location/version set; no unrestricted recursive tenant scan.                               |
+| P07-AC-08 | Checksums/history remain valid; crash and nontransactional migration recovery are explicitly tested.                                 |
+| P07-AC-09 | Lease expiry prevents stale side effects/finalization; retries and operator recovery remain bounded.                                 |
+| P07-AC-10 | Current eligibility and verified resource generation are checked at finalization, including revocation races.                        |
+| P07-AC-11 | Exactly one initial 720-hour interval; no pending-time consumption or replay extension.                                              |
+| P07-AC-12 | Expiry/refund/reversal preserve approved data and subscription semantics.                                                            |
+| P07-AC-13 | Host, origin, proxy, direct-backend and subdomain-reassignment negatives pass.                                                       |
+| P07-AC-14 | Connection reuse and Redis access cannot cross the approved tenant/security boundary.                                                |
+| P07-AC-15 | Audits contain actor/service identity, tenant, event, generation and correlation without secrets.                                    |
+| P07-AC-16 | Bounded load/failure tests preserve other tenants and central billing access.                                                        |
+| P07-AC-17 | Existing architecture, security, migration-integrity and CI guards remain enforced.                                                  |
+
+### Criterion implementation and adversarial evidence crosswalk
+
+The Stage 01 mapping below supplements the verbatim original criteria above.
+Stage 02 packages are assigned through each finding in the remediation register;
+02J independently reviews all 17. Later stages retain their integrated evidence
+obligations. No shortened evidence description replaces an original criterion.
+
+| Criterion | Additional adversarial evidence | Finding suffixes | Phase 07 stages |
+| --- | --- | --- | --- |
+| P07-AC-01     | Client tenant/schema/host values cannot establish authority; canonical UUID mapping preserved                       | 01, 03, 07 | 02–05       |
+| P07-AC-02     | Actual A login cannot read/write qualified B tables, change authority through `search_path`, or assume B roles      | 01         | 02          |
+| P07-AC-03     | API and tenant runtime cannot DDL, manage roles, alter histories, or claim/ack provisioning                         | 01, 02     | 02          |
+| P07-AC-04     | Consumer cannot fabricate payment, subscription terms, target companies or administrator authority                  | 02, 04, 05 | 02–05       |
+| P07-AC-05     | Duplicate/out-of-order events and concurrent products produce one company schema and idempotent resources           | 03, 05     | 03–04       |
+| P07-AC-06     | Missing, partial, stale-generation and quarantined resources deny admission                                         | 03, 07     | 03–05       |
+| P07-AC-07     | Only approved migration locations/versions execute; arbitrary paths and recursive roots reject                      | 03, 05     | 03–04       |
+| P07-AC-08     | Real migration failures preserve history/checksums; partial outcomes reconcile safely                               | 05         | 04          |
+| P07-AC-09     | Paused stale worker cannot start new steps or finalize after replacement; unquiesced work blocks takeover           | 05         | 04          |
+| P07-AC-10     | Product withdrawal, purchaser/member/company suspension and payment reversal race finalization safely               | 03, 04     | 02, 05      |
+| P07-AC-11     | Initial activation is once, exactly 720 hours; pending time and replay cannot consume/extend it                     | 04         | 05          |
+| P07-AC-12     | Renewal, expiry, refund and chargeback preserve approved periods and data rules                                     | 04         | 05–06       |
+| P07-AC-13     | Reserved/duplicate hosts, sibling origins, spoofed forwarding, direct backend and reassignment attacks reject       | 06, 07     | 05          |
+| P07-AC-14     | Real PostgreSQL/Redis credentials cannot cross their boundary; connection/session leakage tests pass                | 01, 06, 08 | 02–06       |
+| P07-AC-15     | Audits identify actor/job, company, generation, manifest and correlation without credentials or PII payloads        | 06, 10     | 02–06       |
+| P07-AC-16     | Bounded saturation preserves other companies and central renewal; measured 100-user workload meets the approved SLO | 08         | 04, 06      |
+| P07-AC-17     | Existing CI, architecture, migration-integrity and security assertions remain enforced                              | 02, 09, 10 | Every stage |
+
+For P07-AC-08, automatic nontransactional migrations remain prohibited. Test
+rejection and safe quarantine/reconciliation now; actual nontransactional recovery
+requires a separately reviewed procedure before that path can be enabled. This
+preserves the original criterion without authorizing unsupported execution.
+
+## Threat model, credential flow and database privilege matrix
+
+These are accepted design contracts carried from Stage 01 sections 1–3, subject
+to A01–A11. They describe intended authority, not current deployed privileges.
+
+| Threat boundary | Required containment | Residual exposure |
+| --- | --- | --- |
+| Stolen tenant A login | Deny B/central data, DDL and role switching | A's granted data and bypass of application user permissions within A |
+| Stolen central API login | No tenant tables or provisioning authority | Reviewed central functions remain sensitive |
+| Stolen tenant cache login | Deny other tenants, sessions and security keys/channels | Shared Redis availability |
+| Compromised web JVM | No migrator/issuer secrets | Multiple runtime credentials legitimately available to that JVM |
+| Stale worker or ambiguous commit | Exclusive database execution and receipt reconciliation | Already committed work cannot be undone by lease expiry |
+| Privileged worker, capability owner or DBA compromise | Narrow capability targets, audit, independent recovery | Administrative trust boundary remains |
+| Outage or stale restore | Fail closed; fence writers, reconcile and fresh authentication | Reduced availability; restore alone cannot restore trustworthy authority |
+
+Credential flow: controlled central migration process receives only selected
+central migrator secrets and exits without HTTP. Web receives the central API
+identity, runtime-envelope keyring and purpose-specific Redis identities only.
+Provisioning receives consumer/issuer authority and job-scoped migration secrets,
+never through HTTP. Actual process identity and secret mount/access enforcement
+must be proven (A02). Web verifies a narrow compatibility attestation and retains
+Hibernate validation without receiving Flyway history access or migration secrets.
+
+| Identity                             | Allowed authority                                                                                                                                               | Explicitly forbidden                                                                                                                                                       |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Central API login                    | Existing reviewed central functions and identity privileges; narrow routing/credential-envelope reads                                                           | Tenant-table grants, tenant ownership, migration secrets, provisioning claim/ack, role creation or switching                                                               |
+| Tenant runtime login A, generation N | `CONNECT` to its designated database; `USAGE` on A; explicitly approved A table DML and sequence usage; narrow company-bound transaction authorization function | B access, central table reads, financial commands, DDL, ownership, `TRUNCATE`, role membership, `CREATEROLE`, `CREATEDB`, replication, `BYPASSRLS`, database `CREATE/TEMP` |
+| Tenant owner A                       | `NOLOGIN`; owns A’s schema, objects and migration history                                                                                                       | Ordinary application login                                                                                                                                                 |
+| Job migration login A                | Short-lived login; can assume **only owner A** for the assigned job; narrowly granted finalization capability                                                   | Other tenant owners, role creation, database creation, unrelated billing/admin functions                                                                                   |
+| Provisioning consumer                | Existing pending/claim/eligibility functions; bounded failure acknowledgement and receipt reads                                                                 | Arbitrary SQL provisioning, tenant data reads, credential issuance, payment or subscription fabrication                                                                    |
+| Credential issuer login              | Execute fixed, job-bound credential/schema capability functions                                                                                                 | Raw `CREATEROLE`, arbitrary schema creation, universal role membership                                                                                                     |
+| Provisioning capability owner        | Protected `NOLOGIN` administrative role; minimum underlying privileges needed by reviewed capability functions                                                  | Direct application login or membership granted to web/worker logins                                                                                                        |
+| Central migrator                     | Own approved central schemas/histories in its designated environment                                                                                            | Deployment in the web process; tenant runtime use                                                                                                                          |
+| Security-capability migrator         | Controlled migration of the private provisioning capability schema                                                                                              | Web/consumer use                                                                                                                                                           |
+| Metadata identity, if required       | JDBC/catalog metadata sufficient for Hibernate bootstrap                                                                                                        | Tenant business-table access or tenant fallback                                                                                                                            |
+| Human operator                       | Existing platform authentication, explicit tenant permissions, operation-bound step-up and approved recovery requests                                           | Direct tenant credentials through HTTP; generic SQL/DDL endpoints                                                                                                          |
+| DBA break-glass                      | Explicit operator procedure                                                                                                                                     | Routine application operation                                                                                                                                              |
+
+
+Runtime identities must have neither inherited nor assumable cross-tenant roles,
+and no broad `hich_runtime` membership. Revoke global/schema default privileges
+for each object creator (tables, sequences, functions and types); explicitly grant
+only manifest objects. Check other databases and PUBLIC CONNECT, not just schema
+USAGE. Runtime never owns objects or reads/writes Flyway histories. Role names
+include environment/database, full company identity and generation within identifier
+limits, never browser-controlled input. Tenant schema remains `tenant_<32 hex UUID>`.
+
+Capability functions derive targets from protected jobs, validate identifiers,
+fix trusted search paths, revoke PUBLIC execution and expose no arbitrary SQL.
+The capability owner's NOLOGIN attribute does not remove CREATEROLE, implicit
+ADMIN OPTION, membership or ownership risk; A01 requires effective-authority proof.
+
+Credential lifecycle: generate 256-bit random passwords in the privileged issuer;
+use the supported PostgreSQL driver PasswordUtil SCRAM implementation, not custom
+SCRAM. Transfer verifiers only over authenticated TLS; verifiers are sensitive.
+Encrypt passwords with established AEAD under separate runtime/migration keyrings,
+binding company, database, purpose, login and generation plus key version. Enforce
+nonce uniqueness, redact all secrets and authenticate before releasing plaintext.
+At most one active and one draining runtime generation; both count toward budgets.
+Revocation requires NOLOGIN, grant revocation, pool closure and termination/confirmed
+quiescence of established sessions. Expiry alone does not close existing sessions.
+Unknown/revoked keys fail closed; key backup/restore and generation reconciliation
+must precede recovery. No secrets in events, HTTP, logs, exceptions or CLI arguments.
+
+## Provisioning state machines and transaction boundaries
+
+Carried from Stage 01 sections 5–7; state names are proposed implementation
+contracts. They do not claim existing registry or worker implementation.
+
+| Aggregate             | Proposed states and rules                                                                                                              |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Tenant foundation     | `RESERVED → INITIALIZING → BASE_READY`; failures enter `RETRY_WAIT` or `QUARANTINED`; maintenance is explicit                          |
+| Product resource      | `NOT_PROVISIONED → PROVISIONING → MIGRATED → READY`; retry/quarantine are product-specific unless shared-schema integrity is uncertain |
+| Execution attempt     | `CLAIMED → EXECUTING → VERIFYING → FINALIZING → COMPLETED`; expiration enters `FENCING → RECONCILING` before another executor          |
+| Credential generation | `STAGED → ACTIVE → DRAINING → REVOKED`                                                                                                 |
+| Host publication      | `RESERVED → VERIFIED_PORTAL → ERP_PUBLISHED`; reassignment/retirement enters `HELD`                                                    |
+| Billing event         | Reuse existing `PENDING/PROCESSING/RETRY/ACKNOWLEDGED/DEAD_LETTER` states                                                              |
+
+Important invariants:
+
+- One tenant schema per company; product readiness does not create additional company schemas.
+- Event receipts are unique by event ID/schema version.
+- Resource work is idempotent by company/product/approved manifest, not only by event ID.
+- An existing schema is never adopted solely because its name matches.
+- Unknown ownership, history or contents cause quarantine.
+- Subscription expiry does not delete schemas or change resource readiness.
+- Failure enabling product B need not disable product A if shared integrity is proven intact.
+- Uncertain shared integrity quarantines ERP access while central billing remains available.
+
+**Short transactions**
+
+| Transaction         | Work                                                                                   |
+| ------------------- | -------------------------------------------------------------------------------------- |
+| Claim               | Existing billing claim only; commit before tenant work                                 |
+| Plan                | Validate current event, reserve registry/job identity and commit                       |
+| Credential issuance | Create only the assigned identities; store encrypted generations and audit             |
+| Migration step      | One bounded transactional Flyway migration, with guarded progress                      |
+| Finalization        | Privilege activation, resource readiness, period activation, acknowledgement and audit |
+| Recovery approval   | Record an authorized recovery intent; no DDL inside the HTTP request                   |
+
+For new finalization and tenant mutation fences, use this deterministic order:
+
+1. Non-locking discovery of candidate IDs.
+2. Account rows, sorted by UUID.
+3. Company rows, sorted by UUID.
+4. Membership rows, sorted by company/account.
+5. Product/policy rows in a fixed order.
+6. Billing orders, sorted by UUID.
+7. Subscription rows, then periods in sequence order.
+8. Billing outbox event.
+9. Tenant/product registry rows.
+10. Job generation/progress records.
+11. Tenant objects in the approved manifest order.
+
+Re-read identities and versions after acquiring locks. Discovery reads confer no authority.
+
+Use non-blocking advisory acquisition where interacting with existing subscription advisory locks, and `NOWAIT`/bounded lock acquisition for the new fence. A conflict rolls back the entire attempt before retry. Do not hold partially acquired locks indefinitely while a legacy writer holds a different order.
+
+Existing payment, allocation, suspension and reversal paths must participate in race verification. Change their locking through additive migrations only where needed; do not introduce a second financial workflow.
+
+**Atomic readiness finalization**
+
+Provide one hardened billing entrypoint that:
+
+- authenticates the assigned job executor;
+- validates event, current lease token and generation;
+- locks/rechecks purchaser, membership, company, supported product and verified payment;
+- verifies completed migration/resource evidence;
+- invokes a fixed tenant-owned privilege-activation hook;
+- activates the credential generation through a narrow administrative capability;
+- publishes product readiness and the exact ERP route;
+- allocates the first period, records audit and acknowledges the existing event.
+
+All database effects occur in **one PostgreSQL transaction**. The tenant hook grants only the manifest’s approved objects to the registry-selected runtime identity. It exposes no generic SQL and is not executable by ordinary runtime logins.
+
+Preserve:
+
+- exactly 720 elapsed hours;
+- PostgreSQL time;
+- successful replay returning the original result without extending dates;
+- existing renewal behavior;
+- approved `REVIEW` handling;
+- no automatic refund/chargeback entitlement mutation.
+
+DNS, certificates and proxy preflight occur before finalization; external operations are not represented as part of the database transaction.
+
+
+A06 strengthens the proposed company-bound authorization function: validating
+session_user establishes company database authority only. Trusted authenticated
+user, current membership, permission, assurance and entitlement must be bound to
+the same tenant transaction through a reviewed server-authenticated context.
+Caller-controlled IDs alone are insufficient. Lock/recheck current authority
+through commit and prove races with suspension, withdrawal and payment reversal.
+No new ERP access is enabled until this mechanism is implemented and verified.
+
+For takeover: disable old generation, cancel/terminate sessions identified by
+database/login/PID/backend-start, confirm quiescence, reconcile committed migration
+history/resource manifests and immutable finalization receipts, then advance the
+generation. Never start replacement DDL while the old executor is unquiesced.
+Unknown ownership/history/content or ambiguous outcome means quarantine. Never
+blindly replay financial work, drop customer schemas, clean/repair Flyway or edit
+applied migrations. Preserve bounded retries and the existing five-claim dead-letter
+contract. Recovery approval records intent; HTTP never performs privileged DDL.
+
+## Revised Stage 02 sequence
+
+Each package stops for separate review; sequence is not blanket implementation
+authorization. Cross-package dependencies must be reviewed before use.
+
+| Package | Scope / implementation stage | Review exit evidence |
+| --- | --- | --- |
+| 02A | Approved design baseline and security requirements register | Original 10 findings/severities and 17 criteria transcribed and mapped; owner review pending. |
+| 02B | Privileged execution separation | A02/A04/A11 boundaries and fail-closed execution proof. |
+| 02C | PostgreSQL tenant authority and privilege enforcement | A01/A04/A05/A06/A11 privilege and transaction-fence evidence. |
+| 02D | Connection management and credential lifecycle | A03/A04/A05/A07/A11 lifecycle, aggregate budget and recovery evidence. |
+| 02E | Existing billing finalization correction | B01 and A05/A06; preserve outbox, lease and paid-time invariants. |
+| 02F | Redis ACL and credential separation | A09 actual ACL negative evidence. |
+| 02G | Session serialization and rotation security | A08 concurrency, cutover and auth regression evidence. |
+| 02H | Cache resource limits | B02 measured saturation and isolation evidence. |
+| 02I | Architecture enforcement corrections | B03 and A06 architecture/security guards. |
+| 02J | Integrated security acceptance | All original criteria, register requirements and adversarial scenarios; independent review, residual-risk disposition and production-gate separation. |
+
+## Redis and session implementation contracts
+
+Retain one Redis service with distinct ACL users and connection factories for
+session/authentication, rate limiting, each tenant cache, privileged ACL operations
+and monitoring. Cache A uses only `hich:tenant:<A>:*`; limiter and session namespaces
+are separate. Monitoring cannot write application data. Restrict commands, keys
+and channels explicitly; deny global/destructive operations, ACL management and
+unrestricted scripting to application identities. Never switch AUTH on a reused
+cross-tenant connection. Use protected transport and independent secret delivery.
+Real credential tests must attempt forbidden commands, cross-tenant/session key
+access and cross-channel publish/subscribe, not merely inspect ACL configuration.
+
+Use an explicit versioned session attribute codec with a closed type set and fixed
+SecurityContext representations, never arbitrary polymorphic classes. Authenticate
+payloads before parsing with a dedicated keyring; bind session ID, namespace,
+attribute and format version. Enforce attribute/whole-session size limits. Rebind
+protected attributes to the new ID in the same atomic rotation protocol as the
+current RENAME behavior while preserving concurrent delta writes, CSRF, assurance
+and revocation. Namespace/security-epoch cutover requires fresh authentication,
+with no Java-deserialization compatibility reader and no loss of factors or data.
+Test poisoned Java payloads, unsupported types, bad tags, cross-session swaps,
+concurrent rotation/save/logout, old cookies and restored stale session state.
+Authenticated payloads do not prove freshness: current PostgreSQL authority checks
+remain mandatory and valid-cookie replay remains a residual risk.
+
+Additional integrated adversarial cases from Stage 01 section 10 remain required:
+active/idle credential rotation and confirmed revocation; future-object defaults
+under actual owner/migrator identities; cross-database denial; multibyte cache
+size boundaries, overwrite races and expiration accounting recovery; role-name
+inputs targeting system roles, another company or unowned existing schemas;
+audit failure rolling back finalization/acknowledgement; and ambiguous commit
+recovery via immutable receipt without replaying financial effects. Mocks cannot
+prove database/Redis credential containment; use actual restricted logins rather
+than a superuser issuing SET ROLE as a substitute.
+
+## Provisional resource and execution budgets
+
+Stage 01 starting values are retained as proposals requiring measurement, not
+approved capacity/SLO guarantees. Application connections: central web 8, tenant
+runtime 24, provisioning including central/tenant work 4, credential/control 2;
+total 38, plus at least 12 maintenance/headroom and PostgreSQL system reserves.
+A07 applies this budget across all processes, replicas and draining generations;
+do not multiply 38 by process count without explicit budget review. Startup/admission
+must reject incompatible capacity; local limits and approximate role connection
+limits alone do not establish a deployment-wide bound.
+
+Proposed tenant pools: 12 live/draining generations, maximum 2 each, minimum idle
+0, at most 2 connections/company across generations; lazy construction, idle-only
+eviction and confirmed physical closure before capacity reuse. Queue at most 64
+operations with an initial 2-second admission deadline. No shared fallback or
+pool per user. Pin database/company/login/generation; physical A connections never
+become B connections. Preserve session reset/reuse verification within A and test
+thread reuse across companies with separate connections. Keep central and tenant
+persistence units separate with catalog-only bootstrap and manifest validation.
+
+Proposed transactional step limit: 15 seconds; new steps require at least 20 seconds
+remaining of the existing 45-second lease. A05 adds whole-operation lock/acquisition/
+transaction/completion enforcement; those initial numbers are not proof it fits.
+Reject automatic nontransactional migrations pending separately reviewed recovery.
+
+Proposed cache limits: 64 KiB encoded UTF-8/value including valid empty values;
+1,024 entries/8 MiB managed payload per company; retain key limits and 1 ms–24 h
+TTL. Require atomic overwrite accounting and bounded expiration cleanup, real
+capacity errors, deployment Redis memory limits and alerting. Optional data-cache
+fallback must reauthorize against truth; never stale authentication/entitlement allows.
+Measure 100 concurrent users over one, ten and many companies against an explicit
+owner-approved SLO, with cold pools, rotation, overload and recovery.
+
+## Revised Phase 07 Stage 02–06 roadmap
+
+The Stage 01 plan below is retained with Stage 02 subdivided above by the owner's
+approved sequence. Every later stage needs separate authorization. Existing
+weaknesses remain Stage 02 exit gates; later integration does not waive them.
+
+| Stage                                     | Implementation scope                                                                                                                                                                                      | Mandatory exit                                                                             |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| **02 — Foundational remediation**         | Tenant-specific authority and bounded pools; remove shared tenant grants; separate privileged secrets; repair readiness checks; Redis/session/cache hardening; architecture gaps; evidence reconciliation | Existing-weakness adversarial tests pass. Provisioning remains disabled                    |
+| **03 — Registry and safe initialization** | Registry/lifecycles, dedicated identities, schema creation capabilities, manifest allowlist and controlled host reservations                                                                              | Runtime privilege denial, ownership, uniqueness and unknown-schema quarantine proven       |
+| **04 — Orchestration and recovery**       | Existing outbox consumer, job credentials, scoped Flyway execution, fencing, progress, bounded retries and recovery                                                                                       | Real crash/lease/concurrency tests; no overlapping executor or blind recovery              |
+| **05 — Atomic activation and routing**    | Hardened finalization, privilege activation, product readiness, exact host publication and transaction admission                                                                                          | Exactly-once 720-hour activation, revocation races and retained billing/data access proven |
+| **06 — Consolidated acceptance**          | End-to-end, adversarial, capacity, operational and documentation review                                                                                                                                   | Functional and security gates pass; production restrictions separately recorded            |
+
+
+## Residual risks and owner decisions
+
+Shared PostgreSQL and Redis remain shared availability/resource trust boundaries.
+Compromised tenant logins expose that tenant's database authority, while compromised
+privileged workers/capability owners may have broader impact. Encryption cannot
+protect credentials from an authorized compromised decryptor. Revocation, session
+rotation, authority/commit races and ambiguous database outcomes remain unproven.
+Current credentials and historical controls are not upgraded by this design.
+A stolen valid session retains its documented replay risk. Unmeasured budgets may
+exhaust capacity. These are explicit open risks, not accepted implementation gaps.
+
+Owner decisions still required: exact recovery permissions and actor assignments;
+independent approval policy and separation of duties; production encryption-key
+custody, delivery, rotation/revocation and disaster recovery; measured aggregate
+connection/cache/execution/deadline budgets; named accountable implementers and
+reviewers; approval of the concrete enforcement and recovery mechanisms before implementation. Engineering must propose concrete mechanisms and evidence for review,
+rather than treating unresolved owner policy as implicit authorization.
+
+## Acceptance gates and future infrastructure / DevSecOps roadmap
+
+**Functional:** verified-payment eligibility, idempotent readiness/finalization,
+exact 720 elapsed hours, renewal preservation, expiry data retention and bounded
+migration/recovery behavior. Future feature implementation requires appropriate
+unit, PostgreSQL/Redis/API integration and regression tests.
+
+**Security:** all original 17 criteria preserved and independently mapped; ten
+findings remain OPEN until separately reviewed remediation evidence; A01–A11 and
+B01–B03 adversarial evidence, tenant isolation, transaction fencing, aggregate
+capacity, session races and actual Redis ACL denials. Preserve architecture,
+fresh-database initialization, restricted identities, generated test resources,
+mandatory scans, immutable migration checksums and exact independent allowlist
+assertions. Design approval or a green local suite alone cannot close findings.
+
+**Production:** Phase 11 independent security/penetration/performance acceptance;
+Phase 12 DNS/TLS/ingress, secret delivery and key custody, permission/approval
+assignments, backup/restore, recovery, monitoring and operational runbooks.
+Production gates do not block unrelated authorized local work, but cannot be
+silently waived before exposure. No live Cloudflare/Nginx changes are authorized.
+
+Preserve future Terraform and Ansible infrastructure automation; Nginx/Cloudflare
+edge controls; Prometheus, Grafana, Loki and Alertmanager observability; optional
+Nagios Core; k6 capacity testing; OWASP ZAP and Burp Suite security testing;
+container signing, SBOM and provenance; backup/recovery tooling. These remain
+future Phase 11/12 acceptance work, with no installation or configuration now.
+
+Maintain Phase 01 CI and Phase 02 architecture guards throughout delivery. Reuse
+existing SonarCloud, Trivy, Gitleaks, Dependabot and pinned Actions policies; verify
+hosted runs and quality gates independently of historical/local results. Do not
+weaken exclusions, thresholds or scanner assertions. Phase 11 supplies measured
+security/load evidence; Phase 12 supplies release artifact/image and infrastructure
+verification, alerting, credential rotation and disaster-recovery rehearsal. This
+is a roadmap of future evidence, not permission to install tools, change CI,
+publish, deploy, introduce Kubernetes or start additional work packages.
+
+## Stage 02A handoff
+
+Only this design and a narrow crosswalk reference are edited in this task. The two
+owner-supplied evidence files remain unchanged and must accompany owner review. No application,
+SQL, migration, Docker, Redis, authentication, billing or CI changes are authorized.
+Historical evidence remains intact. Documentation-only verification consists of
+relative-link resolution, scope/status inspection and whitespace checks; Maven
+is intentionally not run under the explicit task restriction. No new runtime,
+hosted or production evidence is claimed.
+
+**Stage 02A source blocker resolved:** both supplied reports are linked, original
+severities and criteria are preserved, and remediation/evidence mappings are
+recorded. Documentation is ready for owner review, not self-approved. All ten
+findings remain OPEN; implementation and adversarial evidence are pending.
+Stage 02B must not begin without separate owner authorization.
