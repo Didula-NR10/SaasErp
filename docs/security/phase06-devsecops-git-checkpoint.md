@@ -1330,3 +1330,157 @@ remain under /tmp/pr19-targeted. Local authorized work is complete. Owner review
 of the HR false-positive evidence and a new hosted analysis are outstanding;
 the findings were not closed remotely and hosted success is not claimed. No Git
 mutations or publication occurred. Existing Phase 07 databases were not contacted.
+
+
+### Main quality-gate coverage recovery — 2026-12-04
+
+Branch fix/main-coverage is directly based on c57f79be4461228c0fd77c762f50f8a4664f0d3a.
+HEAD, origin/main and read-only git ls-remote for live main matched before the final
+verification. The completed security/reliability corrections were not reopened.
+
+The hosted main snapshot confirms coverage as the only failed gate condition:
+71.6596258298% reconstructed (UI 71.66%, API rounded 71.7%), required 80%.
+Existing previous_version new-code period starts 2026-11-25T17:17:45Z. Its 5,376
+executable new lines plus 2,909 conditions give 8,285 coverage obligations; 5,937
+were covered. A PR's diff coverage is a different scope and does not establish
+coverage for this existing main period. No period, threshold or scope was changed.
+
+Configuration/report investigation:
+
+- Backend/pom.xml attaches JaCoCo to the existing single Surefire fork and generates
+  XML at verify. Hosted logs confirm import of one XML report, and imported backend
+  counts match the report. The three ErpApplication lines are outside the existing
+  hosted new-code period; reconstruction follows that existing mapping.
+- Existing .sonarcloud.properties and the unchanged backend workflow import
+  Backend/target/site/jacoco/jacoco.xml and Backend/target/site/node/lcov.info.
+  No missing-file or unresolved-path import warning was found. Report paths were
+  not changed. SQL CPD-only exclusions remain unchanged; no coverage exclusion added.
+- Genuine reporting gap: existing archive/security tests were absent from the
+  hosted Node coverage entrypoint. Its scan-boot-jar.mjs coverage was 0 despite
+  passing standalone tests. The existing foundation test entrypoint now imports
+  security-ci.test.mjs, so unchanged CI commands execute and measure those tests.
+  Under profiling Node mutates native spawn options by adding NODE_V8_COVERAGE;
+  the test spy now snapshots the original boundary environment before that
+  mutation. The strict exact environment assertion is unchanged, not relaxed.
+- PrepareBootScan.java is exercised in standalone JDK subprocesses, outside Maven
+  JaCoCo instrumentation/class reporting. Its 134 new lines remain at 0 in imported
+  coverage; no synthetic Java-to-LCOV mapping or fabricated report was introduced.
+- The frontend accountProtection.js API was not executed by previous Node tests.
+  New tests exercise its real module, resetting state through its public logout
+  contract, with one module identity in LCOV. AccountProtection.jsx's 76 new lines
+  remain genuinely untested by this pipeline. SQL's 56 new executable lines remain
+  unmeasured by these Java/JavaScript reports even though migrations execute.
+- Main's hosted analysis logs warn that the PL/SQL Data Dictionary is unavailable,
+  limiting S3641/S3921/S3651/S3618. Java unresolved import/type and preview-feature
+  warnings also appear in logs. No DEBUG per-import details are available; no
+  speculative analyzer, database, workflow or scope correction was made.
+
+Meaningful tests added (production logic is byte-identical to HEAD):
+
+- ApiCoverageTest (3): SQL-state-to-HTTP error/redaction contracts, platform-only
+  catalogue principal and idempotency digest, membership actor/target/approval
+  bindings and safe DTO projections.
+- CatalogCoverageTest (5): pagination/product identifiers; draft identity/version/
+  idempotency validation; metadata bounds; price/currency and nullable/unlimited
+  quotas; publication step-up denial/audit and publish/retire outcomes.
+- CatalogRepositoryCoverageTest (1): actual row mappers, nullable financial quotas,
+  malformed feature JSON, empty results and bound platform mutation arguments.
+- ManagementCoverageTest (7): support validation, scoped reads, internal-note
+  permission, concurrency/denial paths, authorization before database access,
+  bounded audit queries, malformed dashboard JSON, degraded health, announcement
+  audience/expiry validation and row/timestamp mapping.
+- MembershipCoverageTest (4): company-scoped search/page validation, invitation
+  idempotency conflicts/revocation, rate/proof/account checks, self/status transition
+  rejection and binding of step-up, dual approval and apply operations.
+- TrustCoverageTest (3): real bounded metadata stream at/beyond 16 MiB, EOF closure,
+  invalid/missing/valid X.509 trust roots and wrong-origin rejection without network.
+- ProtectionApiCoverageTest (3): transaction binding/rate checks before proofs,
+  session rotation/clearing, factor calls, distinct email-token purposes and native
+  authenticated session installation.
+- HmacCoverageTest (3): genuine randomly generated test key and actual MAC signing;
+  production/environment/key rejection; signed malformed financial payloads;
+  valid payment states; exact +/-300-second replay bounds, wrong keys/signatures,
+  null/oversized envelopes and malformed JSON. No secret fixture added.
+- ManagementApiCoverageTest (3): customer/platform separation, optimistic versions,
+  announcement argument bindings and registration decision reason/digest checks.
+- MembershipRepositoryCoverageTest (2): company/status/search bindings, real row
+  mapping/counts, null/empty invitation results and session/host-bound mutations.
+- frontend-auth-coverage.test.mjs (3): same-origin CSRF headers/caching, one-time
+  refresh and token rotation, no retry of rejected proofs, secure-browser/native
+  WebAuthn requirements and server challenge binding for register/authenticate.
+
+All 34 new Java tests passed focused verification. Initial failures were test-only
+fixture mistakes (restubbing a throwing mock, an unstubbed JdbcTemplate overload,
+and an assertion's generic map type); fixtures were corrected without changing
+production behavior or weakening assertions.
+
+Clean integrated checkpoint:
+
+- Reused owner-provisioned saas2-sonar-verification-db, existing unique cluster
+  marker and 172.18.0.6 endpoint. Complete preflight passed before execution and at
+  integrated startup: four restricted logins, exact endpoint/cluster equality,
+  group restrictions and cross-database denials. Temporary process-scoped config
+  removed unrelated inherited overrides. Existing Phase 07 service/databases were
+  not connected to or modified; no container, volume, migration history or data reset.
+- Existing clean and ephemeral certificate-generation sequence, then exactly one
+  mvn -o -B -ntp verify: BUILD SUCCESS, exit 0, elapsed 10:21.
+- Independently counted Surefire XML: 70 suites, 640 tests, zero failures/errors/skips.
+- Unchanged hosted Node coverage command through the three original entrypoint
+  files: 98/98 PASS, zero failures/skips; now also runs all 35 archive guards.
+- Genuine JaCoCo XML: 838,276 bytes. Genuine LCOV: 51,908 bytes, copied byte-for-byte
+  into the existing configured path after Maven clean. No fabricated coverage.
+- Pinned Gitleaks 8.30.1 full-history scan: 104 commits, zero findings, exit 0.
+  Existing strict guards verified all 34 fingerprints, 30 reviewed full-hash
+  records and 48 historical proof objects, including corruption rejection.
+
+Coverage reconstruction from final clean-run JaCoCo, genuine merged LCOV and the
+hosted c57f79b new-line flags (percentages combine lines and conditions):
+
+| Component | Hosted before | Locally reconstructed after |
+| --- | --- | --- |
+| Backend Java | 74.08% | 85.87% |
+| Frontend new code | 49.79% | 73.74% |
+| CI scripts | 63.38% | 74.35% |
+| SQL | 0% | 0% |
+| Combined | 71.66% | 83.49% |
+
+The reconstructed after value is 7,019 covered / 8,407 obligations: 5,376 new lines
+remain constant; real newly imported V8 branch information increases conditions
+from 2,909 to 3,031. This is 3.49 percentage points above the required 80%; the
+preferred 85% stretch target is not reached. These are local reconstruction values,
+not a new hosted analysis. Sonar analyzer/LCOV merging and future commit new-line
+mapping may differ; exact future hosted coverage cannot be guaranteed locally.
+
+Largest targeted file improvements (before hosted, after genuine local report):
+
+| File | Before | After | Remaining local gaps |
+| --- | --- | --- | --- |
+| SupportService.java | 13.19% | 93.75% | 3 lines / 6 conditions |
+| JdbcMembershipRepository.java | 52.48% | 98.02% | 0 lines / 2 conditions |
+| CompanyMembershipController.java | 7.35% | 97.06% | 2 lines / 0 conditions |
+| CatalogService.java | 41.10% | 97.55% | 1 lines / 3 conditions |
+| PlatformAuthenticatorTrustConfiguration.java | 23.16% | 81.05% | 13 lines / 5 conditions |
+| OperationalManagementService.java | 2.50% | 98.33% | 1 lines / 1 conditions |
+| PlatformCustomerAdminController.java | 3.03% | 100.00% | 0 lines / 0 conditions |
+| AccountProtectionController.java | 52.48% | 90.10% | 4 lines / 6 conditions |
+| MembershipService.java | 45.70% | 100.00% | 0 lines / 0 conditions |
+| HmacPaymentEventAuthenticator.java | 75.00% | 94.59% | 8 lines / 0 conditions |
+| JdbcCatalogRepository.java | 54.39% | 99.12% | 0 lines / 1 conditions |
+| security/accountProtection.js | 0% | 100% | No reported new-line/condition gaps |
+| scan-boot-jar.mjs | 0% | 98.01% | 3 conditions |
+
+Changed scope: the ten Java test classes above, frontend-auth-coverage.test.mjs,
+devsecops-foundation.test.mjs (imports only), security-ci.test.mjs (spy snapshot
+only), and this canonical checkpoint: 14 files. Nine Java test classes are under
+platform/coverage, hidden by the pre-existing **/coverage/ Git ignore rule. Exact
+owner commands force-add only those nine Java source files; .gitignore is unchanged,
+and generated coverage/build artifacts and the tenant audit are excluded.
+
+Final diff/strict scope checks passed. Production source, completed corrections,
+workflows, Sonar configuration, thresholds, Maven provisioning, Trivy, Gitleaks and
+migrations are unchanged. Phase 07 stash and untracked audit identities preserved.
+Private snapshots, calculations, logs and exact owner-only Git commands are under
+/tmp/coverage-recovery. No staging, commits, pushes, merges or branch switches.
+Local mandatory verification is complete. Actual hosted main quality-gate success
+remains a production gate pending owner commit/push and main analysis; it is not
+claimed. The isolated PostgreSQL instance and volume remain intact.

@@ -1,3 +1,5 @@
+import './security-ci.test.mjs';
+import './frontend-auth-coverage.test.mjs';
 import test from 'node:test';
 // Include browser-state regressions in the existing CI test/LCOV entrypoint.
 import './frontend-email-validation.test.mjs';
