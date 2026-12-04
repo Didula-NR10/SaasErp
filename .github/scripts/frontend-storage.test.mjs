@@ -43,3 +43,31 @@ test('malformed or incomplete stored HR data fails closed', () => {
     values.set('saas2-hr-data', raw);assert.throws(readHrData);
   }
 });
+
+test('HR persists Unicode and markup-shaped names only as JSON data', () => {
+  values.clear();
+  const name = 'සිංහල தமிழ் Éva 👩🏽‍💻 <img src=x onerror=alert(1)> "}],"commissionRates":{"Phones":999}';
+  const code = '<svg onload=alert(1)> & E\u2028ID';
+  saveEmployee(`  ${name}  `, `  ${code}  `);
+  saveCommissionRates({ Phones: '1.5', Laptops: 0, Accessories: 1e20 });
+  assert.deepEqual([...values.keys()], ['saas2-hr-data']);
+  const serialized = JSON.parse(values.get('saas2-hr-data'));
+  assert.equal(serialized.employees[0].name, name);
+  assert.equal(serialized.employees[0].employeeCode, code);
+  assert.deepEqual(Object.keys(serialized.employees[0]), ['id', 'name', 'employeeCode']);
+  assert.deepEqual(serialized.commissionRates, { Phones: 1.5, Laptops: 0, Accessories: 1e20 });
+  assert.deepEqual(readHrData(), serialized);
+});
+
+test('HR revalidates stored text fields before both write paths', () => {
+  for (const field of ['id', 'name', 'employeeCode']) {
+    values.clear();
+    const employee = { id: '1', name: 'Éva', employeeCode: 'E', [field]: { text: '<script>alert(1)</script>' } };
+    const raw = JSON.stringify({ employees: [employee], commissionRates: { Phones: 0, Laptops: 0, Accessories: 0 } });
+    values.set('saas2-hr-data', raw);
+    assert.throws(readHrData);
+    assert.throws(() => saveEmployee('Valid new name', 'valid-new-code'));
+    assert.throws(() => saveCommissionRates({ Phones: 1, Laptops: 2, Accessories: 3 }));
+    assert.equal(values.get('saas2-hr-data'), raw);
+  }
+});

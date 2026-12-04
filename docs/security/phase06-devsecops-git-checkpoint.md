@@ -1230,3 +1230,103 @@ analysis are outstanding. Actual main quality-gate conditions and hosted success
 remain unverified; resolving these 14 findings does not guarantee that gate.
 The temporary database and its independent volume remain intact for acceptance.
 No Git mutations, remote issue changes, deployment or database cleanup occurred.
+
+
+### PR #19 targeted resource and HR taint review — 2026-12-04
+
+Branch fix/main-sonar-recovery, HEAD 3849edd. The owner authorized investigation,
+implementation and focused verification of exactly two new-code findings. The
+previous 606/606 Java checkpoint remains valid for unchanged backend application
+code; no full Maven rerun, database connection, migration operation or container
+operation was performed for this follow-up.
+
+Hosted evidence was read using existing noninteractive GitHub credentials without
+printing or persisting them. Sonar's public issue API confirms exactly these two
+open PR findings and provides the HR flow. The existing PR check reports new-code
+security rating B and reliability rating E, each requiring A. No remote issue
+state, quality threshold or analysis setting was changed.
+
+- [java:S2095, AaJB9L4AUzBm21ekBkbT](https://sonarcloud.io/project/issues?id=Didula-NR10_SaasErp&issues=AaJB9L4AUzBm21ekBkbT&pullRequest=19):
+  confirmed resource lifecycle defect. The old loop opened a child, closed its
+  parent, then adopted the child. If parent.close() threw, cleanup still referenced
+  the parent and leaked the child. The old cleanup could also replace the primary
+  exception with a cleanup exception and did not cover Error paths.
+  The focused fix extracts the ownership walk: each parent uses try-with-resources;
+  current adopts the new child before automatic parent closure. Checked, runtime
+  and Error failures close the current owned stream using try-with-resources,
+  preserving the primary exception and suppressed cleanup failures. Successful
+  return transfers the final handle to the existing caller-owned try block.
+  Root-only traversal retains the same transfer contract. On a failed child open,
+  closing the already-closed parent again is harmless under DirectoryStream's
+  idempotent close contract. Anchored relative opens, NOFOLLOW_LINKS, CREATE_NEW,
+  fail-closed provider handling, containment, CRC and archive budgets remain intact.
+- [jssecurity:S8475, AaJB9L1MUzBm21ekBkbS](https://sonarcloud.io/project/issues?id=Didula-NR10_SaasErp&issues=AaJB9L1MUzBm21ekBkbS&pullRequest=19):
+  false positive for the reported injection flow, submitted as evidence for owner
+  review; no disposition changed and no HR production change introduced.
+
+Exact HR source-to-sink flow from the hosted issue:
+
+Views.jsx:1104 event.target.value -> employeeName state (:1047) -> onAddEmployee
+(:1057) -> App.jsx:577 saveEmployee -> hrStorage.js:42 parameter -> trim (:43)
+-> employee.name (:57) -> writeHrData (:60) -> canonicalHrData (:37), own string
+projection (:20) -> JSON.stringify -> fixed localStorage.setItem (:38).
+
+Why the earlier correction did not remove this finding: own-field/type validation
+and fresh-object projection preserve valid employee text; they do not remove the
+string's taint. JSON serialization is a data format boundary, not an HTML
+sanitizer. Retaining taint alone does not demonstrate an injection vulnerability.
+
+Concrete consumer evidence: readHrData parses and revalidates the same schema;
+read/write paths project only id/name/employeeCode strings and the three fixed,
+finite, nonnegative commission rates. Employee names/codes render as React text in
+Views.jsx:1115/:1148 and PosPanel.jsx:390, and are copied into local sale/accounting
+text. No raw-HTML, script-evaluation, URL/navigation or backend authorization sink
+consumes these fields. Browser storage remains client-mutable presentation/POS
+state and is not an authoritative backend permission boundary; this review does
+not assert tamper-proof storage or introduce client-side authorization.
+
+An executable check used Vite's existing SSR loader and ReactDOMServer to render
+the actual HRPayrollView after saving Unicode names and markup-shaped payloads
+through the real storage API. The img/svg payloads appeared as escaped text, never
+as attacker-controlled elements; Unicode and commission values were preserved.
+Two added storage regressions confirm JSON delimiter payloads cannot change record
+structure/rates, valid Unicode/markup-shaped text round-trips, and malformed stored
+text fields are rejected before either write path. Arbitrary HTML stripping,
+encoding changes or artificial name/commission limits would change valid behavior
+without fixing a demonstrated consumer vulnerability, so none was added.
+
+Focused verification:
+
+- security-ci.test.mjs: 35/35 PASS, including three new deterministic ownership
+  regressions. Normal parent closure and caller-owned leaf closure, root-only
+  ownership, checked/runtime/Error opening failures, parent-close failures,
+  adopted-child cleanup and suppressed-error preservation all passed. Existing
+  traversal, symlink/directory substitution and unsupported-provider cases passed.
+- Other three existing security guard suites: 60/60 PASS, including all six storage
+  regressions and the independent strict Gitleaks/proof checks. Combined four-suite
+  result: 95/95, zero failures/skips (previous 90 plus five added regressions).
+  Standalone storage run: 6/6 PASS. Actual HR React rendering experiment: PASS.
+- Frontend lint: exit 0. Production Vite build: exit 0.
+- Pinned Gitleaks 8.30.1, unchanged full-history CI flags: 102 commits, zero
+  unapproved findings, exit 0; binary SHA-256 identity verified. All 34 fingerprints,
+  30 reviewed full-hash records and 48 historical proof objects remain unchanged.
+- Final git diff --check PASS. Only PrepareBootScan.java, security-ci.test.mjs,
+  frontend-storage.test.mjs and this canonical checkpoint changed. HR production
+  code, the other 12 corrections, backend code, applied migrations, workflows,
+  Sonar settings, Gitleaks, Trivy and Maven provisioning are unchanged. The Phase 07
+  stash and untracked audit retain their previously verified identities.
+
+Analysis warnings inspected from the hosted backend log: unresolved Java
+imports/types; Java preview-feature use; the binary Frontend/src/assets/hero.png
+being read as UTF-8 text; and an unavailable PL/SQL Data Dictionary limiting four
+PL/SQL rules. Exact per-file import/type details require analyzer DEBUG output,
+which is unavailable in the captured log. The PR compute-task metadata was readable,
+but its detailed warnings endpoint returned 404 (activity endpoint 401); the exact
+mapping to the owner's two UI-persisted warnings therefore remains unverified.
+No scanner/scope/encoding, database or CI change was made speculatively.
+
+Private hosted snapshots, focused logs and the actual SSR rendering experiment
+remain under /tmp/pr19-targeted. Local authorized work is complete. Owner review
+of the HR false-positive evidence and a new hosted analysis are outstanding;
+the findings were not closed remotely and hosted success is not claimed. No Git
+mutations or publication occurred. Existing Phase 07 databases were not contacted.

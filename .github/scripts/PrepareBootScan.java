@@ -127,16 +127,24 @@ public class PrepareBootScan {
             stream.close();
             throw new IOException("Secure directory operations are required");
         }
+        return walkSecureDirectory(current, absolute);
+    }
+
+    // Own the current handle until it is returned to the caller. Adopt a child before
+    // closing its parent so a failing parent close cannot orphan the child.
+    static java.nio.file.SecureDirectoryStream<Path> walkSecureDirectory(
+            java.nio.file.SecureDirectoryStream<Path> current, Path directory) throws IOException {
         try {
-            for (Path component : absolute) {
-                var next = current.newDirectoryStream(component, LinkOption.NOFOLLOW_LINKS);
-                current.close();
-                current = next;
+            for (Path component : directory) {
+                try (var parent = current) {
+                    current = parent.newDirectoryStream(component, LinkOption.NOFOLLOW_LINKS);
+                }
             }
             return current;
-        } catch (IOException | RuntimeException failure) {
-            current.close();
-            throw failure;
+        } catch (IOException | RuntimeException | Error failure) {
+            try (var failed = current) {
+                throw failure;
+            }
         }
     }
 
