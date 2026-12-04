@@ -185,7 +185,8 @@ function runMockScan(report, scannerStatus, options = {}) {
   const f = fixture(), context = contextFor(f, options.ci);
   const calls = [];
   const status = scanBootJar(context, (executable, args, processOptions) => {
-    calls.push({ executable, args, processOptions });
+    // Snapshot the boundary before Node coverage instrumentation mutates spawn options.
+    calls.push({ executable, args, processOptions: { ...processOptions, env: { ...processOptions.env } } });
     if (calls.length === 1) {
       assert.equal(executable, f.java);
       // Execute the real CI extractor, compiled once for the test suite; no PATH
