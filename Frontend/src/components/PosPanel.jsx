@@ -1,3 +1,4 @@
+import { isOptionalEmail } from '../emailValidation.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { POS_PRODUCTS, formatRupees } from '../data'
 import { savePosSale } from '../posStorage'
@@ -210,7 +211,7 @@ export function PosPanel({
     if (
       requiredCustomerFields.some((field) => !customer[field].trim()) ||
       customer.phone.replace(/\D/g, '').length < 7 ||
-      (customer.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email.trim()))
+      !isOptionalEmail(customer.email)
     ) {
       setCustomerError(true)
       onNotify('Check the customer name, phone, address, and email')
@@ -426,7 +427,7 @@ export function PosPanel({
               <label>
                 Email <small>(optional)</small>
                 <input
-                  className={customerError && customer.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email.trim()) ? 'err' : ''}
+                  className={customerError && !isOptionalEmail(customer.email) ? 'err' : ''}
                   type="email"
                   autoComplete="email"
                   value={customer.email}

@@ -1,4 +1,7 @@
 import test from 'node:test';
+// Include browser-state regressions in the existing CI test/LCOV entrypoint.
+import './frontend-email-validation.test.mjs';
+import './frontend-storage.test.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,mkdtempSync,writeFileSync,chmodSync,symlinkSync,mkdirSync,rmSync,existsSync,lstatSync} from 'node:fs';
 import {tmpdir} from 'node:os';

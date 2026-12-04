@@ -467,3 +467,142 @@ test('Gitleaks exceptions contain only the 34 exact owner-approved fingerprints'
   assert.equal(new Set(actual).size, 34);
   assert.ok(actual.every(value => /^[a-f0-9]{40}:[A-Za-z0-9_./-]+:generic-api-key:[0-9]+$/.test(value)));
 });
+
+before(() => {
+  const probe = join(root, 'ArchiveAnchorProbe.java');
+  writeFileSync(probe, String.raw`
+import java.nio.file.*;
+import java.util.*;
+class ArchiveAnchorProbe {
+  static class TrackedDirectory implements SecureDirectoryStream<Path> {
+    TrackedDirectory child;
+    Throwable openFailure, closeFailure;
+    boolean closed;
+    int closes;
+    static void fail(Throwable failure) throws java.io.IOException {
+      if (failure instanceof java.io.IOException io) throw io;
+      if (failure instanceof RuntimeException runtime) throw runtime;
+      if (failure instanceof Error error) throw error;
+    }
+    public SecureDirectoryStream<Path> newDirectoryStream(Path path, LinkOption... options) throws java.io.IOException {
+      if (closed || !Arrays.equals(options, new LinkOption[]{LinkOption.NOFOLLOW_LINKS})) throw new AssertionError("Unanchored or following open");
+      fail(openFailure);
+      if (child == null) throw new AssertionError("Unexpected child open");
+      return child;
+    }
+    public void close() throws java.io.IOException {
+      if (closed) return;
+      closed = true; closes++;
+      fail(closeFailure);
+    }
+    public Iterator<Path> iterator() { throw new UnsupportedOperationException(); }
+    public java.nio.channels.SeekableByteChannel newByteChannel(Path path, Set<? extends OpenOption> options, java.nio.file.attribute.FileAttribute<?>... attrs) { throw new UnsupportedOperationException(); }
+    public void deleteFile(Path path) { throw new UnsupportedOperationException(); }
+    public void deleteDirectory(Path path) { throw new UnsupportedOperationException(); }
+    public void move(Path path, SecureDirectoryStream<Path> target, Path destination) { throw new UnsupportedOperationException(); }
+    public <V extends java.nio.file.attribute.FileAttributeView> V getFileAttributeView(Class<V> type) { throw new UnsupportedOperationException(); }
+    public <V extends java.nio.file.attribute.FileAttributeView> V getFileAttributeView(Path path, Class<V> type, LinkOption... options) { throw new UnsupportedOperationException(); }
+  }
+  static void resourceLifecycle(String mode) throws Exception {
+    if (mode.equals("resource-normal")) {
+      var root = new TrackedDirectory(); var middle = new TrackedDirectory(); var leaf = new TrackedDirectory();
+      root.child = middle; middle.child = leaf;
+      try (var result = PrepareBootScan.walkSecureDirectory(root, Path.of("first/second"))) {
+        if (result != leaf || !root.closed || !middle.closed || leaf.closed) throw new AssertionError("Wrong ownership at return");
+      }
+      if (root.closes != 1 || middle.closes != 1 || leaf.closes != 1) throw new AssertionError("Normal close lifecycle");
+      var only = new TrackedDirectory();
+      try (var result = PrepareBootScan.walkSecureDirectory(only, Path.of("/"))) {
+        if (result != only || only.closed) throw new AssertionError("Root handle ownership");
+      }
+      if (!only.closed) throw new AssertionError("Root handle not closed by caller");
+      return;
+    }
+    for (Throwable failure : new Throwable[]{new java.io.IOException("deliberate"), new IllegalStateException("deliberate"), new AssertionError("deliberate")}) {
+      var root = new TrackedDirectory(); var middle = new TrackedDirectory(); var leaf = new TrackedDirectory();
+      root.child = middle; middle.child = leaf;
+      boolean closeFailure = mode.equals("resource-close-failure");
+      var cleanupFailure = new java.io.IOException("deliberate cleanup failure");
+      if (closeFailure) { middle.closeFailure = failure; leaf.closeFailure = cleanupFailure; }
+      else middle.openFailure = failure;
+      try (var unexpected = PrepareBootScan.walkSecureDirectory(root, Path.of("first/second"))) {
+        throw new AssertionError("Expected lifecycle failure");
+      } catch (Throwable actual) {
+        if (actual != failure) throw new AssertionError("Primary exception replaced", actual);
+        if (closeFailure && (actual.getSuppressed().length != 1 || actual.getSuppressed()[0] != cleanupFailure)) throw new AssertionError("Cleanup exception not suppressed");
+      }
+      if (!root.closed || !middle.closed || closeFailure != leaf.closed) throw new AssertionError("Exceptional close lifecycle");
+      if (root.closes != 1 || middle.closes != 1 || leaf.closes != (closeFailure ? 1 : 0)) throw new AssertionError("Wrong resource ownership");
+    }
+  }
+  public static void main(String[] args) throws Exception {
+    if (args[0].startsWith("resource-")) { resourceLifecycle(args[0]); return; }
+    if (args[0].equals("grammar")) {
+      String old="[A-Za-z_$][A-Za-z0-9_$]*(\\.[A-Za-z_$][A-Za-z0-9_$]*)+";
+      var random=new Random(14);
+      for(int n=0;n<10000;n++) {
+        var value=new StringBuilder();
+        for(int i=random.nextInt(50);i>0;i--)value.append("Aa19_$.!-".charAt(random.nextInt(9)));
+        if(PrepareBootScan.validStartClass(value.toString())!=value.toString().matches(old))throw new AssertionError("Class grammar mismatch");
+      }
+      if(!PrepareBootScan.validStartClass("a.".repeat(12000)+"A"))throw new AssertionError("Long class rejected");
+      return;
+    }
+    if (args[0].equals("unsupported")) {
+      var uri=java.net.URI.create("jar:"+Path.of(args[1]).resolve("probe.zip").toUri());
+      try(var filesystem=FileSystems.newFileSystem(uri,Map.of("create","true"))) {
+        try(var unexpected=PrepareBootScan.secureDirectory(filesystem.getPath("/"))) {throw new AssertionError("Unsupported filesystem accepted");}
+        catch(java.io.IOException expected){}
+      }
+      return;
+    }
+    Path base=Path.of(args[1]),lib=base.resolve("lib"),outside=base.resolve("outside"),moved=base.resolve("moved");
+    Files.createDirectory(lib);Files.createDirectory(outside);
+    try(var handle=PrepareBootScan.secureDirectory(lib)) {
+      Files.move(lib,moved);Files.createSymbolicLink(lib,outside);
+      try(var channel=handle.newByteChannel(Path.of("created.jar"),Set.of(StandardOpenOption.CREATE_NEW,StandardOpenOption.WRITE,LinkOption.NOFOLLOW_LINKS))) {
+        channel.write(java.nio.ByteBuffer.wrap(new byte[]{1}));
+      }
+      if(Files.exists(outside.resolve("created.jar"))||!Files.exists(moved.resolve("created.jar")))throw new AssertionError("Directory substitution redirected output");
+      Files.createSymbolicLink(moved.resolve("link.jar"),outside.resolve("escaped.jar"));
+      try(var unexpected=handle.newByteChannel(Path.of("link.jar"),Set.of(StandardOpenOption.CREATE_NEW,StandardOpenOption.WRITE,LinkOption.NOFOLLOW_LINKS))) {
+        throw new AssertionError("Existing symlink accepted");
+      }catch(java.io.IOException expected){}
+    }
+    try(var unexpected=PrepareBootScan.secureDirectory(lib)){throw new AssertionError("Symlink directory followed");}
+    catch(java.io.IOException expected){}
+    if(Files.exists(outside.resolve("escaped.jar")))throw new AssertionError("Outside write");
+  }
+}`);
+  const compiled = spawnSync(testJavac, ['-cp', classes, '-d', classes, probe], { encoding: 'utf8' });
+  assert.equal(compiled.status, 0, compiled.stderr);
+});
+
+test('Start-Class validator preserves grammar without recursive matching', () => {
+  const result = spawnSync(testJava, ['-Xss1m', '-cp', classes, 'ArchiveAnchorProbe', 'grammar'], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('anchored file creation resists directory substitution and symlink leaves', () => {
+  const directory = mkdtempSync(join(root, 'anchor-probe-'));
+  const result = spawnSync(testJava, ['-cp', classes, 'ArchiveAnchorProbe', 'anchor', directory], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+});
+
+
+test('archive creation fails closed without secure directory operations', () => {
+  const directory = mkdtempSync(join(root, 'unsupported-fs-'));
+  const result = spawnSync(testJava, ['-cp', classes, 'ArchiveAnchorProbe', 'unsupported', directory], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+});
+
+for (const [mode, description] of [
+  ['resource-normal', 'secure directory handles transfer ownership and close on normal completion'],
+  ['resource-open-failure', 'secure directory handles close on checked and unchecked opening failures'],
+  ['resource-close-failure', 'parent close failures close adopted children and preserve suppressed failures'],
+]) {
+  test(description, () => {
+    const result = spawnSync(testJava, ['-cp', classes, 'ArchiveAnchorProbe', mode], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+  });
+}

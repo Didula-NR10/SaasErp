@@ -224,9 +224,9 @@ public class PlatformAdminLoginService {
     private static CredentialRecord record(UUID accountId,PublicKeyCredentialUserEntity user,Credential credential){
         return ImmutableCredentialRecord.builder()
             .credentialType(PublicKeyCredentialType.PUBLIC_KEY)
-            .credentialId(new Bytes(credential.rawId))
+            .credentialId(new Bytes(credential.rawId()))
             .userEntityUserId(user.getId())
-            .publicKey(new ImmutablePublicKeyCose(credential.publicKey))
+            .publicKey(new ImmutablePublicKeyCose(credential.publicKey()))
             .signatureCount(credential.counter()).uvInitialized(true).backupEligible(false).backupState(false)
             .transports(Set.of()).attestationObject(new Bytes(credential.attestation()))
             .attestationClientDataJSON(new Bytes(credential.clientData())).label("Platform administrator")
@@ -243,5 +243,25 @@ public class PlatformAdminLoginService {
         return ImmutablePublicKeyCredentialUserEntity.builder().id(new Bytes(bytes)).name(accountId.toString())
             .displayName("Hich platform administrator").build();
     }
-    record Credential(byte[] rawId,String digest,byte[] publicKey,UUID aaguid,long counter,byte[] attestation,byte[] clientData){}
+    record Credential(byte[] rawId,String digest,byte[] publicKey,UUID aaguid,long counter,byte[] attestation,byte[] clientData){
+        public Credential {
+            rawId = rawId == null ? null : rawId.clone();
+            publicKey = publicKey == null ? null : publicKey.clone();
+            attestation = attestation == null ? null : attestation.clone();
+            clientData = clientData == null ? null : clientData.clone();
+        }
+        @Override public byte[] rawId() { return rawId == null ? null : rawId.clone(); }
+        @Override public byte[] publicKey() { return publicKey == null ? null : publicKey.clone(); }
+        @Override public byte[] attestation() { return attestation == null ? null : attestation.clone(); }
+        @Override public byte[] clientData() { return clientData == null ? null : clientData.clone(); }
+        @Override public boolean equals(Object value) {
+            if (this == value) return true;
+            if (!(value instanceof Credential other)) return false;
+            return java.util.Arrays.equals(rawId, other.rawId) && java.util.Arrays.equals(publicKey, other.publicKey) && java.util.Arrays.equals(attestation, other.attestation) && java.util.Arrays.equals(clientData, other.clientData) && java.util.Objects.equals(digest, other.digest) && java.util.Objects.equals(aaguid, other.aaguid) && counter == other.counter;
+        }
+        @Override public int hashCode() {
+            return java.util.Objects.hash(java.util.Arrays.hashCode(rawId), java.util.Arrays.hashCode(publicKey), java.util.Arrays.hashCode(attestation), java.util.Arrays.hashCode(clientData), digest, aaguid, counter);
+        }
+        @Override public String toString() { return "Credential[REDACTED]"; }
+    }
 }

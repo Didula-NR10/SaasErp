@@ -1,3 +1,4 @@
+import { isOptionalEmail } from '../emailValidation.js'
 import { useRef, useState } from 'react'
 import { IMEI_DATA, NAV_GROUPS, PAGE_DATA, formatRupees, statusClass } from '../data'
 import { COMMISSION_CATEGORIES } from '../hrStorage'
@@ -253,7 +254,7 @@ export function SupplierForm({ onClose, onSave }) {
       !supplier.name.trim() ||
       supplier.phone.replace(/\D/g, '').length < 7 ||
       !supplier.address.trim() ||
-      (supplier.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supplier.email.trim()))
+      !isOptionalEmail(supplier.email)
     ) {
       setError('Enter a supplier name, valid phone number, address, and valid email if provided.')
       return

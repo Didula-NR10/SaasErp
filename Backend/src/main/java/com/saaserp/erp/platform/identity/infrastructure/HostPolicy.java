@@ -19,10 +19,20 @@ public final class HostPolicy {
         if (!"https".equals(uri.getScheme()) || uri.getHost() == null || uri.getPort() != -1
                 || uri.getRawUserInfo() != null || uri.getRawQuery() != null || uri.getRawFragment() != null
                 || !uri.getRawPath().isEmpty() || !origin.equals("https://" + uri.getHost())
-                || !uri.getHost().matches("[a-z0-9]+(?:[.-][a-z0-9]+)*")) {
+                || !validHostname(uri.getHost())) {
             throw new IllegalArgumentException("Only canonical HTTPS origins without ports are allowed");
         }
         return uri.getHost();
+    }
+    private static boolean validHostname(String host) {
+        boolean previousSeparator = true;
+        for (int i = 0; i < host.length(); i++) {
+            char c = host.charAt(i);
+            if (c >= 'a' && c <= 'z' || c >= '0' && c <= '9') previousSeparator = false;
+            else if ((c == '.' || c == '-') && !previousSeparator) previousSeparator = true;
+            else return false;
+        }
+        return !previousSeparator;
     }
     public String requireHost(HttpServletRequest request) {
         var headers = Collections.list(request.getHeaders("Host"));
