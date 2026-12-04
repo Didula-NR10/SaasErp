@@ -148,6 +148,95 @@
       "line": 191,
       "classification": "identical to existing owner-reviewed documentation example",
       "lineSha256": "af6eceef83638c6a036ecb487d1768cc8dcb4eae5f823db1e3ed67bc36d6efad"
+    },
+    {
+      "fingerprint": "414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereChecksumTest.java:generic-api-key:12",
+      "file": "Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereChecksumTest.java",
+      "line": 12,
+      "lineSha256": "fa24dfdbc5ddc6c7efa51a5a7ef70984a486e919ea0ab3a089f38dba1f107282",
+      "classification": "explicit synthetic/test literal",
+      "approvalReference": "main-ci-recovery-task01-post-squash"
+    },
+    {
+      "fingerprint": "414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereConfigurationTest.java:generic-api-key:19",
+      "file": "Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereConfigurationTest.java",
+      "line": 19,
+      "lineSha256": "fa24dfdbc5ddc6c7efa51a5a7ef70984a486e919ea0ab3a089f38dba1f107282",
+      "classification": "explicit synthetic/test literal",
+      "approvalReference": "main-ci-recovery-task01-post-squash"
+    },
+    {
+      "fingerprint": "414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereHostedPaymentProviderTest.java:generic-api-key:14",
+      "file": "Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereHostedPaymentProviderTest.java",
+      "line": 14,
+      "lineSha256": "dfe0c44f3ead1ea4c4dfa8f03f0a18aa6565ba0d7e94ef681c4f9fa9b9ea065d",
+      "classification": "explicit synthetic/test literal",
+      "approvalReference": "main-ci-recovery-task01-post-squash"
+    },
+    {
+      "fingerprint": "414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereMerchantHttpFixture.java:generic-api-key:15",
+      "file": "Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereMerchantHttpFixture.java",
+      "line": 15,
+      "lineSha256": "1eb8737cf6a414a9bee456ab747faeca9dfcf84af5b546e3e0395b2ec47da152",
+      "classification": "explicit synthetic/test literal",
+      "approvalReference": "main-ci-recovery-task01-post-squash"
+    },
+    {
+      "fingerprint": "414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:454",
+      "file": "Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java",
+      "line": 454,
+      "lineSha256": "accd8bb59c9aa984dec7437cc384ad4d92ebe4a14b6c4c397ca5d4946eff5791",
+      "classification": "public idempotency identifier, not an authentication credential",
+      "approvalReference": "main-ci-recovery-task01-post-squash"
+    },
+    {
+      "fingerprint": "414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:468",
+      "file": "Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java",
+      "line": 468,
+      "lineSha256": "f8142f9e82900dfcb201fa61a2e2f95242f0b010e1273a77975992bb958d64ab",
+      "classification": "public idempotency identifier, not an authentication credential",
+      "approvalReference": "main-ci-recovery-task01-post-squash"
+    },
+    {
+      "fingerprint": "414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:595",
+      "file": "Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java",
+      "line": 595,
+      "lineSha256": "4fd91a0736095eb7c52ac03987f7e4e4c9601a22f97a6d8662921dc6f0a53187",
+      "classification": "explicit synthetic/test literal",
+      "approvalReference": "main-ci-recovery-task01-post-squash"
+    },
+    {
+      "fingerprint": "414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:623",
+      "file": "Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java",
+      "line": 623,
+      "lineSha256": "1491e581e2b4f32935784964f2988b8369018b76b630ec9aacd25b8bb8cc3a1e",
+      "classification": "explicit synthetic/test literal",
+      "approvalReference": "main-ci-recovery-task01-post-squash"
+    },
+    {
+      "fingerprint": "414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:1571",
+      "file": "Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java",
+      "line": 1571,
+      "lineSha256": "bd6d34d350094a21289b14d843299fcb0e62495ffb544fdf0d91f904d831488c",
+      "classification": "public idempotency identifier, not an authentication credential",
+      "approvalReference": "main-ci-recovery-task01-post-squash"
     }
-  ]
+  ],
+  "postSquashApproval": {
+    "id": "main-ci-recovery-task01-post-squash",
+    "ownerApproval": "Owner explicitly approved exactly the nine individually verified post-squash exceptions in APPROVED — MAIN CI RECOVERY TASK 01 IMPLEMENTATION.",
+    "commit": "414ec640936e187b62f94078392911fb755500ce",
+    "scope": "Only the nine exact fingerprints appended to the findings list; no broad, rule, directory or future-commit exceptions.",
+    "fingerprints": [
+      "414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereChecksumTest.java:generic-api-key:12",
+      "414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereConfigurationTest.java:generic-api-key:19",
+      "414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereHostedPaymentProviderTest.java:generic-api-key:14",
+      "414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereMerchantHttpFixture.java:generic-api-key:15",
+      "414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:454",
+      "414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:468",
+      "414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:595",
+      "414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:623",
+      "414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:1571"
+    ]
+  }
 }

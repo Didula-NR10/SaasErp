@@ -989,6 +989,40 @@ class AccountProtectionIntegrationTest {
             }
         }
     }
+    @Test void nullNativeTimestampFailureRollsBackTheSecurityTransaction() throws Exception {
+        UUID transaction=start();
+        var contract=com.saaserp.erp.platform.identity.infrastructure.NativeWebAuthnCeremonies.class
+            .getDeclaredMethod("requireCreationTime",org.springframework.security.web.webauthn.api.CredentialRecord.class);
+        contract.setAccessible(true);
+        var invalid=org.mockito.Mockito.mock(org.springframework.security.web.webauthn.api.CredentialRecord.class);
+        assertThatThrownBy(()->store.atomic(()->{
+            store.cancel(transaction,crypto.digest(binding),HOST);
+            try { contract.invoke(null,invalid); }
+            catch(java.lang.reflect.InvocationTargetException failure) { throw (ProtectionFailure)failure.getCause(); }
+            catch(ReflectiveOperationException failure) { throw new AssertionError(failure); }
+            return null;
+        })).isExactlyInstanceOf(ProtectionFailure.class);
+        assertThat(fixtures.queryForObject("SELECT completed FROM platform.mfa_transactions WHERE id=?",Boolean.class,transaction)).isFalse();
+    }
+
+    @Test void invitationSearchAndPaginationUseBoundValuesOnTheRestrictedRuntime() throws Exception {
+        fixtures.update("UPDATE platform.company_memberships SET auth_role='OWNER' WHERE account_id=? AND company_id=?",account,company);
+        var inviter=registerOwner(account,email,binding,new WebAuthnTestAuthenticator());
+        String first=UUID.randomUUID()+"@example.test", second=UUID.randomUUID()+"@example.test";
+        memberships.invite(inviter,first,"query-test-"+UUID.randomUUID());
+        memberships.invite(inviter,second,"query-test-"+UUID.randomUUID());
+        var page=memberships.invitations(inviter,null,0,1);
+        var next=memberships.invitations(inviter,null,1,1);
+        assertThat(page.totalElements()).isEqualTo(2);assertThat(page.items()).hasSize(1);
+        assertThat(next.totalElements()).isEqualTo(2);assertThat(next.items()).hasSize(1);
+        assertThat(page.items().getFirst().id()).isNotEqualTo(next.items().getFirst().id());
+        var match=memberships.invitations(inviter,first.toUpperCase(java.util.Locale.ROOT),0,25);
+        assertThat(match.totalElements()).isEqualTo(1);assertThat(match.items()).hasSize(1);
+        assertThat(memberships.invitations(inviter,"' OR true --",0,25).totalElements()).isZero();
+        assertThatIllegalArgumentException().isThrownBy(()->memberships.invitations(inviter,"%",0,25));
+        assertThatIllegalArgumentException().isThrownBy(()->memberships.invitations(inviter,null,0,101));
+    }
+
     private UUID start(){return service.start(email,PASSWORD,HOST,binding);}
     private void enroll(UUID transaction,WebAuthnTestAuthenticator device)throws Exception{
         var options=service.options(transaction,binding,HOST,true);service.webauthn(transaction,binding,HOST,options.id(),device.registration(options.publicKey(),HOST,"https://"+HOST,true),true);

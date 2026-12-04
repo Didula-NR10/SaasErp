@@ -80,4 +80,25 @@ class NativeWebAuthnCeremoniesTest {
         var other=new NativeWebAuthnCeremonies(store,"https://b.test");
         assertThatThrownBy(()->other.options(state,true)).isExactlyInstanceOf(ProtectionFailure.class);
     }
+    @Test void missingNativeCreationTimeRejectsBeforeCredentialStateIsWritten() throws Exception {
+        var device=new WebAuthnTestAuthenticator();String creation=nativeRp.options(state,true);
+        nativeRp.register(state,creation,device.registration(creation,"a.test","https://a.test",true));
+        var c=credential.get();
+        var invalid=new ProtectionRepository.Credential(c.id(),c.publicKey(),c.counter(),c.uv(),c.backupEligible(),c.backupState(),c.attestation(),c.clientData(),null,c.lastUsed());
+        credential.set(invalid);
+        String options=nativeRp.options(state,false);
+        assertThatThrownBy(()->nativeRp.authenticate(state,options,device.assertion(options,"a.test","https://a.test",true,1)))
+            .isInstanceOf(ProtectionFailure.class);
+        assertThat(credential.get()).isSameAs(invalid);
+        assertThat(credential.get().counter()).isZero();
+        verify(store,times(1)).saveCredential(eq(state),any());
+    }
+    @Test void nativeCreationTimeIsPreservedAcrossAuthentication() throws Exception {
+        var device=new WebAuthnTestAuthenticator();String creation=nativeRp.options(state,true);
+        nativeRp.register(state,creation,device.registration(creation,"a.test","https://a.test",true));
+        Instant created=credential.get().created();assertThat(created).isNotNull();
+        String options=nativeRp.options(state,false);
+        nativeRp.authenticate(state,options,device.assertion(options,"a.test","https://a.test",true,1));
+        assertThat(credential.get().created()).isEqualTo(created);
+    }
 }
