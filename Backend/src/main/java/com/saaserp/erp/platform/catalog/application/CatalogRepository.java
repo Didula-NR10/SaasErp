@@ -23,4 +23,6 @@ public interface CatalogRepository {
         Long priceMinorUnits, String currencyCode, Integer billingPeriodDays, Long employeeLimit,
         boolean employeeUnlimited, Long storageLimitBytes, boolean storageUnlimited,
         String supportTierCode, String featureConfigurationJson);
+    boolean transitionPlanVersion(PlatformSessionContext session, UUID versionId, String operation,
+        UUID stepUpId);
 }

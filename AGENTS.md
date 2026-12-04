@@ -111,6 +111,17 @@ Create packages and classes only when needed.
 
 ## Git and CI
 
+- Only the project owner may perform Git operations that modify repository
+  history, staging state or remote repositories. This permanent policy is
+  non-negotiable and overrides all previous conditional commit authorizations.
+- Codex must never execute `git add`, `git commit`, `git push`, `git merge`,
+  `git rebase`, `git reset`, `git tag`, `git stash`, `git cherry-pick`,
+  `git revert`, `git commit --amend`, force-push or remote publishing operations.
+- Codex may perform read-only Git inspection, implementation, testing,
+  security scanning and documentation updates.
+- Leave all implementation changes unstaged and uncommitted for project-owner
+  review. Do not undo, amend or remove existing commits.
+- Codex must never trigger production deployment.
 - Use feature branches.
 - Do not commit directly to main.
 - Do not commit environment secrets.
@@ -147,3 +158,147 @@ Create packages and classes only when needed.
 - Distinguish local verification from GitHub Actions, SonarCloud, or other remote verification.
 - Never weaken tests, scanners, database privileges, or quality gates to obtain a green result.
 - Report unverified conditions and any required owner actions explicitly.
+
+## Execution Efficiency and Token Optimization
+
+These rules preserve all existing architecture, security, development and business
+requirements and project-owner approvals.
+
+### 1. Execution efficiency
+
+- Complete assigned tasks using the shortest reliable execution path.
+- Avoid unnecessary repository-wide analysis.
+- Do not repeatedly inspect unchanged files.
+- Read only files relevant to the current task.
+- Use targeted searches instead of recursively reading entire directories.
+- Reuse previously verified implementation evidence when applicable.
+- Avoid unnecessary tool calls and repeated terminal commands.
+- Batch independent operations where safe.
+- Do not overengineer straightforward requirements.
+
+### 2. Token optimization
+
+- Treat AGENTS.md as the primary development instruction source.
+- Use existing handoff documents as persistent development context.
+- Read relevant sections instead of entire large documents.
+- Do not repeatedly explain established architectural decisions.
+- Avoid verbose intermediate summaries.
+- Keep implementation reports concise and evidence-based.
+- Do not generate duplicate documentation.
+- Maintain compact stage handoffs for future sessions.
+
+### 3. Testing strategy
+
+During implementation:
+
+- Run targeted tests for modified functionality.
+- Reuse existing test infrastructure and fixtures.
+- Avoid running the complete Maven suite after every minor modification.
+- Run affected architecture and security guards when relevant.
+- Run independent verification commands concurrently where resource usage and database isolation permit.
+
+At stage completion:
+
+- Run the full required Maven verification once after implementation stabilizes.
+- Run all required architecture and security guards.
+- Rerun affected verification when subsequent modifications invalidate previous evidence.
+- Never skip mandatory tests or report unexecuted tests as passed.
+
+### 4. Docker and build optimization
+
+- Reuse existing running Docker containers.
+- Reuse downloaded Docker images.
+- Preserve Maven and Node dependency caches.
+- Do not rebuild Docker images unless required by relevant configuration changes.
+- Do not restart healthy PostgreSQL or Redis services unnecessarily.
+- Avoid repeated dependency downloads.
+- Avoid unnecessary Maven clean operations during incremental development.
+- Use clean verification when required by the repository's acceptance policy.
+- Preserve the fully containerized development environment.
+
+### 5. Avoid unnecessary development blockers
+
+Classify discovered issues as:
+
+- CRITICAL: Security vulnerabilities, financial correctness, tenant isolation or data integrity defects.
+- BLOCKING: Failed required tests or incomplete functional acceptance requirements.
+- NON-BLOCKING: Minor documentation gaps, optional improvements or unrelated technical debt.
+- PRODUCTION GATE: External verification or deployment requirements that do not prevent local development.
+
+Do not block local development because of unrelated production gates.
+
+Do not repeatedly investigate an unavailable historical document after a reasonable documented search.
+
+When an acceptance requirement cannot be recovered, report the issue once and request an explicit project-owner decision if necessary.
+
+Never silently waive mandatory requirements.
+
+### 6. Autonomous execution
+
+- Execute straightforward implementation decisions without unnecessary confirmation.
+- Fix relevant test failures directly when the solution is clear.
+- Preserve existing architectural decisions.
+- Avoid unrelated refactoring.
+- Do not expand the assigned stage beyond its approved scope.
+- Request clarification only for genuinely blocking business, security or architectural decisions.
+
+### 7. Efficient verification evidence
+
+Maintain one canonical handoff document per stage containing:
+
+- Implementation status.
+- Acceptance criteria.
+- Test evidence.
+- Architectural decisions.
+- Modified files.
+- Outstanding blockers.
+- Production gates.
+- Next-stage readiness.
+
+Update the existing handoff instead of creating redundant documents.
+
+Distinguish verified facts from assumptions.
+
+### 8. Time and resource management
+
+- Identify slow commands and unnecessary repeated work.
+- Investigate the actual cause of unusually slow builds.
+- Use safe incremental compilation and dependency caching.
+- Avoid excessive parallelism that exhausts Docker CPU or memory.
+- Do not repeatedly execute identical commands without a meaningful state change.
+- Continue useful independent work while long-running commands execute when safe.
+- Never terminate required verification simply to reduce execution time.
+
+### 9. Non-negotiable requirements
+
+Execution speed must never compromise:
+
+- Financial correctness.
+- Tenant isolation.
+- Authentication and authorization.
+- Database integrity.
+- Payment idempotency.
+- Transaction consistency.
+- Concurrency safety.
+- Migration integrity.
+- Mandatory test coverage.
+- Production security requirements.
+
+Do not remove tests, weaken assertions, bypass security guards, introduce fake evidence or hide failures.
+
+### 10. Final reporting format
+
+At the end of every implementation task, provide:
+
+1. Implementation status.
+2. Verification results.
+3. Modified files.
+4. Exact recommended `git add` commands.
+5. Recommended `git commit` command.
+6. Recommended `git push` command when appropriate.
+
+Avoid repeating information already recorded in the canonical handoff.
+Report actual blockers and remaining production gates when applicable.
+Provide Git commands for the project owner to execute; never execute them.
+
+These instructions apply permanently to all subsequent development stages.

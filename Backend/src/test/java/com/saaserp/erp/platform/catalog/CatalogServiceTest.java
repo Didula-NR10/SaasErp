@@ -6,6 +6,7 @@ import com.saaserp.erp.platform.authorization.domain.PlatformSessionContext;
 import com.saaserp.erp.platform.audit.application.SecurityAudit;
 import com.saaserp.erp.platform.catalog.application.CatalogRepository;
 import com.saaserp.erp.platform.catalog.application.CatalogService;
+import com.saaserp.erp.platform.audit.application.SecurityAuditEvent;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.*;
@@ -61,6 +62,26 @@ class CatalogServiceTest {
             SESSION, UUID.randomUUID(), 1, 100L, "ZZZ", 30, null, false,
             null, false, "standard", "[]"));
         verifyNoInteractions(repository);
+    }
+
+    @Test
+    void rejectedPublicationStepUpIsAuditedAndDoesNotMutateTheCatalogue() {
+        CatalogRepository repository = mock(CatalogRepository.class);
+        PlatformAuthorizationRepository permissions = mock(PlatformAuthorizationRepository.class);
+        when(permissions.permitsPlatform(eq(SESSION), any())).thenReturn(true);
+        when(repository.transitionPlanVersion(eq(SESSION), any(), eq("PUBLISH"), any())).thenReturn(false);
+        SecurityAudit audit = mock(SecurityAudit.class);
+        CatalogService service = new CatalogService(repository,
+            new PlatformAuthorizationService(permissions, audit), audit);
+        UUID versionId = UUID.randomUUID();
+
+        assertThatThrownBy(() -> service.publishVersion(SESSION, versionId, UUID.randomUUID()))
+            .isInstanceOf(CatalogService.PlatformStepUpRequired.class);
+        verify(repository).transitionPlanVersion(eq(SESSION), eq(versionId), eq("PUBLISH"), any());
+        verify(audit).record(argThat(event ->
+            event.action() == SecurityAuditEvent.Action.STEP_UP_DENIED
+                && event.targetId().equals(versionId.toString())
+                && event.outcome() == SecurityAuditEvent.Outcome.DENIED));
     }
 
     private static CatalogService service(CatalogRepository repository,

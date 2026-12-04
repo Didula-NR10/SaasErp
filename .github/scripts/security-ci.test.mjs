@@ -351,14 +351,28 @@ test('all 114 embedded dependencies must be identified, including the final arch
   report.Results[0].Packages.pop();
   assert.throws(() => validateInventory(paths, report), /dependency-113-1.0.jar/);
 });
-test('automatic-analysis configuration excludes only exact immutable migrations from duplication', () => {
+test('analysis configuration classifies tests, imports coverage and excludes only exact immutable migrations from duplication', () => {
   const settings = readFileSync('.sonarcloud.properties', 'utf8').split('\n')
     .filter(line => line.trim() && !line.startsWith('#'));
-  assert.equal(settings.length, 1);
-  assert.ok(settings[0].startsWith('sonar.cpd.exclusions='));
-  const paths = settings[0].slice('sonar.cpd.exclusions='.length).split(',');
+  assert.equal(settings.length, 10);
+  assert.deepEqual(settings.slice(0,9), [
+    'sonar.scanner.autoconfig.enabled=false',
+    'sonar.sources=.',
+    'sonar.tests=Backend/src/test,.github/scripts',
+    'sonar.test.inclusions=Backend/src/test/**,.github/scripts/*.test.mjs',
+    'sonar.java.binaries=Backend/target/classes',
+    'sonar.java.test.binaries=Backend/target/test-classes',
+    'sonar.junit.reportPaths=Backend/target/surefire-reports',
+    'sonar.coverage.jacoco.xmlReportPaths=Backend/target/site/jacoco/jacoco.xml',
+    'sonar.javascript.lcov.reportPaths=Backend/target/site/node/lcov.info',
+  ]);
+  assert.ok(settings[9].startsWith('sonar.cpd.exclusions='));
+  const paths = settings[9].slice('sonar.cpd.exclusions='.length).split(',');
   const expected = [
     'Backend/src/main/resources/db/migration/billing/V1__create_billing_schema.sql',
+    'Backend/src/main/resources/db/migration/billing/V4__commit_expired_order_cancellation_outcomes.sql',
+    'Backend/src/main/resources/db/migration/billing/V6__cast_order_read_results_to_text.sql',
+    'Backend/src/main/resources/db/migration/billing/V7__fix_create_order_feature_snapshot_coalesce.sql',
     'Backend/src/main/resources/db/migration/platform/V1__create_platform_schema.sql',
     'Backend/src/main/resources/db/migration/platform/V2__authentication_foundation.sql',
     'Backend/src/main/resources/db/migration/platform/V3__mfa_and_account_protection.sql',
@@ -382,19 +396,65 @@ test('automatic-analysis configuration excludes only exact immutable migrations 
     'Backend/src/main/resources/db/migration/platform/V25__administrator_cryptographic_ceremonies.sql',
     'Backend/src/main/resources/db/migration/platform/V26__administrator_session_timestamp_consistency.sql',
     'Backend/src/main/resources/db/migration/platform/V28__persist_verified_administrator_registration_evidence.sql',
+    'Backend/src/main/resources/db/migration/billing/V10__qualify_payment_attempt_number.sql',
+    'Backend/src/main/resources/db/migration/billing/V11__bind_payment_event_receipts_to_attempts.sql',
+    'Backend/src/main/resources/db/migration/billing/V12__materialize_payment_event_claim_candidates.sql',
+    'Backend/src/main/resources/db/migration/billing/V13__payhere_sandbox_checkout_and_notifications.sql',
+    'Backend/src/main/resources/db/migration/billing/V14__payhere_retrieval_and_reconciliation.sql',
+    'Backend/src/main/resources/db/migration/billing/V15__revalidate_payhere_discovery_clock_and_leases.sql',
+    'Backend/src/main/resources/db/migration/billing/V16__subscriptions_periods_and_provisioning_contract.sql',
+    'Backend/src/main/resources/db/migration/billing/V17__durable_verified_payment_eligibility.sql',
+    'Backend/src/main/resources/db/migration/billing/V20__billing_administration_and_refunds.sql',
+    'Backend/src/main/resources/db/migration/billing/V21__administration_audit_and_refund_conflict_checks.sql',
+    'Backend/src/main/resources/db/migration/platform/V29__billing_order_authorization_and_audit.sql',
+    'Backend/src/main/resources/db/migration/billing/V2__billing_orders_and_idempotency.sql',
+    'Backend/src/main/resources/db/migration/platform/V30__allow_entitlement_independent_billing_sessions.sql',
+    'Backend/src/main/resources/db/migration/platform/V32__align_mfa_token_membership_status.sql',
+    'Backend/src/main/resources/db/migration/platform/V33__billing_simulator_audit_actions.sql',
+    'Backend/src/main/resources/db/migration/platform/V34__authoritative_subscription_access.sql',
+    'Backend/src/main/resources/db/migration/platform/V37__billing_administration_audit.sql',
+    'Backend/src/main/resources/db/migration/billing/V3__billing_order_idempotency_reservation.sql',
+    'Backend/src/main/resources/db/migration/billing/V8__simulated_payment_attempts_and_event_inbox.sql',
+    'Backend/src/main/resources/db/migration/billing/V9__fix_payment_event_claim_ordering.sql',
   ];
-  assert.equal(paths.length, 24);
+  assert.equal(paths.length, 47);
   assert.deepEqual(paths, expected);
   assert.equal(new Set(paths).size, paths.length);
   assert.ok(paths.every(path => /^Backend\/src\/main\/resources\/db\/migration\/(platform|billing)\/V[1-9][0-9]*__[^/]+\.sql$/.test(path)));
   assert.ok(paths.every(path => !/[?*]/.test(path)));
 });
 
-test('Gitleaks exceptions contain only the four owner-reviewed historical fingerprints', () => {
-  assert.deepEqual(readFileSync('.gitleaksignore', 'utf8').trim().split('\n'), [
+test('Gitleaks exceptions contain only the 25 exact owner-approved historical fingerprints', () => {
+  const expected = [
     'f8732921a9b1127064990557c2eb407c9efbc901:docs/security/phase04-authentication-foundation.md:generic-api-key:107',
     'f8732921a9b1127064990557c2eb407c9efbc901:docs/security/security-acceptance-criteria.md:generic-api-key:191',
     'c37dab57a60697d5a2c32065200481cbafec813e:docs/security/phase04-authentication-foundation.md:generic-api-key:107',
     'c37dab57a60697d5a2c32065200481cbafec813e:docs/security/security-acceptance-criteria.md:generic-api-key:191',
-  ]);
+    '4a105e1c2b69891c677efc6d4a5bf4774eae8f47:Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereMerchantHttpFixture.java:generic-api-key:15',
+    '4a32e66ddd0b4e1c4daa0d2a81018c94dfdad769:Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereHostedPaymentProviderTest.java:generic-api-key:14',
+    '4a32e66ddd0b4e1c4daa0d2a81018c94dfdad769:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:1016',
+    'e5aff2ba725a95b0e8585b4901101c53ae290805:Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereChecksumTest.java:generic-api-key:12',
+    'e5aff2ba725a95b0e8585b4901101c53ae290805:Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereConfigurationTest.java:generic-api-key:19',
+    '101995415d0dae2816a4b55e952c73322276622b:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:425',
+    '101995415d0dae2816a4b55e952c73322276622b:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:439',
+    '101995415d0dae2816a4b55e952c73322276622b:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:566',
+    '101995415d0dae2816a4b55e952c73322276622b:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:594',
+    '364bc2ed4a7d1b1e37b48d489633aba5bee707ea:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:554',
+    '364bc2ed4a7d1b1e37b48d489633aba5bee707ea:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:581',
+    'cd9074fe736b8a040d459016280f649e17215e47:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:356',
+    'cd9074fe736b8a040d459016280f649e17215e47:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:370',
+    'cd9074fe736b8a040d459016280f649e17215e47:docs/security/phase04-authentication-foundation.md:generic-api-key:107',
+    'cd9074fe736b8a040d459016280f649e17215e47:docs/security/security-acceptance-criteria.md:generic-api-key:191',
+    '75db25b82becb30aadd66c4bcf20da543d054fd2:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:339',
+    '75db25b82becb30aadd66c4bcf20da543d054fd2:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:353',
+    'f75520af7b62698e13c0e16ac2ec58b34530372f:docs/security/phase04-authentication-foundation.md:generic-api-key:107',
+    'f75520af7b62698e13c0e16ac2ec58b34530372f:docs/security/security-acceptance-criteria.md:generic-api-key:191',
+    'a75ff1907dccc0142c2c50378d434e360aba7c2e:docs/security/phase04-authentication-foundation.md:generic-api-key:107',
+    'a75ff1907dccc0142c2c50378d434e360aba7c2e:docs/security/security-acceptance-criteria.md:generic-api-key:191',
+  ];
+  const actual = readFileSync('.gitleaksignore', 'utf8').trim().split('\n');
+  assert.deepEqual(actual, expected);
+  assert.equal(actual.length, 25);
+  assert.equal(new Set(actual).size, 25);
+  assert.ok(actual.every(value => /^[a-f0-9]{40}:[A-Za-z0-9_./-]+:generic-api-key:[0-9]+$/.test(value)));
 });

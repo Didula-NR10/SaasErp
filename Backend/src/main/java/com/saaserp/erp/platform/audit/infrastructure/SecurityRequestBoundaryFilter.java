@@ -2,14 +2,12 @@ package com.saaserp.erp.platform.audit.infrastructure;
 
 import com.saaserp.erp.platform.audit.application.CorrelationIdContext;
 import jakarta.servlet.FilterChain;
-import jakarta.servlet.ReadListener;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.ServletInputStream;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletRequestWrapper;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.BufferedReader;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -108,21 +106,7 @@ public final class SecurityRequestBoundaryFilter extends OncePerRequestFilter {
         @Override public int getContentLength() { return body.length; }
         @Override public long getContentLengthLong() { return body.length; }
         @Override public ServletInputStream getInputStream() {
-            var input = new ByteArrayInputStream(body);
-            return new ServletInputStream() {
-                @Override public int read() { return input.read(); }
-                @Override public boolean isFinished() { return input.available() == 0; }
-                @Override public boolean isReady() { return true; }
-                @Override public void setReadListener(ReadListener listener) {
-                    if (listener == null) throw new IllegalArgumentException("Read listener is required");
-                    try {
-                        listener.onDataAvailable();
-                        if (input.available() == 0) listener.onAllDataRead();
-                    } catch (IOException failure) {
-                        listener.onError(failure);
-                    }
-                }
-            };
+            return new com.saaserp.erp.shared.http.BufferedServletInputStream(body);
         }
         @Override public BufferedReader getReader() {
             return new BufferedReader(new InputStreamReader(getInputStream(), StandardCharsets.UTF_8));

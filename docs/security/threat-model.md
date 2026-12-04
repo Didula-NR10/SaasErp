@@ -1155,3 +1155,26 @@ cannot mutate existing account states. The relevant Phase 05 feature-level
 traceability is in the [security requirements traceability matrix](security-requirements-traceability-matrix.md);
 all canonical Phase 04 requirements and existing risk/release rules remain
 unchanged.
+
+## Phase 06 billing and payment threat extension - proposed
+
+The [Phase 06 billing security and threat model](../billing/billing-security-and-threats.md)
+adds risks for provider callback forgery/replay, browser-controlled price or
+return URL, duplicate payment and renewal races, stale entitlement state,
+refund timeout/replay, delayed provisioning, provider-secret/PII exposure,
+callback DoS/CSRF/Host bypass, SSRF, database privilege and audit tampering.
+It preserves all 98 canonical security requirement IDs and maps proposed
+controls to `SEC-AUTHZ-*`, `SEC-BUSINESS-*`, `SEC-API-*`, `SEC-DATA-*`,
+`SEC-CRYPTO-*` and `SEC-AUDIT-*`.
+
+Two unresolved integration conflicts are release blockers, not accepted
+residual implementation risks: PayHere's documented MD5 checksum is not the
+original-byte signature required by `SEC-BUSINESS-002`, and PayHere's Checkout
+Referer warning conflicts with the current global `Referrer-Policy:
+no-referrer`. Preserve the canonical requirement and global browser policy
+until security owners approve a narrowly scoped compatible solution or select
+another provider. The existing `platform.auth_companies.entitled` boolean
+also cannot be treated as subscription truth; current-writer billing-period
+authorization and restricted runtime grants must be proven before paid
+access. No billing code, provider account, sandbox connection or test result
+is implied by this threat-design extension.

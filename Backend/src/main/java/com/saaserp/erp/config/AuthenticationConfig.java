@@ -70,6 +70,7 @@ public class AuthenticationConfig {
             } catch (IllegalArgumentException invalid) { throw new UsernameNotFoundException("Authentication failed"); }
         });
         dao.setPasswordEncoder(encoder);
+        dao.setHideUserNotFoundExceptions(true);
         dao.setUserDetailsPasswordService((user, hash) -> {
             var details = (AccountUserDetails) user;
             if (!identities.upgradePassword(details.account().id(), details.getPassword(), hash)) {
@@ -187,6 +188,7 @@ public class AuthenticationConfig {
                     "/api/v1/platform/administrators/invitations/accept", "/api/v1/platform/administrators/invitations/accept/options").permitAll()
                 .requestMatchers("/api/v1/platform/step-up/**", "/api/v1/platform/registration-policy/**",
                     "/api/v1/platform/administrators/**").hasAuthority("PLATFORM_SESSION")
+                .requestMatchers("/api/v1/platform/billing/**").hasAuthority("PLATFORM_SESSION")
                 .requestMatchers("/api/v1/platform/catalog/**").hasAuthority("PLATFORM_SESSION")
                 .requestMatchers("/api/v1/platform/dashboard").hasAuthority("PLATFORM_SESSION")
                 .requestMatchers("/api/v1/platform/audit-events").hasAuthority("PLATFORM_SESSION")
@@ -194,6 +196,7 @@ public class AuthenticationConfig {
                 .requestMatchers("/api/v1/platform/notifications/**").hasAuthority("PLATFORM_SESSION")
                 .requestMatchers("/api/v1/platform/announcements/**").hasAuthority("PLATFORM_SESSION")
                 .requestMatchers("/api/v1/platform/operations/**").hasAuthority("PLATFORM_SESSION")
+                .requestMatchers("/api/v1/billing/**").hasAuthority("COMPANY_SESSION")
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/company/invitations/accept").permitAll()
                 .requestMatchers("/api/v1/company/**").hasAuthority("COMPANY_SESSION")
                 .requestMatchers("/api/v1/support/**").hasAuthority("COMPANY_SESSION")

@@ -34,6 +34,8 @@ and applicable owner/security review. Preserve all Phase 04 criteria.
 | P5-ACC-18 | Audit read access, notification retries, support ownership and data minimization are verified. Support officers cannot impersonate customers or query tenant business tables. |
 | P5-ACC-19 | Migration tests prove restricted runtime cannot modify schema, role grants, policy, audit history or migration history except through specific reviewed functions/grants. Migrations are additive and preserve prior checksums. |
 | P5-ACC-20 | Existing Phase 04 authentication, MFA, recovery, authorization, quotas, CSRF/origin, session revocation, tenant isolation and architecture tests remain enabled and pass with new functionality. |
+| P5-ACC-21 | A real PostgreSQL upgrade test seeds valid Phase 04 account rows before V11 and verifies every row: `PENDING` plus verified email maps to `PENDING_ADMIN_APPROVAL`; `PENDING` plus unverified email maps to `PENDING_EMAIL`; `DISABLED` maps to `SUSPENDED`; existing valid `ACTIVE` rows remain active; `email_verified_at` is set to `created_at` only for verified legacy rows. Assert V11's account-security-version trigger side effect for every row touched by its full-table backfill, plus uniqueness, constraints and foreign keys. No unverified or disabled account gains authority. Do not edit V11 to make the test pass. |
+| P5-ACC-22 | A real PostgreSQL upgrade test seeds representative legacy membership rows before V15 and verifies `active=true` maps to `ACTIVE`, `active=false` maps to `SUSPENDED`, account/company/role relationships are preserved, and the migration's controlled trigger behavior leaves security-version values unchanged. No inactive membership becomes active and no existing active membership is lost. Verify constraints, uniqueness and session-authority consequences. Do not edit V15 to make the test pass. |
 
 ## Completion evidence
 
@@ -44,3 +46,7 @@ verification. Browser/hardware, production database/Redis grants, email
 provider, backup/restore and independent penetration evidence are separately
 recorded; absent evidence is not described as passing. Phase 06 payment and
 Phase 07 tenant provisioning remain outside Phase 05 acceptance.
+
+P5-ACC-21 and P5-ACC-22 are required legacy-upgrade regression criteria for
+the Phase 06 migration/test plan; they remain outstanding until populated
+pre-V11/pre-V15 PostgreSQL fixtures prove the exact existing backfills.

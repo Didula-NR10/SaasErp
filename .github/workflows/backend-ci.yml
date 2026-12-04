@@ -21,7 +21,7 @@ jobs:
   build-and-test:
     name: Build and Test Backend
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
 
     services:
 
@@ -78,12 +78,13 @@ jobs:
     steps:
 
       - name: Checkout source code
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Setup Java 21
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: '21'
@@ -168,4 +169,62 @@ jobs:
           bash ../.github/scripts/generate-admin-test-authenticator-certificates.sh
 
       - name: Build and run tests
+        timeout-minutes: 20
         run: mvn -B -ntp verify
+
+      - name: Require generated JaCoCo XML coverage
+        run: test -s target/site/jacoco/jacoco.xml
+
+      - name: Record genuine CI guard coverage
+        working-directory: .
+        run: |
+          mkdir -p Backend/target/site/node
+          # Native-child environment guards run uninstrumented in Security CI.
+          # V8 coverage injects NODE_V8_COVERAGE into native-child fixtures.
+          node --test --experimental-test-coverage --test-reporter=tap --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=Backend/target/site/node/lcov.info .github/scripts/provision-ci-tools.test.mjs .github/scripts/provision-gitleaks.test.mjs .github/scripts/devsecops-foundation.test.mjs
+          test -s Backend/target/site/node/lcov.info
+
+      - name: Determine supported SonarCloud Free-plan analysis scope
+        id: sonar-scope
+        run: node ../.github/scripts/check-sonar-config.mjs --scope
+
+      - name: Require trusted SonarCloud analysis configuration
+        if: ${{ steps.sonar-scope.outputs.required == 'true' }}
+        env:
+          SONAR_TRUSTED_CONTEXT: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: node ../.github/scripts/check-sonar-config.mjs
+
+      - name: Prepare Java analysis libraries from resolved dependencies
+        if: ${{ steps.sonar-scope.outputs.required == 'true' }}
+        timeout-minutes: 3
+        run: mvn -B -ntp dependency:copy-dependencies -DincludeScope=test -DoutputDirectory=target/sonar-libraries
+
+      - name: Analyze Java and frontend with SonarCloud and enforce quality gate
+        if: ${{ steps.sonar-scope.outputs.required == 'true' }}
+        timeout-minutes: 8
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: https://sonarcloud.io
+        with:
+          projectBaseDir: .
+          args: >-
+            -Dproject.settings=.sonarcloud.properties
+            -Dsonar.scanner.autoconfig.enabled=false
+            -Dsonar.sources=.
+            -Dsonar.tests=Backend/src/test,.github/scripts
+            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+            -Dsonar.test.inclusions=Backend/src/test/**,.github/scripts/*.test.mjs
+            -Dsonar.java.binaries=Backend/target/classes
+            -Dsonar.java.test.binaries=Backend/target/test-classes
+            -Dsonar.junit.reportPaths=Backend/target/surefire-reports
+            -Dsonar.coverage.jacoco.xmlReportPaths=Backend/target/site/jacoco/jacoco.xml
+            -Dsonar.javascript.lcov.reportPaths=Backend/target/site/node/lcov.info
+            -Dsonar.java.libraries=Backend/target/sonar-libraries/*.jar
+            -Dsonar.java.test.libraries=Backend/target/sonar-libraries/*.jar
+            -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.timeout=300

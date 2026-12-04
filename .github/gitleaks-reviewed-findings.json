@@ -1,0 +1,153 @@
+{
+  "ownerApproval": "2026-12-03 explicit approval of the exact 21 documented historical false positives",
+  "scope": "Only these immutable historical fingerprints; no credentials, folders, rules or future commits excluded",
+  "findings": [
+    {
+      "fingerprint": "4a105e1c2b69891c677efc6d4a5bf4774eae8f47:Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereMerchantHttpFixture.java:generic-api-key:15",
+      "file": "Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereMerchantHttpFixture.java",
+      "line": 15,
+      "classification": "explicit synthetic/test literal",
+      "lineSha256": "1eb8737cf6a414a9bee456ab747faeca9dfcf84af5b546e3e0395b2ec47da152"
+    },
+    {
+      "fingerprint": "4a32e66ddd0b4e1c4daa0d2a81018c94dfdad769:Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereHostedPaymentProviderTest.java:generic-api-key:14",
+      "file": "Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereHostedPaymentProviderTest.java",
+      "line": 14,
+      "classification": "explicit synthetic/test literal",
+      "lineSha256": "dfe0c44f3ead1ea4c4dfa8f03f0a18aa6565ba0d7e94ef681c4f9fa9b9ea065d"
+    },
+    {
+      "fingerprint": "4a32e66ddd0b4e1c4daa0d2a81018c94dfdad769:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:1016",
+      "file": "Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java",
+      "line": 1016,
+      "classification": "public idempotency identifier, not an authentication credential",
+      "lineSha256": "bd6d34d350094a21289b14d843299fcb0e62495ffb544fdf0d91f904d831488c"
+    },
+    {
+      "fingerprint": "e5aff2ba725a95b0e8585b4901101c53ae290805:Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereChecksumTest.java:generic-api-key:12",
+      "file": "Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereChecksumTest.java",
+      "line": 12,
+      "classification": "explicit synthetic/test literal",
+      "lineSha256": "fa24dfdbc5ddc6c7efa51a5a7ef70984a486e919ea0ab3a089f38dba1f107282"
+    },
+    {
+      "fingerprint": "e5aff2ba725a95b0e8585b4901101c53ae290805:Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereConfigurationTest.java:generic-api-key:19",
+      "file": "Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereConfigurationTest.java",
+      "line": 19,
+      "classification": "explicit synthetic/test literal",
+      "lineSha256": "fa24dfdbc5ddc6c7efa51a5a7ef70984a486e919ea0ab3a089f38dba1f107282"
+    },
+    {
+      "fingerprint": "101995415d0dae2816a4b55e952c73322276622b:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:425",
+      "file": "Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java",
+      "line": 425,
+      "classification": "public idempotency identifier, not an authentication credential",
+      "lineSha256": "accd8bb59c9aa984dec7437cc384ad4d92ebe4a14b6c4c397ca5d4946eff5791"
+    },
+    {
+      "fingerprint": "101995415d0dae2816a4b55e952c73322276622b:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:439",
+      "file": "Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java",
+      "line": 439,
+      "classification": "public idempotency identifier, not an authentication credential",
+      "lineSha256": "f8142f9e82900dfcb201fa61a2e2f95242f0b010e1273a77975992bb958d64ab"
+    },
+    {
+      "fingerprint": "101995415d0dae2816a4b55e952c73322276622b:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:566",
+      "file": "Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java",
+      "line": 566,
+      "classification": "explicit synthetic/test literal",
+      "lineSha256": "4fd91a0736095eb7c52ac03987f7e4e4c9601a22f97a6d8662921dc6f0a53187"
+    },
+    {
+      "fingerprint": "101995415d0dae2816a4b55e952c73322276622b:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:594",
+      "file": "Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java",
+      "line": 594,
+      "classification": "explicit synthetic/test literal",
+      "lineSha256": "1491e581e2b4f32935784964f2988b8369018b76b630ec9aacd25b8bb8cc3a1e"
+    },
+    {
+      "fingerprint": "364bc2ed4a7d1b1e37b48d489633aba5bee707ea:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:554",
+      "file": "Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java",
+      "line": 554,
+      "classification": "explicit synthetic/test literal",
+      "lineSha256": "4fd91a0736095eb7c52ac03987f7e4e4c9601a22f97a6d8662921dc6f0a53187"
+    },
+    {
+      "fingerprint": "364bc2ed4a7d1b1e37b48d489633aba5bee707ea:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:581",
+      "file": "Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java",
+      "line": 581,
+      "classification": "explicit synthetic/test literal",
+      "lineSha256": "1491e581e2b4f32935784964f2988b8369018b76b630ec9aacd25b8bb8cc3a1e"
+    },
+    {
+      "fingerprint": "cd9074fe736b8a040d459016280f649e17215e47:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:356",
+      "file": "Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java",
+      "line": 356,
+      "classification": "public idempotency identifier, not an authentication credential",
+      "lineSha256": "accd8bb59c9aa984dec7437cc384ad4d92ebe4a14b6c4c397ca5d4946eff5791"
+    },
+    {
+      "fingerprint": "cd9074fe736b8a040d459016280f649e17215e47:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:370",
+      "file": "Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java",
+      "line": 370,
+      "classification": "public idempotency identifier, not an authentication credential",
+      "lineSha256": "f8142f9e82900dfcb201fa61a2e2f95242f0b010e1273a77975992bb958d64ab"
+    },
+    {
+      "fingerprint": "cd9074fe736b8a040d459016280f649e17215e47:docs/security/phase04-authentication-foundation.md:generic-api-key:107",
+      "file": "docs/security/phase04-authentication-foundation.md",
+      "line": 107,
+      "classification": "identical to existing owner-reviewed documentation example",
+      "lineSha256": "aff80dd22062af401e88a425b576e2f994a72b6fba13bc9a4cc2e4b38db6cb2f"
+    },
+    {
+      "fingerprint": "cd9074fe736b8a040d459016280f649e17215e47:docs/security/security-acceptance-criteria.md:generic-api-key:191",
+      "file": "docs/security/security-acceptance-criteria.md",
+      "line": 191,
+      "classification": "identical to existing owner-reviewed documentation example",
+      "lineSha256": "af6eceef83638c6a036ecb487d1768cc8dcb4eae5f823db1e3ed67bc36d6efad"
+    },
+    {
+      "fingerprint": "75db25b82becb30aadd66c4bcf20da543d054fd2:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:339",
+      "file": "Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java",
+      "line": 339,
+      "classification": "public idempotency identifier, not an authentication credential",
+      "lineSha256": "accd8bb59c9aa984dec7437cc384ad4d92ebe4a14b6c4c397ca5d4946eff5791"
+    },
+    {
+      "fingerprint": "75db25b82becb30aadd66c4bcf20da543d054fd2:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:353",
+      "file": "Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java",
+      "line": 353,
+      "classification": "public idempotency identifier, not an authentication credential",
+      "lineSha256": "f8142f9e82900dfcb201fa61a2e2f95242f0b010e1273a77975992bb958d64ab"
+    },
+    {
+      "fingerprint": "f75520af7b62698e13c0e16ac2ec58b34530372f:docs/security/phase04-authentication-foundation.md:generic-api-key:107",
+      "file": "docs/security/phase04-authentication-foundation.md",
+      "line": 107,
+      "classification": "identical to existing owner-reviewed documentation example",
+      "lineSha256": "aff80dd22062af401e88a425b576e2f994a72b6fba13bc9a4cc2e4b38db6cb2f"
+    },
+    {
+      "fingerprint": "f75520af7b62698e13c0e16ac2ec58b34530372f:docs/security/security-acceptance-criteria.md:generic-api-key:191",
+      "file": "docs/security/security-acceptance-criteria.md",
+      "line": 191,
+      "classification": "identical to existing owner-reviewed documentation example",
+      "lineSha256": "af6eceef83638c6a036ecb487d1768cc8dcb4eae5f823db1e3ed67bc36d6efad"
+    },
+    {
+      "fingerprint": "a75ff1907dccc0142c2c50378d434e360aba7c2e:docs/security/phase04-authentication-foundation.md:generic-api-key:107",
+      "file": "docs/security/phase04-authentication-foundation.md",
+      "line": 107,
+      "classification": "identical to existing owner-reviewed documentation example",
+      "lineSha256": "aff80dd22062af401e88a425b576e2f994a72b6fba13bc9a4cc2e4b38db6cb2f"
+    },
+    {
+      "fingerprint": "a75ff1907dccc0142c2c50378d434e360aba7c2e:docs/security/security-acceptance-criteria.md:generic-api-key:191",
+      "file": "docs/security/security-acceptance-criteria.md",
+      "line": 191,
+      "classification": "identical to existing owner-reviewed documentation example",
+      "lineSha256": "af6eceef83638c6a036ecb487d1768cc8dcb4eae5f823db1e3ed67bc36d6efad"
+    }
+  ]
+}

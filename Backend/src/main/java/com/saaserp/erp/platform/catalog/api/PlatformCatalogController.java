@@ -90,13 +90,15 @@ public class PlatformCatalogController {
     }
 
     @PostMapping("/plans/versions/{versionId}/publish")
-    public void publish(Authentication authentication, @PathVariable UUID versionId) {
-        catalog.requirePublishPermission(platformSession(authentication), versionId);
+    public void publish(Authentication authentication, @PathVariable UUID versionId,
+            @Valid @RequestBody CatalogDtos.StepUpRequest request) {
+        catalog.publishVersion(platformSession(authentication), versionId, request.stepUpId());
     }
 
     @PostMapping("/plans/versions/{versionId}/retire")
-    public void retire(Authentication authentication, @PathVariable UUID versionId) {
-        catalog.requirePublishPermission(platformSession(authentication), versionId);
+    public void retire(Authentication authentication, @PathVariable UUID versionId,
+            @Valid @RequestBody CatalogDtos.StepUpRequest request) {
+        catalog.retireVersion(platformSession(authentication), versionId, request.stepUpId());
     }
 
     private static CatalogDtos.FeatureValue featureValue(CatalogDtos.FeatureValue input) {

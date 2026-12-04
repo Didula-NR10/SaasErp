@@ -1836,3 +1836,72 @@ MAVEN_OPTS='-Xms64m -Xmx768m -XX:MaxMetaspaceSize=256m -XX:+UseSerialGC' mvn -o 
 ```
 
 The correction changes only V9, `AccountProtectionIntegrationTest`, `DatabaseMigrationIntegrationTest` and this matrix. Java canonical encoding/services and V1–V8 remain unchanged. No dependencies were downloaded, Docker images rebuilt, databases reset, broad privileges granted, or commits/pushes made.
+
+## Phase 06 billing architecture traceability - proposed
+
+This supplement maps proposed billing controls to existing canonical
+requirements; it creates no new canonical IDs, changes no canonical wording
+or acceptance criteria, and claims no implementation or test success. The
+complete design and release gates are in the
+[Phase 06 implementation plan](../billing/phase06-implementation-plan.md),
+[billing security/threat model](../billing/billing-security-and-threats.md),
+[API contracts](../billing/billing-api-contracts.md), and
+[test strategy](../billing/billing-test-strategy.md).
+
+| Canonical requirement | Phase 06 application and required evidence | Status / gate |
+| --- | --- | --- |
+| SEC-CLIENT-002, SEC-CLIENT-003, SEC-BUSINESS-001 | Catalog price, currency, term, amount, order and payment outcome are server-owned. Verify immutable published-plan snapshot and reject client amounts/paid flags with persistence and API tests. | Proposed; no billing implementation. |
+| SEC-AUTHZ-001/002/003/004/005 | Explicit company/platform billing permissions; current company membership and object checks; current subscription entitlement; request-time expiration/revocation; cross-company denial. | Proposed; current `platform.auth_companies.entitled` boolean is insufficient as a paid entitlement source. Additive current-writer contract is a launch gate. |
+| SEC-AUTHZ-006/007 | Operation-bound WebAuthn step-up for sensitive financial/policy operations; requester/approver separation and current permission/version revalidation for refunds and reconciliations. | Proposed; exact platform billing role/threshold policy and platform-scoped implementation require owner approval. |
+| SEC-BUSINESS-001 | Server computes plan price and fixed-precision LKR amount; browser cannot change currency/total/entitlement; no card data enters Hich. | Proposed; finite price and provider/business cap unresolved. |
+| SEC-BUSINESS-002 | Verify provider-specific callback evidence, merchant/environment/order/amount/currency and retrieval result; no browser-return confirmation; replay and tamper tests. | **Blocked for PayHere**: documented MD5 selected-field checksum is not an HMAC/original-byte signature and omits payment ID/freshness. Keep canonical wording; security-owner exception or compatible provider required. |
+| SEC-BUSINESS-003, SEC-API-005 | Durable inbox/outbox, database idempotency/unique constraints, lock/version fencing, one period per verified order, idempotent Phase 07 consumption and reconciliation of unknown outcomes. | Proposed; real PostgreSQL concurrency and provisioning contract tests required. |
+| SEC-BROWSER-005, SEC-API-001/004 | CSRF everywhere except one exact callback POST; strict form parser/body cap, Host/Origin checks, route quotas, bounded filters/pagination and safe error DTOs. | Proposed; callback route is not implemented. Existing `no-referrer` vs PayHere Referer behavior requires a security-approved solution, not a global policy relaxation. |
+| SEC-API-003, SEC-INFRA-002/003 | Fixed official HTTPS provider origins, bounded egress/redirects, no arbitrary URL, TLS verification, trusted proxy boundaries and separate public callback Host. | Proposed; account-specific callback/domain/IP approval and tests are outstanding. |
+| SEC-DATA-001/002/003, SEC-TENANT-007 | Restricted runtime/migration/admin roles; additive migrations; immutable financial/audit facts; exact schema grants; no tenant Flyway recursion; tests prove no DDL/history/delete privilege. | Proposed; inspect target Flyway histories/checksums and test with real restricted PostgreSQL identities before migration/launch. |
+| SEC-CRYPTO-001/002/003, SEC-AUDIT-001/002/003 | Server-only secrets; PII minimization; no raw callback/card/secret logs; append-only audit and safe notification/outbox; key rotation and independent audit preservation. | Proposed; secret/retention/notification-owner acceptance and operational evidence required. |
+| SEC-VERIFY-001/002/003, SEC-SUPPLY-002/003 | Preserve all existing 401 Java and 47 Node guard tests, exact scanner allowlists and current quality gates; add adversarial payment, upgrade, entitlement and CI-guard tests. | Existing test totals are prior Phase 05 evidence, not rerun here. Phase 06 execution and remote CI remain unverified. |
+
+Phase 06 testing must include the populated pre-V11 account and pre-V15
+membership upgrade scenarios registered as P5-ACC-21 and P5-ACC-22 in the
+[platform acceptance criteria](../platform/platform-acceptance-criteria.md).
+No prior migration may be edited to satisfy these tests.
+
+## Phase 06 Stage 02 implementation disposition
+
+The source implementation and migrations add an order foundation only.
+Automated source evidence is 9 focused billing unit tests, 32 migration
+integration tests and 27 authentication integration tests. Full Maven and
+remote CI totals remain subject to the complete verification run.
+
+| Canonical requirement | Stage 02 implementation evidence | Remaining gate |
+| --- | --- | --- |
+| SEC-CLIENT-002/003, SEC-BUSINESS-001 | Server derives plan snapshot/amount/currency/term; runtime cannot insert or mutate order terms directly; no client paid status endpoint exists. | A real owner-session concurrent order test and approved production limit remain required. |
+| SEC-AUTHZ-001/002/003/005 | Platform V29 grants explicit owner-only company billing permissions; session/company/object checks run in the database and application. | Additional role grants and owner MFA/session tests require later authorization completion. |
+| SEC-API-001/002/004/005 | JSON DTO, CSRF, Host/Origin/session filtering, bounded pagination, idempotency reservation, and safe error handling are implemented. | Actual live HTTP owner, cross-company and concurrent order evidence remains required. |
+| SEC-DATA-001/002/003 | Additive platform V29 and billing V2/V3 migrations preserve history; runtime direct table mutation is denied and financial functions are restricted. | A populated V11/V15 upgrade fixture remains outstanding. |
+| SEC-AUDIT-001/002/003 | Create/cancel/expire operations integrate existing append-only audit and atomic billing-audit details. | Independent audit preservation and notification delivery remain release gates. |
+| SEC-BUSINESS-002/003 | No payment verification or callback is implemented. Idempotency and audit are transactional; no provider success is possible. | PayHere signature exception and sandbox/merchant verification remain blocked. |
+
+## Phase 06 Stage 07 local billing verification
+
+Stage 02–06 implementations and the owner-approved Stage 05/06 policies supersede
+the historical Phase 06 proposed-only implementation statuses above. The
+[Stage 07 canonical checklist](../billing/phase06-stage07-security-integration-verification.md)
+records current per-control test evidence and remaining gates. Local Stage 07
+passed under S07-ACCEPT-01: 584/584 fresh Maven tests across 53 suites, 47/47 Node
+guards and 24/24 local acceptance criteria. S07-REVIEW-01 explicitly retains
+independent human code/security review as a mandatory production release gate;
+automated verification is not that review. No global/production security acceptance
+is implied.
+
+Local coverage maps SEC-CLIENT-002/003 and SEC-BUSINESS-001/003 to server-owned
+prices, independent retrieval, transactional allocation, immutable periods and
+idempotent financial effects; SEC-AUTHZ-001–007 to current company/platform
+permissions, hardware MFA, exact step-up/independent approval and current
+entitlements; SEC-API/SEC-BROWSER to exact callback exceptions and safe bounded
+DTOs; SEC-DATA/SEC-TENANT to restricted functions, immutable audit/migrations and
+connection isolation. Source review and automated guards do not satisfy independent
+human approval, external provider testing or operational restore acceptance.
+SEC-BUSINESS-002 remains blocked; Phase 12 restore/isolation/independent audit,
+commercial/legal approvals, remote CI and SonarCloud remain release gates.

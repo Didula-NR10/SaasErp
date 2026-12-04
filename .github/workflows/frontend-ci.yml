@@ -1,0 +1,47 @@
+name: Frontend CI
+
+on:
+  push:
+    branches: [main, 'feat/**', 'fix/**', 'ci/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-build:
+    name: Lint and Build Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CI: 'true'
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Setup Node.js 22
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+      - name: Install locked dependencies including native optional bindings
+        run: npm ci --include=optional --ignore-scripts
+      - name: Lint
+        run: npm run lint
+      - name: Build
+        run: npm run build
+      - name: Run existing frontend tests when configured
+        run: |
+          set -euo pipefail
+          if node -e "process.exit(Object.hasOwn(require('./package.json').scripts, 'test') ? 0 : 1)"; then
+            npm test
+          else
+            echo 'No frontend test script exists; no frontend test pass is claimed.' >> "$GITHUB_STEP_SUMMARY"
+          fi

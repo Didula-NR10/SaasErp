@@ -48,6 +48,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** Owner-run real PostgreSQL/Redis tests; migration fixtures use only the restricted test migrator. */
 @SpringBootTest(classes = ErpApplication.class) @AutoConfigureMockMvc @ActiveProfiles("test")
 class AccountProtectionIntegrationTest {
+    private static final SecureRandom TEST_RANDOM = new SecureRandom();
     private static final String RUN=UUID.randomUUID().toString().replace("-","");
     private static final String HOST="mfa-"+RUN+".test",OTHER="other-"+RUN+".test",NS="hich:test:mfa:"+RUN;
     private static final String PASSWORD="an original long test passphrase",NEW_PASSWORD="a different long test passphrase";
@@ -74,6 +75,8 @@ class AccountProtectionIntegrationTest {
     private JdbcTemplate fixtures;private UUID account,company,otherCompany,secondaryAccount,roleTargetAccount,invitedAccount;
     private String email,binding,source,secondaryEmail,secondaryBinding;
     private final Set<String> ownedSessions=new HashSet<>(),scopes=new HashSet<>();
+    private final java.util.List<com.saaserp.erp.platform.billing.infrastructure.ScopedPaidCompanyFixture> paidSecurityFixtures=new java.util.ArrayList<>();
+
     @BeforeEach void seed(){
         assertThat(runtime.queryForObject("SELECT current_database()",String.class)).isEqualTo("hich_erp_test");
         assertThat(runtime.queryForObject("SELECT current_user",String.class)).isEqualTo("hich_runtime_test");assertThat(user).isEqualTo("hich_migrator_test");
@@ -83,9 +86,13 @@ class AccountProtectionIntegrationTest {
         fixtures.update("INSERT INTO platform.accounts(id,normalized_email,password_hash,status,email_verified,email_verified_at,mfa_required) VALUES(?,?,?,'ACTIVE',true,CURRENT_TIMESTAMP,true)",account,email,passwords.encode(PASSWORD));
         fixtures.update("INSERT INTO platform.auth_companies(id,hostname,status,entitled,mfa_required,totp_allowed) VALUES(?,?,'ACTIVE',true,true,true),(?,?,'ACTIVE',true,true,true)",company,HOST,otherCompany,OTHER);
         fixtures.update("INSERT INTO platform.company_memberships(account_id,company_id,membership_status,mfa_required,totp_allowed,mfa_enrollment_until) VALUES(?,?,'ACTIVE',true,true,CURRENT_TIMESTAMP+INTERVAL '15 minutes'),(?,?,'ACTIVE',true,true,CURRENT_TIMESTAMP+INTERVAL '15 minutes')",account,company,account,otherCompany);
+        paidSecurityFixtures.add(new com.saaserp.erp.platform.billing.infrastructure.ScopedPaidCompanyFixture(fixtures,account,company));
+        paidSecurityFixtures.add(new com.saaserp.erp.platform.billing.infrastructure.ScopedPaidCompanyFixture(fixtures,account,otherCompany));
     }
     @AfterEach void cleanup(){
         try{
+            for(var paid:paidSecurityFixtures)paid.close();
+            paidSecurityFixtures.clear();
             for(String id:ownedSessions)sessions.deleteById(id);
             if(fixtures!=null && account!=null){
                 for(String scope:scopes)redis.delete(NS+":protection:limits:account:"+crypto.digest(scope));
@@ -446,7 +453,7 @@ class AccountProtectionIntegrationTest {
         var approved=approvedRoleChange();
         long version=targetVersion();
         var ready=new CountDownLatch(2);var start=new CountDownLatch(1);
-        var executor=Executors.newFixedThreadPool(2);
+        try (var executor=Executors.newFixedThreadPool(2)) {
         UUID first=UUID.randomUUID(),second=UUID.randomUUID();
         try {
             var one=executor.submit(()->{ready.countDown();start.await();return assignDirect(assignmentArguments(approved,first));});
@@ -461,6 +468,7 @@ class AccountProtectionIntegrationTest {
                 """,UUID.class,company)).containsExactlyInAnyOrder(winner,winner);
             assertThat(targetVersion()).isEqualTo(version+1);
         } finally { start.countDown();executor.shutdownNow(); }
+        }
     }
 
     @Test void restrictedSqlRoleMutationApprovalAndAuditRollBackTogether() throws Exception {
@@ -996,6 +1004,6 @@ class AccountProtectionIntegrationTest {
     private MockHttpServletRequestBuilder request(MockHttpServletRequestBuilder builder){return builder.secure(true).header("Host",HOST).with(req->{req.setServerName(HOST);req.setServletPath(req.getRequestURI());req.setRemoteAddr(source);return req;});}
     private Cookie cookie(MvcResult result){String header=result.getResponse().getHeaders("Set-Cookie").stream().filter(s->s.startsWith("__Host-HICHSESSION=")).findFirst().orElseThrow();String value=header.split(";",2)[0].substring("__Host-HICHSESSION=".length());ownedSessions.add(sessionId(new Cookie("__Host-HICHSESSION",value)));return new Cookie("__Host-HICHSESSION",value);}
     private static String sessionId(Cookie cookie){return new String(Base64.getDecoder().decode(cookie.getValue()),StandardCharsets.UTF_8);}
-    private static String testKey(){byte[] value=new byte[32];new SecureRandom().nextBytes(value);return Base64.getEncoder().encodeToString(value);}
+    private static String testKey(){byte[] value=new byte[32];TEST_RANDOM.nextBytes(value);return Base64.getEncoder().encodeToString(value);}
     private static String blocklist(){try{var path=Files.createTempFile("hich-mfa-test-blocklist-",".txt");Files.writeString(path,"0".repeat(64));path.toFile().deleteOnExit();return path.toString();}catch(java.io.IOException failure){throw new IllegalStateException(failure);}}
 }

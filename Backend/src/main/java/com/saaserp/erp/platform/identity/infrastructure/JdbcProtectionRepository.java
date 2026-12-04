@@ -42,7 +42,7 @@ public final class JdbcProtectionRepository implements ProtectionRepository {
                 AND s.revoked_at IS NULL AND s.account_version=a.security_version
                 AND s.membership_version=m.security_version AND s.company_version=c.security_version
                 AND a.status='ACTIVE' AND a.email_verified AND m.membership_status='ACTIVE'
-                AND c.status='ACTIVE' AND c.entitled
+                AND c.status='ACTIVE'
                 AND c.hostname=s.hostname AND a.security_version=? AND m.security_version=? AND c.security_version=?
                 AND s.created_at + CASE WHEN s.privileged_session THEN INTERVAL '8 hours' ELSE INTERVAL '12 hours' END > CURRENT_TIMESTAMP
             """,(rs,n)->{
@@ -69,7 +69,7 @@ public final class JdbcProtectionRepository implements ProtectionRepository {
             JOIN platform.auth_companies c ON c.id=m.company_id
             WHERE a.id=? AND a.security_version=? AND c.hostname=? AND a.status='ACTIVE'
                 AND a.email_verified AND m.membership_status IN ('ACTIVE','PENDING_ENROLLMENT')
-                AND c.status='ACTIVE' AND c.entitled RETURNING id
+                AND c.status='ACTIVE' RETURNING id
             """,(rs,n)->rs.getObject(1,UUID.class),id,binding,account,version,host);
         if(ids.size()!=1)throw new ProtectionFailure();return ids.getFirst();
     }
@@ -89,7 +89,7 @@ public final class JdbcProtectionRepository implements ProtectionRepository {
                 AND NOT t.completed AND pg_catalog.clock_timestamp()<t.expires_at AND t.attempts<=10
                 AND a.status='ACTIVE' AND a.email_verified
                 AND m.membership_status IN ('ACTIVE','PENDING_ENROLLMENT')
-                AND c.status='ACTIVE' AND c.entitled
+                AND c.status='ACTIVE'
                 AND a.security_version=t.account_version AND m.security_version=t.membership_version
                 AND c.security_version=t.company_version
                 AND (NOT t.initial_enrollment OR t.recovery_only
