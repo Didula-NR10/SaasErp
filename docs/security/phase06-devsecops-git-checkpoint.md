@@ -998,3 +998,235 @@ No remaining local blocker for this narrow correction. Hosted verification remai
 owner-managed and unverified by this task; no claim of recovery for other CI jobs
 or production readiness. No SonarCloud recovery begins here. Owner performs any
 staging, commit, push or merge after review, excluding the unrelated tenant edit.
+
+
+## Main Sonar recovery — owner-approved 14-finding implementation
+
+Branch/base: fix/main-sonar-recovery at 0a17461 (origin/main). Phase 07 Stage 02A/02B
+remain excluded from source ancestry. The owner approved the coordinated 14-finding
+implementation; no issue disposition, suppression, scope or threshold change is
+included. Hosted main quality-gate conditions and success remain unverified.
+
+| Finding | Implemented treatment | Regression evidence |
+| --- | --- | --- |
+| S01 | Normalize/check destination containment; walk directories using SecureDirectoryStream with NOFOLLOW_LINKS; create output and inventory relative to anchored handles with CREATE_NEW; fail closed without secure filesystem support. Existing ZIP budgets, inventory, CRC, filename, duplicate and fresh-root restrictions retained. | Existing archive negatives plus deterministic directory rename/symlink substitution, symlink leaf rejection and no outside write tests. |
+| S02 | Reject prototype-related names on read/write, use null-prototype role map and canonical own permission fields/arrays; retain Owner protection. | Reserved-name read/write rejection, no global mutation, own fields, custom role round-trip and Owner tests. |
+| S03 | Project employees and commission rates into fresh objects, checking own fields/types; preserve existing amounts and valid records. | Unknown fields discarded; malformed data and invalid numbers rejected; valid zero/large/fractional values and legitimate employee persistence preserved. |
+| S04/S05 | Static invitation count/list alternatives with bound company/search/limit/offset; authorization/expiry/order unchanged. | Captured SQL/argument tests and real restricted-identity membership search/pagination regression. |
+| R01 | Iterative Start-Class grammar, preserving package separator and identifier rules. | Differential randomized corpus and 24,001-character qualified class without stack overflow. |
+| R02/R03 | Defensive array constructors/accessors, content equality/hashCode and constant redacted diagnostic output; nullable fields retained. | Independent equal arrays/hash, changed values, all-array mutation isolation, nulls and redaction tests for both records. |
+| R04 | Iterative ASCII account-email parser; existing normalization, 254-character/64-local-part bounds and dot/label rules preserved. | Differential old-grammar corpus and boundary cases; existing identity policy tests. |
+| R05 | Iterative configured-host parser; existing URI, canonical HTTPS, origin and request checks preserved. | Differential hostname corpus, long-host case and existing origin/session boundary tests. |
+| R06 | Explicit native creation-time precondition; unexpected null fails with ProtectionFailure instead of manufacturing a timestamp. Other verification requirements unchanged. | Native timestamp preservation/null rejection before credential write; real PostgreSQL transaction rollback regression. |
+| R07/R08/R09 | Shared linear-time optional email validator used by POS submit/render and supplier submit. No arbitrary length or business-rule change. | Exhaustive short-input differential corpus, edge cases and 500,000-character matching/nonmatching inputs. |
+
+Frontend tests live under .github/scripts/frontend-*.test.mjs, which is already
+classified as tests by the protected Sonar configuration. The existing
+DevSecOps guard entrypoint imports them so the unchanged backend CI test/LCOV
+command executes them and records frontend coverage. No package dependency,
+workflow or Sonar source/test-scope change was required. Touched frontend files
+were normalized from CRLF to LF to satisfy the existing whitespace check; semantic
+review uses git diff --ignore-space-at-eol as well as the complete diff.
+
+Verification completed so far:
+
+- Four security guard suites: 90/90 PASS, zero failures/errors/skips; includes
+  six frontend regressions and three new archive regressions (grammar equivalence,
+  anchored substitution/link denial, unsupported filesystem).
+- Unchanged CI-format Node coverage command: 58/58 PASS; existing LCOV report
+  includes frontend production modules. emailValidation.js: 100% line/branch/function
+  coverage; hrStorage.js: 91.67% lines; roleStorage.js: 96.83% lines. These local V8
+  measurements do not establish Sonar's hosted quality-gate results.
+- Frontend regressions: 6/6 PASS; lint and production Vite build PASS.
+- Initial focused Java failures were test-oracle mistakes (empty URI authority
+  handling and existing search lowercasing); corrected expectations preserve the
+  original controls. The revised focused unit run passed.
+- New real PostgreSQL regressions: 2/2 PASS (invitation queries/pagination and
+  null-timestamp rollback). This reused database had extra historical migrations;
+  these targeted results are not clean-environment integrated acceptance.
+- Pinned Gitleaks 8.30.1 full-history scan: 101 commits, zero unapproved findings,
+  exit 0. Existing 34 fingerprints, 30 evidence records and pinned historical proof
+  archive are unchanged. No new exception or detection-rule change.
+
+**Integrated verification blocker:** branch switching left Phase 07 platform V38
+and billing V25 in Backend/target resources and already applied in the shared
+PostgreSQL development/test databases. This branch contains only V37/V24. Stale
+build outputs were removed with offline Maven clean, and the existing ephemeral
+authenticator certificate setup was regenerated in Backend. No applied migration,
+checksum, database history or Phase 07 source/stash was changed.
+
+A clean isolated PostgreSQL environment is required for the one complete Maven
+checkpoint. The owner was asked to supply it or explicitly authorize preserving
+old databases under archival names and recreating clean ones using existing setup.
+No authorization is inferred from elapsed time. Do not ignore future migrations,
+weaken history assertions or reset/delete shared data to obtain green tests.
+
+Clean-output focused unit verification: 27/27 PASS, zero failures/errors/skips
+(/tmp/sonar14-clean-focused.log). Architecture verification: 14/14 PASS, zero
+failures/errors/skips (/tmp/sonar14-architecture.log). Together with the earlier
+2/2 real PostgreSQL regressions, 43 distinct focused Java cases passed; the two DB
+cases retain the environment limitation above. No full Maven verify has been
+executed or claimed. Complete integrated Maven verification: NOT RUN, pending
+the owner's clean-database decision. Existing architecture,
+authentication, WebAuthn, billing and tenant-isolation acceptance remains mandatory
+at that checkpoint. Hosted CI/Sonar analysis is owner-managed and unverified.
+
+Changed recovery scope: PrepareBootScan.java; security-ci.test.mjs;
+frontend-email-validation.test.mjs; frontend-storage.test.mjs;
+devsecops-foundation.test.mjs (test imports only); PlatformAdminLoginService.java;
+ProtectionRepository.java; AccountIdentity.java; HostPolicy.java;
+NativeWebAuthnCeremonies.java; JdbcMembershipRepository.java; emailValidation.js;
+roleStorage.js; hrStorage.js; PosPanel.jsx; Views.jsx; AccountProtectionIntegrationTest.java;
+NativeWebAuthnCeremoniesTest.java; ValidatorReliabilityTest.java;
+ProtectionCredentialTest.java; PlatformAdminCredentialTest.java;
+JdbcMembershipRepositoryTest.java; this canonical checkpoint.
+
+Protected workflows, Trivy settings, Maven provisioning/resolution, Sonar settings,
+coverage/quality thresholds, applied migrations, Gitleaks exceptions/evidence/proofs,
+and Phase 07 source/stash remain unchanged. No Git mutations or deployment. No claim
+that local implementation closes hosted findings or guarantees quality-gate success.
+
+
+Final local review for this checkpoint: git diff --check PASS; semantic frontend
+diff reviewed separately from CRLF normalization. Protected files were compared
+byte-for-byte with HEAD, including all 34 exceptions, 30 evidence records, proof
+archive, Sonar settings, scanner/provisioning scripts, workflows, migrations and
+Compose configuration. The Phase 07 audit SHA-256 and stash reference are unchanged.
+All 14 corrections are implemented with focused evidence, but final local acceptance
+remains BLOCKED by the unexecuted clean-database integrated checkpoint. No security
+or reliability finding is declared closed in hosted SonarCloud.
+
+
+### Approved isolated-database checkpoint — environment preflight blocked
+
+Owner authorized a fresh isolated database or dedicated temporary PostgreSQL
+instance while requiring complete preservation of the Phase 07 databases.
+Connection factories, test URLs, role/database guards, bootstrap scripts and
+cleanup paths were inspected before any new test execution. Both the development
+and test connections must target the new instance: tests assert the actual names
+hich_erp / hich_erp_test and exact restricted identities, and bootstrap accepts
+only those reviewed tuples. A uniquely named database on the shared instance
+cannot satisfy these controls without changing or weakening them.
+
+A dedicated temporary PostgreSQL 17 instance is therefore required. No postgres,
+initdb, pg_ctl, psql, Docker, Podman, nerdctl or ctr executable is available here;
+standard/rootless Docker/Podman sockets are absent, and no remote Docker host or
+isolated PostgreSQL endpoint is configured. The existing PostgreSQL service is
+reachable only as a database, not as a separately controllable container/runtime.
+No new connection or SQL write to the Phase 07 databases was made in this attempt.
+No database, role, password, schema, history, checksum or persistent data was reset,
+renamed, repaired, cleaned, downgraded or recreated.
+
+Exact owner action: provision a separate PostgreSQL 17 instance with a fresh,
+non-shared data directory, administrator hich_dev and initial hich_erp_test database;
+make it reachable from this workspace. Supply its endpoint and credentials via
+secure temporary process environment, not chat or committed configuration. Provide
+psql access for the unchanged bootstrap scripts, or execute the existing hosted-CI
+00_create_roles.sql through 04_create_test_tenant_fixtures.sql sequence in that
+isolated instance. Do not attach the existing postgres_data volume. Both DB_HOST /
+DB_PORT and TEST_DB_HOST / TEST_DB_PORT must resolve to the isolated instance;
+the existing Phase 07 endpoint and its credentials must not be inherited by the
+verification child. Generate four independent restricted credentials there.
+
+After the isolated endpoint is available, validate its identity/separation, repeat
+the unchanged V1 bootstrap, apply only branch migrations (platform V37/billing V24),
+then run the single complete Maven verification with the process-scoped isolated
+configuration. The full test totals, JaCoCo XML and integrated acceptance are still
+PENDING; the previously recorded focused, frontend, guard and Gitleaks results are
+retained without unnecessary reruns. Hosted SonarCloud remains unverified.
+
+Only this canonical checkpoint was updated during this preflight; the previously
+authorized 23-file scope, protected configuration, Phase 07 stash and untracked
+audit document remain preserved. No Git mutations, Maven execution or deployment.
+
+
+### Final integrated isolated-PostgreSQL checkpoint — 2026-12-04
+
+This checkpoint supersedes the earlier unavailable-isolated-environment and
+preflight blockers for this recovery. The owner provisioned the separate
+saas2-sonar-verification-db PostgreSQL 17 container and its independent volume,
+then executed unchanged CI bootstrap scripts 00–04. The agent did not create,
+recreate, remove or alter containers, networks or existing PostgreSQL volumes.
+
+The temporary preflight originally compared an address with a netmask against a
+plain IP string. The owner approved exactly one SQL-expression replacement in
+/tmp/saas2-sonar-verification/Preflight.java: inet_server_addr()::text became
+host(inet_server_addr()). Exact IP equality and every other assertion remain.
+The corrected complete preflight passed, and passed again at integrated startup.
+Both DB_HOST and TEST_DB_HOST resolve to saas2-sonar-verification-db at
+172.18.0.6:5432. The actual server address and the unique cluster marker match
+configuration and run-id for all four authenticated restricted identities.
+All runtime/migrator privilege and inheritance checks, both NOLOGIN restricted
+group roles, expected memberships and all 12 forbidden cross-database connections
+(SQLState 42501) passed. Private temporary files are vscode-owned with mode 0600
+under a mode-0700 directory. No credentials are recorded here.
+
+The verification child used the reviewed temporary environment in a subshell,
+removed unrelated inherited overrides and skipped Maven rc scripts. All suite
+connection factories, fixed database names, negative connection checks and fixture
+cleanup routes target this isolated instance. No connection or SQL operation was
+sent to the original Phase 07 PostgreSQL service in this verification. Its platform
+V38/billing V25 histories and persistent data were not changed; no history repair,
+clean, downgrade, validation bypass or original-volume operation was performed.
+
+Integrated evidence:
+
+- Both unchanged central V1 bootstrap commands: BUILD SUCCESS.
+- Exact branch migrations applied and validated in both isolated hich_erp and
+  hich_erp_test: platform V37 and billing V24, with zero pending migrations.
+  Flyway applied 36 platform and 23 billing migrations after the explicit V1
+  baselines. Existing validation and clean-disabled settings remained active.
+- Existing clean/certificate-generation CI sequence completed. Exactly one full
+  offline mvn -o -B -ntp verify: BUILD SUCCESS, exit 0, elapsed 11:55.
+- Independently aggregated Surefire XML: 60 suites, 606 tests, zero failures,
+  zero errors and zero skips. Architecture: 14/14; database migration: 37/37;
+  administrator authentication: 26/26; authentication: 93/93; account protection:
+  40/40; native WebAuthn: 9/9; billing administration: 17/17; cross-tenant security:
+  10/10; tenant routing: 21/21. All are included in the 606 total.
+- JaCoCo XML generated, 838,360 bytes, 3,515 covered / 858 missed lines and
+  1,707 covered / 971 missed branches. Existing frontend LCOV restored
+  byte-for-byte after clean, 32,319 bytes; emailValidation.js 18/18 lines,
+  hrStorage.js 66/72 and roleStorage.js 61/63. These are local artifacts, not
+  evidence of a passing hosted SonarCloud quality gate.
+- Preserve prior passing evidence without unnecessary reruns: four security guard
+  suites 90/90; CI-format Node coverage 58/58; frontend regressions 6/6; lint and
+  production Vite build PASS.
+- Pinned Gitleaks 8.30.1 full-history scan: 101 commits, zero unapproved findings,
+  exit 0. Binary identity verified. All 34 fingerprints, 30 full-hash reviewed
+  records and 48 historical proof objects verified with the existing strict
+  approval/classification assertions; corrupt-proof rejection also passed.
+- The 84 checked protected files match HEAD byte-for-byte, including workflows,
+  provisioning/scanner settings, Sonar settings, Maven POM, Compose, bootstrap
+  SQL, applied migration sources, Gitleaks exceptions/evidence/proof archive.
+  No protected source/test scope, quality threshold or permission was weakened.
+- Branch remains fix/main-sonar-recovery, based directly on origin/main at
+  0a17461; Phase 07 Stage 02A/02B commits remain absent. Recovery scope remains
+  exactly 23 files. The Phase 07 stash and untracked audit document retain their
+  previously recorded identities. Final git diff --check passed.
+
+Final local acceptance matrix (hosted issue closure remains owner-managed):
+
+| Finding | Local acceptance and evidence |
+| --- | --- |
+| S01 | PASS — preserved archive adversarial guards, including anchored path/link substitution and fail-closed filesystem handling. |
+| S02 | PASS — preserved prototype-name, own-field, canonical-role and persistence regressions. |
+| S03 | PASS — preserved employee/rate storage projection and valid-value regressions. |
+| S04 | PASS — static count SQL unit and isolated membership search/pagination integration regressions. |
+| S05 | PASS — static list SQL unit and isolated membership search/pagination integration regressions. |
+| R01 | PASS — preserved differential Start-Class grammar and adversarial long-input guard. |
+| R02 | PASS — administrator credential defensive-copy, equality/hash and redaction tests in full Maven. |
+| R03 | PASS — protection credential defensive-copy, equality/hash and redaction tests in full Maven. |
+| R04 | PASS — email grammar differential/boundary and identity regressions in full Maven. |
+| R05 | PASS — hostname grammar differential and authentication/origin regressions in full Maven. |
+| R06 | PASS — native timestamp preservation/null rejection and isolated database rollback regression in full Maven. |
+| R07 | PASS — preserved POS submit email grammar and adversarial-input regression. |
+| R08 | PASS — preserved POS render email grammar and adversarial-input regression. |
+| R09 | PASS — preserved supplier email grammar and adversarial-input regression. |
+
+Private verification logs and preserved LCOV remain under
+/tmp/saas2-sonar-verification. Local integrated acceptance is complete; no local
+verification blocker remains. Owner final review and actual hosted CI/SonarCloud
+analysis are outstanding. Actual main quality-gate conditions and hosted success
+remain unverified; resolving these 14 findings does not guarantee that gate.
+The temporary database and its independent volume remain intact for acceptance.
+No Git mutations, remote issue changes, deployment or database cleanup occurred.

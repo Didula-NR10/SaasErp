@@ -215,7 +215,7 @@ public final class NativeWebAuthnCeremonies implements WebAuthnCeremonies {
                 store.saveCredential(state,new ProtectionRepository.Credential(c.getCredentialId().getBytes(),c.getPublicKey().getBytes(),
                     c.getSignatureCount(),c.isUvInitialized(),c.isBackupEligible(),c.isBackupState(),
                     c.getAttestationObject().getBytes(),c.getAttestationClientDataJSON().getBytes(),
-                    c.getCreated()==null?Instant.now():c.getCreated(),c.getLastUsed()));
+                    requireCreationTime(c),c.getLastUsed()));
             }
         };
         var rp=new Webauthn4JRelyingPartyOperations(users,credentials,
@@ -225,6 +225,10 @@ public final class NativeWebAuthnCeremonies implements WebAuthnCeremonies {
                 .userVerification(UserVerificationRequirement.REQUIRED).build()));
         rp.setCustomizeRequestOptions(c->c.timeout(Duration.ofMinutes(2)).userVerification(UserVerificationRequirement.REQUIRED));
         return rp;
+    }
+    private static Instant requireCreationTime(CredentialRecord credential) {
+        try { return java.util.Objects.requireNonNull(credential.getCreated()); }
+        catch (NullPointerException invalid) { throw new ProtectionFailure(invalid); }
     }
     private static PublicKeyCredentialUserEntity user(ProtectionRepository.State state){
         var id=state.accountId();byte[] bytes=ByteBuffer.allocate(16).putLong(id.getMostSignificantBits()).putLong(id.getLeastSignificantBits()).array();

@@ -13,7 +13,27 @@ public interface ProtectionRepository {
                  long membershipVersion, long companyVersion, MfaPolicy policy, boolean enrollment,
                  boolean recovery, String verifiedMethod, Instant verifiedAt) { }
     record Credential(byte[] id, byte[] publicKey, long counter, boolean uv, boolean backupEligible,
-                      boolean backupState, byte[] attestation, byte[] clientData, Instant created, Instant lastUsed) { }
+                      boolean backupState, byte[] attestation, byte[] clientData, Instant created, Instant lastUsed) {
+        public Credential {
+            id = id == null ? null : id.clone();
+            publicKey = publicKey == null ? null : publicKey.clone();
+            attestation = attestation == null ? null : attestation.clone();
+            clientData = clientData == null ? null : clientData.clone();
+        }
+        @Override public byte[] id() { return id == null ? null : id.clone(); }
+        @Override public byte[] publicKey() { return publicKey == null ? null : publicKey.clone(); }
+        @Override public byte[] attestation() { return attestation == null ? null : attestation.clone(); }
+        @Override public byte[] clientData() { return clientData == null ? null : clientData.clone(); }
+        @Override public boolean equals(Object value) {
+            if (this == value) return true;
+            if (!(value instanceof Credential other)) return false;
+            return java.util.Arrays.equals(id, other.id) && java.util.Arrays.equals(publicKey, other.publicKey) && java.util.Arrays.equals(attestation, other.attestation) && java.util.Arrays.equals(clientData, other.clientData) && counter == other.counter && uv == other.uv && backupEligible == other.backupEligible && backupState == other.backupState && java.util.Objects.equals(created, other.created) && java.util.Objects.equals(lastUsed, other.lastUsed);
+        }
+        @Override public int hashCode() {
+            return java.util.Objects.hash(java.util.Arrays.hashCode(id), java.util.Arrays.hashCode(publicKey), java.util.Arrays.hashCode(attestation), java.util.Arrays.hashCode(clientData), counter, uv, backupEligible, backupState, created, lastUsed);
+        }
+        @Override public String toString() { return "Credential[REDACTED]"; }
+    }
     <T> T atomic(Supplier<T> action);
     State currentState(SessionGrant grant);
     UUID begin(UUID account, long version, String host, String binding);

@@ -71,23 +71,28 @@ public class PrepareBootScan {
             String launcher = attributes.getValue("Main-Class"), start = attributes.getValue("Start-Class");
             require("org.springframework.boot.loader.launch.JarLauncher".equals(launcher)
                 || "org.springframework.boot.loader.JarLauncher".equals(launcher), "Expected executable Spring Boot JarLauncher");
-            require(start != null && start.matches("[A-Za-z_$][A-Za-z0-9_$]*(\\.[A-Za-z_$][A-Za-z0-9_$]*)+"),
+            require(start != null && validStartClass(start),
                 "Missing or invalid application Start-Class");
             requireClass(zip, entries.get(launcher.replace('.', '/') + ".class"));
             requireClass(zip, entries.get("BOOT-INF/classes/" + start.replace('.', '/') + ".class"));
 
             // A fresh directory and CREATE_NEW regular files: never restore archive permissions,
             // links or other filesystem metadata; never use an archive extraction command.
+            scan = scan.toAbsolutePath().normalize();
             Files.createDirectory(scan);
             Files.createDirectories(scan.resolve(LIB));
             var expected = new ArrayList<String>();
+            try (var anchored = secureDirectory(scan.resolve(LIB))) {
             libraries.sort(java.util.Comparator.comparing(ZipEntry::getName));
             for (var entry : libraries) {
-                Path destination = scan.resolve(entry.getName());
+                Path destination = scan.resolve(entry.getName()).normalize();
+                require(destination.startsWith(scan) && destination.getParent().equals(scan.resolve(LIB)), "Dependency outside scan root");
+                Path leaf = destination.getFileName();
                 CRC32 crc = new CRC32();
                 long count = 0;
                 try (var input = zip.getInputStream(entry);
-                     var output = Files.newOutputStream(destination, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
+                     var output = java.nio.channels.Channels.newOutputStream(anchored.newByteChannel(leaf,
+                         java.util.Set.of(StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)))) {
                     byte[] buffer = new byte[65536];
                     for (int n; (n = input.read(buffer)) != -1;) {
                         count += n;
@@ -102,9 +107,55 @@ public class PrepareBootScan {
                 }
                 expected.add(entry.getName());
             }
-            Files.write(inventory, expected, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+            }
+            inventory = inventory.toAbsolutePath().normalize();
+            try (var parent = secureDirectory(inventory.getParent());
+                 var output = java.nio.channels.Channels.newOutputStream(parent.newByteChannel(inventory.getFileName(),
+                     java.util.Set.of(StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)))) {
+                output.write((String.join(System.lineSeparator(), expected) + System.lineSeparator()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
             System.out.println("Prepared " + expected.size() + " embedded dependency JARs from " + jar);
         }
+    }
+
+    // Resolve every directory component relative to an already-open directory handle.
+    // Renames and symlink substitutions cannot redirect file creation outside that handle.
+    static java.nio.file.SecureDirectoryStream<Path> secureDirectory(Path directory) throws IOException {
+        Path absolute = directory.toAbsolutePath().normalize();
+        var stream = Files.newDirectoryStream(absolute.getRoot());
+        if (!(stream instanceof java.nio.file.SecureDirectoryStream<Path> current)) {
+            stream.close();
+            throw new IOException("Secure directory operations are required");
+        }
+        try {
+            for (Path component : absolute) {
+                var next = current.newDirectoryStream(component, LinkOption.NOFOLLOW_LINKS);
+                current.close();
+                current = next;
+            }
+            return current;
+        } catch (IOException | RuntimeException failure) {
+            current.close();
+            throw failure;
+        }
+    }
+
+    static boolean validStartClass(String value) {
+        boolean start = true;
+        boolean qualified = false;
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (c == '.') {
+                if (start) return false;
+                start = true;
+                qualified = true;
+            } else {
+                boolean initial = c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || c == '_' || c == '$';
+                if (!initial && (start || c < '0' || c > '9')) return false;
+                start = false;
+            }
+        }
+        return qualified && !start;
     }
 
     private static void requireClass(ZipFile zip, ZipEntry entry) throws IOException {

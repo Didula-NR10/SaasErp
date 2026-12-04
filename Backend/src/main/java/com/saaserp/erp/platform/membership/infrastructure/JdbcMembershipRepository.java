@@ -84,19 +84,22 @@ public final class JdbcMembershipRepository implements MembershipRepository {
     }
 
     @Override public Page<Invitation> invitations(UUID company, String search, int page, int size) {
-        String filter = " FROM platform.company_invitations WHERE company_id=? AND status='PENDING' AND clock_timestamp()<expires_at";
+        boolean searched = search != null && !search.isBlank();
         var args = new java.util.ArrayList<Object>();
         args.add(company);
-        if (search != null && !search.isBlank()) {
-            filter += " AND target_email LIKE ?";
+        if (searched) {
             args.add("%" + search.toLowerCase(java.util.Locale.ROOT) + "%");
         }
-        Long total = jdbc.queryForObject("SELECT count(*)" + filter, Long.class, args.toArray());
+        String countSql = searched
+            ? "SELECT count(*) FROM platform.company_invitations WHERE company_id=? AND status='PENDING' AND clock_timestamp()<expires_at AND target_email LIKE ?"
+            : "SELECT count(*) FROM platform.company_invitations WHERE company_id=? AND status='PENDING' AND clock_timestamp()<expires_at";
+        Long total = jdbc.queryForObject(countSql, Long.class, args.toArray());
         args.add(size);
         args.add(page * size);
-        List<Invitation> items = jdbc.query("""
-            SELECT id,target_email,status,expires_at
-            """ + filter + " ORDER BY created_at DESC,id LIMIT ? OFFSET ?",
+        String listSql = searched
+            ? "SELECT id,target_email,status,expires_at FROM platform.company_invitations WHERE company_id=? AND status='PENDING' AND clock_timestamp()<expires_at AND target_email LIKE ? ORDER BY created_at DESC,id LIMIT ? OFFSET ?"
+            : "SELECT id,target_email,status,expires_at FROM platform.company_invitations WHERE company_id=? AND status='PENDING' AND clock_timestamp()<expires_at ORDER BY created_at DESC,id LIMIT ? OFFSET ?";
+        List<Invitation> items = jdbc.query(listSql,
             (rs, row) -> invitation(rs), args.toArray());
         Counts counts = counts(company);
         return new Page<>(items, page, size, total == null ? 0 : total, counts);

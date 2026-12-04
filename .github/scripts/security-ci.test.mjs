@@ -467,3 +467,69 @@ test('Gitleaks exceptions contain only the 34 exact owner-approved fingerprints'
   assert.equal(new Set(actual).size, 34);
   assert.ok(actual.every(value => /^[a-f0-9]{40}:[A-Za-z0-9_./-]+:generic-api-key:[0-9]+$/.test(value)));
 });
+
+before(() => {
+  const probe = join(root, 'ArchiveAnchorProbe.java');
+  writeFileSync(probe, String.raw`
+import java.nio.file.*;
+import java.util.*;
+class ArchiveAnchorProbe {
+  public static void main(String[] args) throws Exception {
+    if (args[0].equals("grammar")) {
+      String old="[A-Za-z_$][A-Za-z0-9_$]*(\\.[A-Za-z_$][A-Za-z0-9_$]*)+";
+      var random=new Random(14);
+      for(int n=0;n<10000;n++) {
+        var value=new StringBuilder();
+        for(int i=random.nextInt(50);i>0;i--)value.append("Aa19_$.!-".charAt(random.nextInt(9)));
+        if(PrepareBootScan.validStartClass(value.toString())!=value.toString().matches(old))throw new AssertionError("Class grammar mismatch");
+      }
+      if(!PrepareBootScan.validStartClass("a.".repeat(12000)+"A"))throw new AssertionError("Long class rejected");
+      return;
+    }
+    if (args[0].equals("unsupported")) {
+      var uri=java.net.URI.create("jar:"+Path.of(args[1]).resolve("probe.zip").toUri());
+      try(var filesystem=FileSystems.newFileSystem(uri,Map.of("create","true"))) {
+        try(var unexpected=PrepareBootScan.secureDirectory(filesystem.getPath("/"))) {throw new AssertionError("Unsupported filesystem accepted");}
+        catch(java.io.IOException expected){}
+      }
+      return;
+    }
+    Path base=Path.of(args[1]),lib=base.resolve("lib"),outside=base.resolve("outside"),moved=base.resolve("moved");
+    Files.createDirectory(lib);Files.createDirectory(outside);
+    try(var handle=PrepareBootScan.secureDirectory(lib)) {
+      Files.move(lib,moved);Files.createSymbolicLink(lib,outside);
+      try(var channel=handle.newByteChannel(Path.of("created.jar"),Set.of(StandardOpenOption.CREATE_NEW,StandardOpenOption.WRITE,LinkOption.NOFOLLOW_LINKS))) {
+        channel.write(java.nio.ByteBuffer.wrap(new byte[]{1}));
+      }
+      if(Files.exists(outside.resolve("created.jar"))||!Files.exists(moved.resolve("created.jar")))throw new AssertionError("Directory substitution redirected output");
+      Files.createSymbolicLink(moved.resolve("link.jar"),outside.resolve("escaped.jar"));
+      try(var unexpected=handle.newByteChannel(Path.of("link.jar"),Set.of(StandardOpenOption.CREATE_NEW,StandardOpenOption.WRITE,LinkOption.NOFOLLOW_LINKS))) {
+        throw new AssertionError("Existing symlink accepted");
+      }catch(java.io.IOException expected){}
+    }
+    try(var unexpected=PrepareBootScan.secureDirectory(lib)){throw new AssertionError("Symlink directory followed");}
+    catch(java.io.IOException expected){}
+    if(Files.exists(outside.resolve("escaped.jar")))throw new AssertionError("Outside write");
+  }
+}`);
+  const compiled = spawnSync(testJavac, ['-cp', classes, '-d', classes, probe], { encoding: 'utf8' });
+  assert.equal(compiled.status, 0, compiled.stderr);
+});
+
+test('Start-Class validator preserves grammar without recursive matching', () => {
+  const result = spawnSync(testJava, ['-Xss1m', '-cp', classes, 'ArchiveAnchorProbe', 'grammar'], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('anchored file creation resists directory substitution and symlink leaves', () => {
+  const directory = mkdtempSync(join(root, 'anchor-probe-'));
+  const result = spawnSync(testJava, ['-cp', classes, 'ArchiveAnchorProbe', 'anchor', directory], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+});
+
+
+test('archive creation fails closed without secure directory operations', () => {
+  const directory = mkdtempSync(join(root, 'unsupported-fs-'));
+  const result = spawnSync(testJava, ['-cp', classes, 'ArchiveAnchorProbe', 'unsupported', directory], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+});
