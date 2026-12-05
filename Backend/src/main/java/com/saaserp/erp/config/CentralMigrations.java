@@ -5,6 +5,8 @@ import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.Map;
+import org.flywaydb.core.api.MigrationInfo;
+import org.flywaydb.core.api.MigrationState;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 /** Standalone central migrations: no Spring context, HTTP or scheduled workers. */
@@ -60,8 +62,8 @@ public final class CentralMigrations {
             var flyway = CentralSchemaBootstrap.migration(source, schema);
             flyway.migrate();
             flyway.validate();
-            if (flyway.info().pending().length != 0 || Arrays.stream(flyway.info().all())
-                    .anyMatch(info -> !info.getState().isApplied())) throw new IllegalStateException("Unverified migrations");
+            if (flyway.info().pending().length != 0) throw new IllegalStateException("Unverified migrations");
+            verifyMigrationStates(flyway.info().all(), target.migrator);
         }
         try (var c = source.getConnection()) {
             c.setAutoCommit(false);
@@ -77,5 +79,21 @@ public final class CentralMigrations {
             c.commit();
         }
         } // Closing the fence connection releases the session advisory lock on every outcome.
+    }
+
+    static void verifyMigrationStates(MigrationInfo[] migrations, String migrator) {
+        // The explicit V1 bootstrap records BASELINE and intentionally ignores its SQL file.
+        // Match the existing bootstrap history contract before accepting that one resolved file.
+        boolean approvedBaseline = Arrays.stream(migrations).anyMatch(info ->
+                info.getState() == MigrationState.BASELINE && info.getVersion() != null
+                && "1".equals(info.getVersion().getVersion()) && info.getType().isBaseline()
+                && migrator.equals(info.getInstalledBy())
+                && CentralSchemaBootstrap.DESCRIPTION.equals(info.getDescription()) && info.getChecksum() == null);
+        for (var info : migrations) {
+            if (info.getState().isApplied()) continue;
+            if (approvedBaseline && info.getState() == MigrationState.BASELINE_IGNORED
+                    && info.getVersion() != null && "1".equals(info.getVersion().getVersion())) continue;
+            throw new IllegalStateException("Unverified migrations");
+        }
     }
 }

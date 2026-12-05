@@ -802,3 +802,117 @@ Existing 598/598 Java and 81/81 Node results are retained, not rerun or relabell
 as container evidence. P07-02 remains OPEN / High; Stage 02C has not begun.
 Final local acceptance is still conditional on the missing actual container
 verification or an explicit owner disposition. No Git mutations were performed.
+
+
+## Stage 02B hosted migration recovery — 2026-12-04
+
+Branch feat/tenant-provisioning, HEAD 5ab42d05af2616e8de75b7bb559ac398fac5b67f,
+contains verified green main 3f12f1e. Main recovery remains complete; its source,
+tests, workflows, scanners, provisioning and quality settings were not reopened.
+P07-02 remains OPEN / High pending final owner acceptance and hosted evidence.
+No Stage 02C work is included.
+
+### Confirmed failure and narrow correction
+
+The exact original failing hosted run is
+https://github.com/Didula-NR10/SaasErp/actions/runs/47322780235 (0da2bb9).
+Unchanged bootstrap scripts 00–04 run as administrator, set independent restricted
+credentials, create migrator-owned central schemas and tenant fixtures, then the
+explicit bootstrap records V1 BASELINE rows using each restricted migrator.
+The next step sources its private migration file and invokes the unchanged
+run-central-migrations.sh for hich_erp and hich_erp_test without HTTP.
+Hosted logs show platform V2–V38 applied and 39 migrations validated, followed by
+the sanitized process exit 1 before billing migration and compatibility publication.
+
+A temporary compiled diagnostic probe on the existing isolated PostgreSQL 17
+instance reproduced IllegalStateException at the old CentralMigrations.java:64
+("Unverified migrations"). Flyway info contained a legitimate V1
+BASELINE_IGNORED SQL entry, plus its explicit applied BASELINE marker. The old
+blanket !isApplied() check rejected this expected resolved file even after Flyway
+validation succeeded. Billing remained V24 with V25 pending. There was no SQL
+exception at this rejection point. Privileged production diagnostics remain
+suppressed; only exception classes, safe source frames, schema/version/state and
+endpoint identity were reported. No credential value was printed.
+
+CentralMigrations now recognizes only BASELINE_IGNORED at version 1 when the same
+history contains the exact existing bootstrap contract: version-1 BASELINE,
+baseline migration type, expected restricted migrator as installer, approved
+CentralSchemaBootstrap.DESCRIPTION and null checksum. Successful legacy SQL-V1
+histories remain accepted. Flyway migrate/validate, zero-pending checks and
+rejection of every other unapplied state remain. Future/missing/checksum-invalid
+histories still fail the preceding unchanged Flyway validation. No history repair,
+validation bypass, broad ignored-state permission or administrator fallback was
+introduced. Both-stream invalidation, the advisory execution fence and atomic
+publication remain unchanged.
+
+Four new CentralMigrationsTest cases verify approved baseline plus ignored V1,
+legacy SQL V1, absent/incorrect marker metadata and all other unapplied states or
+ignored versions. An initial fixture used Mockito's default numeric checksum;
+it was corrected to Flyway's real null baseline checksum, without weakening the
+production contract or assertions. The original 20 bootstrap and four actual
+restricted-identity integration tests remain unchanged and pass.
+
+### Reproduction, execution separation and integrated results
+
+- Reused only saas2-sonar-verification-db at 172.18.0.6. The unique cluster marker,
+  both database routes, all four actual restricted logins, group flags and forbidden
+  cross-database access passed the complete existing isolation preflight.
+- The existing isolated databases already had explicit V1 baselines and V37/V24
+  history from main verification. Only additive Stage 02B V38/V25 migrations were
+  applied. No database/container/volume was reset, recreated or removed; existing
+  development/Phase 07 databases were not connected to or modified.
+- The unchanged hosted migration launcher now exits 0 for both isolated databases:
+  platform V38 and billing V25 validate and both compatibility attestations publish.
+  Successful execution did not start Spring HTTP. Credentials/ownership/grants
+  matched the restricted bootstrap contracts; no grants or credentials were altered.
+- Focused verification: 28/28 PASS (4 new state tests, 20 existing bootstrap tests,
+  4 existing execution-boundary integration tests), no failures/errors/skips.
+- Exactly one clean integrated mvn -o -B -ntp verify after the existing certificate
+  setup: BUILD SUCCESS, exit 0, 16:38. Independently summed XML: 72 suites,
+  648 tests, zero failures, errors or skips. Main coverage-recovery tests retained.
+- Unchanged verify-execution-boundary.sh: PASS using the actual UID 65534. Packaged
+  web started with compatibility/Hibernate checks, no Flyway, no migration/
+  provisioning/PGPASSWORD environment, privileged-file denial and clean logs.
+  Invalid, disabled and conflicting modes rejected. A separate actual nobody probe
+  also could not read the private isolated credential file. This is process-level
+  evidence, not a new Docker-container execution claim.
+- The newly built JAR was also executed separately for both databases with only
+  the selected migrator environment: exit 0, validated/no pending migrations,
+  attestation renewal succeeded and no HTTP startup. No runtime passwords were
+  delivered to those migration children. The temporary database remains intact.
+- Genuine JaCoCo XML: 841,600 bytes; 4,090 covered/340 missed lines (92.33%),
+  2,054 covered/692 missed branches (74.80%). CentralMigrations: 55/55 lines,
+  42/50 branches. These are local Java metrics, not hosted new-code coverage.
+- Existing CI Node coverage command: 99/99 PASS, zero failures/skips. Its foundation
+  entrypoint includes all archive/security guards. Genuine LCOV (52,161 bytes)
+  copied byte-for-byte to the unchanged configured report path after clean.
+- Pinned Gitleaks 8.30.1 full-history scan: 107 commits, zero findings, exit 0.
+  All 34 fingerprints, 30 reviewed full-hash records and 48 proof objects preserved
+  and verified by strict guards; proof-corruption rejection remains active.
+- Private verification logs were compared against the four configured temporary
+  database passwords: none contained those values. No secrets recorded here.
+
+### Preservation and remaining external verification
+
+Only CentralMigrations.java, new CentralMigrationsTest.java and this canonical
+register changed. All existing applied migration files, bootstrap SQL, privileges,
+execution launchers, workflows, Maven provisioning, Trivy, Gitleaks, SonarCloud
+configuration/80% threshold, the 14 corrections and main coverage tests remain
+unchanged. Phase 07 stash references and original audit documents are preserved.
+No Git mutations or deployment occurred. Final git diff --check passed.
+
+The isolated cluster was safely upgraded, not freshly provisioned. The exact
+00–04 service-bootstrap sequence was inspected against the original hosted logs
+and existing setup but was not rerun from an empty PostgreSQL service. Docker
+runtime/admin secret delivery is unavailable inside this workspace; no socket,
+extra privilege, destructive schema reset or weakened identity map was introduced
+to force that test. The observed V1-baseline state reproduces the actual migration
+failure, and the unchanged migration step succeeds locally after correction.
+A wholly fresh service-bootstrap rerun and final success on GitHub Actions remain
+external acceptance gates, not claimed local passes. Local timing does not prove
+hosted timeout headroom; existing budgets remain unchanged.
+
+Private sanitized diagnostics and logs are under /tmp/stage02b-recovery. Earlier
+598/598 Java, 81/81 Node and owner-supplied external evidence remain historical
+records; they are not relabelled as executions of this correction. P07-02 stays
+OPEN / High. Stage 02C remains unstarted.
