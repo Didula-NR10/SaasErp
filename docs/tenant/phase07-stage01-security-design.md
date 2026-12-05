@@ -916,3 +916,94 @@ Private sanitized diagnostics and logs are under /tmp/stage02b-recovery. Earlier
 598/598 Java, 81/81 Node and owner-supplied external evidence remain historical
 records; they are not relabelled as executions of this correction. P07-02 stays
 OPEN / High. Stage 02C remains unstarted.
+
+
+## Stage 02B hosted restricted-process verifier recovery — 2026-12-05
+
+Branch feat/tenant-provisioning, HEAD b3a5f1. Hosted Backend CI run 47476158152
+passed initialization, explicit V1 baselines, migration/attestation, certificates
+and 648 tests, then exited 1 in the restricted-web verification step. Its always-run
+secret cleanup passed. The successful CentralMigrations correction, migration
+integrity and main recovery remain untouched; P07-02 stays OPEN / High.
+
+### Confirmed script defect and reproduced failing command
+
+The verifier computes its Java executable/PID pattern using the job's JAVA_HOME,
+but omitted JAVA_HOME from sudo's explicit preserve list. The local sudo policy
+retains JAVA_HOME even without that request, masking the defect. The captured
+hosted job selects JDK 21 at /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64.
+Its exact ubuntu-26.04 image is ubuntu26/20261129.15; published toolset configuration
+selects default Java 25, and install-java-tools.sh writes the default JAVA_HOME
+under /usr/lib/jvm into /etc/environment. Sudo/PAM can restore that value when the
+job value is not explicitly preserved. The launcher then uses a different valid
+Java executable from the one the verifier's pgrep pattern expects.
+
+Primary sources: the original hosted run above; runner image
+https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/toolsets/toolset-2604.json
+and images/ubuntu/scripts/build/install-java-tools.sh at the same tag; sudo's
+https://github.com/sudo-project/sudo/blob/main/docs/sudoers.man.in describes PAM
+values replacing variables not preserved from the invoking environment.
+
+Before editing the repository script, a temporary copy with line-only ERR tracing
+was executed using real sudo/runuser/nobody, a real JVM and a clearly identified
+small Java process fixture. A test sudo adapter models only the published default
+JDK replacement and otherwise delegates to real /usr/bin/sudo. The process starts,
+but the original child_pid=$(sudo -n pgrep ... | head -1) assignment exits 1 because
+its pattern names the selected JDK rather than the launched fallback path. This
+was reproduced at temporary-copy line 65 (original line 64). The original cleanup
+wait explains a delayed silent exit. The exact live hosted child path was not
+logged; attribution of that same hosted command uses the published image and
+matching reproduction, not a claimed live hosted trace. A separate missing-JDK
+reproduction also fails before the expected application rejection marker.
+
+### Minimal correction and diagnostic contract
+
+Only scripts/verify-execution-boundary.sh changes executable behavior:
+
+- Explicitly preserve JAVA_HOME alongside the existing closed variable list, so
+  setup-java's selected JDK reaches the unchanged launcher and matches PID lookup.
+  No broad preserve-env or new credential variable is introduced.
+- Add fixed check IDs, line and exit status via ERR tracing, disable shell xtrace,
+  and avoid printing private web logs. No command expansion, environment value or
+  credential is printed. Explicit failures retain fixed safe messages.
+- Fail closed if the real nobody identity cannot execute, traverse the selected
+  JDK path or read the already-public staged artifact. Existing parent permissions
+  are not relaxed. Stage directory/JAR permissions and 0600 private files remain.
+- Retain all negative modes, readiness, exact UID, no-Flyway, actual /proc environment,
+  privileged-file and credential-log assertions. Conflicting-mode rejection now
+  also verifies the expected rejection marker and absence of HTTP. Cleanup still
+  targets only the harness's own temporary process and stage directory.
+
+No workflow or launch-restricted-web.sh change. Passing steps and their always-run
+secret cleanup are unchanged. No application, grants, bootstrap/migrations, Maven
+provisioning, scanner, coverage policy or authentication/billing change.
+
+### Focused verification and limitations
+
+- New .github/scripts/execution-boundary.test.mjs: 3/3 PASS, zero failures/skips.
+  Tests use the actual verifier/unchanged launcher, real sudo and UID 65534, JDK
+  compilation of an explicit process fixture, and actual /proc checks. They do not
+  use an ERP substitute as evidence of database/authentication correctness.
+- Hosted-style JDK fallback: full verifier mechanics PASS after the fix; the fixture
+  sleeps 60 seconds but returns promptly after verifier shutdown, proving child
+  termination. The original script failed the same reproduction at PID lookup.
+- A synthetic inaccessible JDK parent (0700) fails at selected-jdk-access; no real
+  JDK/file permissions were changed. A synthetic migration canary in the fixture's
+  private web log fails at credential-log-denial and never appears in diagnostics.
+- Existing CI guard entrypoints: 99/99 PASS; shell/Node syntax and diff checks PASS.
+  All 34 fingerprints, 30 reviewed records and 48 historical proof objects remain
+  unchanged and their existing integrity checks pass. Both stashes and protected
+  audit sources remain intact.
+- No Maven suite, backend rebuild, database reset, branch change or Git mutation.
+  The hosted 648-test pass is retained as hosted evidence, not relabelled locally.
+- Full ERP runtime rerun is blocked locally: the existing isolated hostname
+  saas2-sonar-verification-db returns ENOTFOUND. Preflight correctly rejects before
+  database execution. No bypass, original-database fallback, socket mount, new
+  container or credential permission relaxation was used. Restoring that external
+  service or rerunning GitHub Actions is needed for actual ERP startup acceptance.
+
+Exactly three files: verifier script, new focused test and this canonical register.
+Private captured hosted logs and reproduction details are under
+/tmp/restricted-step-recovery. The focused confirmed defect is corrected; actual
+hosted step success and restored-database ERP startup remain unverified. No Stage
+02C work or remote issue/quality-gate changes occurred.
