@@ -1412,3 +1412,403 @@ No production/customer tenant activation or finding closure is authorized here.
 
 Detailed private local artifacts are under /tmp/stage02c-verification; generated
 Maven/coverage reports remain build artifacts and are excluded from Git commands.
+
+## Stage 02D — concrete implementation contract (before implementation)
+
+Owner authorized credentials and bounded connection management only. Branch
+feat/tenant-provisioning, initial HEAD 2afc829, initially clean; three stashes retained.
+Original complete isolated PostgreSQL preflight passes. Stage 02C source/authority
+contracts and existing applied SQL are immutable inputs to this package.
+
+Credential envelopes use JCE AES-256-GCM (96-bit nonce, 128-bit tag), with versioned
+purpose-scoped key-service interfaces. AAD binds format version, database, full
+company UUID, derived login, RUNTIME/MIGRATION purpose, generation, expiry and key
+version. Key providers must keep runtime/migration and database key domains separate;
+web receives only a runtime-purpose provider. Durable nonce allocation must precede
+encryption and never reset with key reuse. Restores require key-version fencing and
+operator recovery; no in-memory random-only uniqueness or fallback key is accepted.
+Generate 32 random bytes; use supported pgjdbc PasswordUtil SCRAM encoding, not
+custom password hashing. Plaintext/keys/verifiers/nonce/ciphertext containers have
+redacted diagnostics and defensive copies; short-lived plaintext is wiped on close.
+Missing/revoked/expired/context-mismatched data fails with fixed sanitized errors.
+Production key custody/restore decisions remain A11 gates; no production key is
+created, delivered or embedded by this implementation.
+
+New tenant pool management remains unregistered until later admission gates.
+Verified server-side authority must precede selection, not just TenantContext presence.
+The existing legacy provider/fixtures remain regression controls; a separate runtime-
+purpose provider implements the new generation-aware Hibernate contract, with no
+shared credential fallback. Existing central authentication/billing routes stay intact.
+Limits are exactly the provisional design ceilings: 24 physical tenant connections,
+12 live/draining generations, 2 physical/company across generations, max 2/pool,
+minimum idle 0, bounded queue 64 and total admission deadline 2 seconds. Global
+admission must use a deployment coordinator, including active/draining/creating
+sessions. Reservations are not silently reclaimed on TTL/connection loss before
+confirmed physical closure; orphan capacity fails closed for controlled recovery.
+Central/provisioning/control budgets remain 8/4/2, plus maintenance/headroom 12
+and PostgreSQL reserved capacity. Incompatible capacity/topology must reject before
+customer activation. Existing central Hikari maximum 10 conflicts with the proposed
+8; the required central limit correction will be isolated and tested.
+
+Rotation permits only one active and one draining generation/company. New borrowing
+of stale/revoked generations rejects; eviction is idle-only, active work drains,
+and no capacity is recycled before physical close confirmation. Revocation includes
+database NOLOGIN/grant revocation/session quiescence through a privileged capability;
+web never receives that authority or migration credentials. Current-authority commit
+fencing, billing readiness and customer activation remain later-stage gates and must
+not be inferred from a pool lease or database password. No Stage 02E work is authorized.
+
+### Stage 02D implementation checkpoint — verification in progress
+
+The new code is deliberately dormant: no Spring bean or tenant persistence-unit
+registration, customer readiness acknowledgement, HTTP provisioning endpoint or
+Stage 02E worker is enabled. `TenantOperationFence` is mandatory and has no
+permissive production implementation. Its future trusted adapter must capture the
+current authenticated principal before dispatch and hold the reviewed membership,
+permission, MFA/assurance, entitlement and transaction-commit fence across the
+lease. Thread-local tenant identity alone cannot authorize a borrow. The existing
+central application, authentication, billing and legacy regression provider remain
+unchanged apart from the required central Hikari ceiling of eight.
+
+The encrypted envelope contains binding metadata, key version, 12-byte nonce and
+authenticated ciphertext only. Runtime envelope reads use a narrow central
+capability; migration envelopes remain in the private authority schema. Runtime
+key authority cannot allocate migration nonces or open migration envelopes.
+`JdbcCredentialKeys` requires an already registered durable counter, autocommit,
+an idle PostgreSQL transaction and enabled fsync/synchronous commit. Missing or
+exhausted counters fail closed. Operators must never restore/reuse a counter with
+the same key: fence the old version and install distinct key material first.
+Production key custody, backup, restore and independent recovery approvals remain
+A11 gates. Test keys are separate random files under a private temporary directory,
+not a production key-delivery implementation.
+
+The additive lifecycle installer is `06_configure_credential_lifecycle.sql`;
+Stage 02C installer/functions are not edited or rerun on the existing cluster.
+New private functions have these exact signatures:
+
+- `provisioning_security.manage_tenant_credential(uuid,text,text,text,bytea,bytea)`
+  with closed actions STAGE, ACTIVATE, DISABLE and QUIESCE.
+- `provisioning_security.credential_job_binding(uuid)` and
+  `provisioning_security.credential_job_state(uuid)` return protected metadata.
+- `provisioning_security.load_migration_credential(uuid)` is issuer-only.
+
+Targets derive from protected job UUIDs, not caller-selected role/schema names.
+The capability owner receives schema USAGE and narrow access to the new runtime
+envelope table, never broad central table grants. Only the issuer can execute the
+private capabilities. Activation defaults to denied. Runtime data grants are an
+explicit protected ordinary-table/sequence manifest, excluding migration history.
+Stage 02C owner/role naming, SET-only migration authority, creator ADMIN provenance,
+secure search paths and removal of temporary self-grants remain enforced.
+
+The Java privileged control accepts only bounded authenticated transports. Its
+default requires PostgreSQL TLS `verify-full`; isolated tests explicitly inject a
+pinned cluster/address transport. It validates exact job/envelope metadata before
+sending a SCRAM verifier. STAGE/ACTIVATE require at least 20 seconds remaining of
+the protected maximum 45-second job deadline. Each operation is bounded to 15
+seconds, including disable plus quiesce. DISABLE commits NOLOGIN/PASSWORD NULL and
+REVOKING first. QUIESCE rejects the same top-level transaction, terminates actual
+role sessions, verifies none remain, revokes connection/data/schema/gateway and
+migration-owner grants, then records REVOKED. An ambiguous failure requires state
+reconciliation; callers must not infer a successful revocation from a timeout.
+
+New tenant Hikari pools retain only the encrypted envelope, decrypt immediately
+before physical authentication, validate actual database/role/effective privilege
+state, bind the server-derived backend PID, and reset PostgreSQL session state on
+acquisition and release. Every borrow authenticates the current envelope and
+revalidates both current authority and generation state. Cached lease validation
+compares the complete stored envelope, not only its generation metadata. Retired
+pools admit no new work. Existing draining work releases normally while its trusted
+fence remains current; revocation additionally terminates the actual sessions.
+Key revocation, expired/tampered/substituted envelopes and unavailable metadata
+fail closed. Plaintext unavoidable inside pgjdbc/JVM immutable objects is a memory
+threat boundary, not a promise of complete JVM memory erasure.
+
+Deployment admission is durable in platform V39, with a narrow `tenant_admission`
+schema exposing only `bind_runtime_connection(uuid)` to an activated runtime role.
+There is no tenant access to platform, billing or the private schema. Backend PID
+and session user are obtained server-side. Deployment instance claims enforce
+aggregate central/worker/control ceilings 8/4/2 and PostgreSQL capacity for 38 plus
+12 maintenance/headroom connections in addition to reserved server connections.
+Physical reservations include creating/active/draining sessions: 24 deployment-
+wide, two/company across generations; generation budget is 12 live/draining pairs,
+with at most two generations/company. Admission queue is 64 and caller deadline
+is two seconds. Pool creation is single-flight; eviction is idle-only. Separate
+processes must use the same coordinator database, never local counters alone.
+Control pool checkout is at most two seconds, maximum two/minimum idle zero.
+
+No claim expires on a TTL. Capacity is reused only after confirmed server-side
+quiescence. A crashed process, failed unbound connection or ambiguous closure may
+retain capacity and reduce availability; no unreviewed automatic recovery API is
+exposed. Controlled orphan-claim recovery and replica/topology budgeting remain
+explicit production gates. Tenant Hibernate metadata acquisition fails closed
+until a separately reviewed catalog-only adapter exists. Neither gate changes
+central persistence or permits a shared unrestricted tenant fallback.
+
+### Stage 02D acceptance traceability
+
+| Criterion | Implemented boundary / retained acceptance dependency |
+| --- | --- |
+| P07-AC-01 | Full immutable company UUID and server-verified context precede pool selection; no client-selected role/schema authority. |
+| P07-AC-02 | Tenant-restricted authentication and effective privilege validation; actual qualified SQL and routing regressions PASS. |
+| P07-AC-03 | Runtime has no role control, owner membership, schema CREATE, history grants or private capability execution. Existing 02C negatives retained. |
+| P07-AC-04 | Existing payment/authentication boundaries retained; no payment/customer activation authority is implemented here. |
+| P07-AC-05 | Pool creation is single-flight; company/product provisioning idempotency remains a later-stage requirement. |
+| P07-AC-06 | Missing, inactive, expired, substituted and incompatible credential/generation state fails closed; no shared fallback. |
+| P07-AC-07 | Existing explicit migration locations retained; only additive central V39 introduced. Tenant migration execution remains dormant. |
+| P07-AC-08 | Existing applied migration bytes retained; nonce restore fencing and ambiguous-state reconciliation documented. Full crash/recovery acceptance remains open. |
+| P07-AC-09 | Protected lifecycle job/statement deadlines and committed disable/quiesce split; complete provisioning lease/recovery remains later work. |
+| P07-AC-10 | Mandatory current-authority fence SPI, generation/envelope checks and rotation/revocation protocol; full eligibility/commit adapter remains gated. |
+| P07-AC-11 | No initial subscription interval or readiness acknowledgement changed; later activation acceptance remains required. |
+| P07-AC-12 | Billing semantics/data-retention implementation unchanged; credential revocation does not delete company data. |
+| P07-AC-13 | Host/origin/proxy implementation unchanged; endpoint and tenant identity checks do not replace those later adversarial tests. |
+| P07-AC-14 | Separate tenant-role pools, session reset and deployment-wide physical admission; all twelve PostgreSQL regressions PASS; Redis implementation unchanged and existing regressions retained. |
+| P07-AC-15 | Fixed sanitized errors and redacted secret containers; no secret API/logging path added. Existing security evidence retained. |
+| P07-AC-16 | Explicit global generation/physical/queue/budget limits and deadlines; separate-JVM, exhaustion and bounded 100-user regressions PASS. Capacity/SLO certification remains open. |
+| P07-AC-17 | Focused tests, guards, pinned scan and immutable historical evidence checks recorded below; integrated verification pending. |
+
+P07-01 through P07-10 remain OPEN at their original severities. Stage 02D does not
+close A04/A05/A06/A11 end-to-end acceptance, 02J independent adversarial verification,
+hosted checks or production activation. No finding closure or production readiness
+is inferred from these dormant contracts.
+
+### Stage 02D verification status
+
+Agent-executed: original complete isolation preflight PASS; actual central forward
+migration and attestation PASS on both preserved isolated databases, platform V39 /
+billing V25. V39 is now applied and immutable; any required SQL migration correction
+must be forward-only. The original endpoint, cluster marker, central credentials
+and cross-database permission denials were rechecked before writes. Existing
+application/development PostgreSQL endpoints and persistent volumes were not used.
+
+Focused Java regressions: 25 passed, zero failures/errors/skips before the final
+bounded-repository constructor check; focused PostgreSQL tests and the one complete
+integrated Maven verification have not run yet. Security/frontend guards, including
+fresh genuine LCOV generation: 111 passed, zero failures/skips. Pinned Gitleaks
+8.30.1: full-history exit 0, 110 commits, zero findings; changed-source scan exit 0,
+zero findings. All 34 fingerprints, 30 reviewed records and 48 historical proof
+objects remain unchanged and verified. Existing Stage 02B verifier, Stage 02C source
+pins, all applied old migrations, scanner/Sonar/Trivy/Maven provisioning policies
+and all three stashes are retained. `git diff --check` passes.
+
+Owner-only administrator setup created the new isolated admission schemas. A
+concurrent Maven recompile temporarily replaced `target/classes` during probe
+compilation; the agent corrected the temporary tooling by using a stable private
+compiled snapshot, then applied and attested V39/V25 successfully. The owner resume
+sequence installs only the remaining private lifecycle/test fixture objects; it
+refuses repeated schema creation/key generation and validates the original cluster,
+volume, endpoint, versions and absence of the new lifecycle tables first.
+Administrator credentials remain inside PostgreSQL. Restricted fixture delivery is
+still pending; no database regression or full-stage acceptance is claimed.
+
+Necessary CI changes are limited to fresh Stage 02C/02D private authority/test-fixture
+installation after central migration, process-scoped private test-fixture input for
+the existing Maven command, cleanup of those new temporary secrets, and adding the
+existing/new authority guard entrypoints to genuine coverage collection. Shared
+fresh bootstrap creates the narrow admission schema needed before V39. Maven
+provisioning, Maven command/step/job timeouts, scanner/quality policies, coverage
+thresholds, application authentication/billing and applied migrations are unchanged.
+
+### Stage 02D historical external execution blocker — superseded
+
+The owner reports that Resume-Stage02D.ps1 returned to the PowerShell prompt
+without PASS/FAIL output. Read-only agent catalog checks confirm both isolated
+databases have V39/V25, but neither has credential_jobs; the test-control role,
+all 12 new fixture schemas and the private control.properties file are absent.
+No owner preflight process is running, and Preflight.class has not been refreshed
+since the earlier successful migration preflight. This is an incomplete external
+administrator installation, not a failed tenant regression or database readiness
+check. The precise Windows execution cause remains unverified: the host script
+copy, PowerShell process state/error records and Docker Desktop execution are not
+accessible from this workspace. No speculative bootstrap retry or SQL correction
+is justified. The downloaded non-secret script must be inspected before resuming.
+
+Latest affected authority tests PASS 7/7 after enforcing the bounded repository
+datasource; unique credential/pool unit coverage remains 25 passing tests. All
+12 PostgreSQL regression methods compile, including separate-JVM global quota
+checks, racing rotations, 100-user one/ten/twelve-company workloads and central
+availability. They have NOT executed. Full Maven verification has NOT started.
+Fresh frontend LCOV is 461/489 lines and 136/140 branches, retained byte-for-byte
+at the existing report path. Existing JaCoCo full-suite evidence is historical;
+no current Stage 02D full coverage percentage is claimed. Actual restricted OS
+identity key-file probing is also unverified because passwordless sudo is not
+available; private file/directory modes are 0600/0700.
+
+AC-15 actor/event/correlation audit acceptance remains a later requirement;
+redacted diagnostics and protected job metadata alone do not establish it.
+No Git mutation, development database access or finding closure occurred.
+
+### Stage 02D exact working scope (35 paths, verification pending)
+
+- .github/scripts/tenant-credential-pools.test.mjs
+- .github/workflows/backend-ci.yml
+- Backend/src/main/java/com/saaserp/erp/shared/tenant/application/credential/CredentialBinding.java
+- Backend/src/main/java/com/saaserp/erp/shared/tenant/application/credential/CredentialKeys.java
+- Backend/src/main/java/com/saaserp/erp/shared/tenant/application/credential/CredentialSecret.java
+- Backend/src/main/java/com/saaserp/erp/shared/tenant/application/credential/EncryptedCredential.java
+- Backend/src/main/java/com/saaserp/erp/shared/tenant/application/credential/RuntimeCredentialRepository.java
+- Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/pool/TenantConnectionAdmission.java
+- Backend/src/main/java/com/saaserp/erp/shared/tenant/application/credential/TenantOperationFence.java
+- Backend/src/main/java/com/saaserp/erp/shared/tenant/application/credential/TenantRuntimeAuthority.java
+- Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/credential/FencedRuntimeCredentialAuthority.java
+- Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/credential/JdbcCredentialKeys.java
+- Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/credential/JdbcRuntimeCredentialRepository.java
+- Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/credential/JdbcTenantCredentialControl.java
+- Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/credential/TenantCredentialCipher.java
+- Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/credential/TenantCredentialIssuer.java
+- Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/persistence/HikariTenantRuntimePoolFactory.java
+- Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/pool/BoundedTenantConnectionProvider.java
+- Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/pool/JdbcTenantConnectionAdmission.java
+- Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/pool/TenantRuntimePool.java
+- Backend/src/main/resources/application.properties
+- Backend/src/main/resources/db/migration/platform/V39__credential_nonce_and_tenant_connection_admission.sql
+- Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/FencedRuntimeCredentialAuthorityTest.java
+- Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/TenantAdmissionProcessProbe.java
+- Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/TenantCredentialCipherTest.java
+- Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/TenantCredentialDatabaseFixture.java
+- Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/TenantCredentialPostgresTest.java
+- Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/pool/BoundedTenantConnectionProviderTest.java
+- docs/tenant/phase07-stage01-security-design.md
+- infrastructure/postgres/06_configure_credential_lifecycle.sql
+- infrastructure/postgres/configure_application_database.sql
+- infrastructure/postgres/tenant_credential_capabilities.sql
+- infrastructure/postgres/tests/create_tenant_fixture_keys.mjs
+- infrastructure/postgres/tests/setup_tenant_credential_fixture_helpers.sql
+- infrastructure/postgres/tests/setup_tenant_credential_fixtures.sh
+
+### Stage 02D resumed verification checkpoint
+
+The owner subsequently confirmed completion of both private lifecycle installations,
+all 12 foundations, private fixture delivery and final isolation checks. The agent
+rechecked the delivered 0600 vscode-owned control file, original isolation preflight
+and actual catalog/function bodies. Both databases now match all four prepared
+private lifecycle functions byte-for-byte, with correct SECURITY DEFINER owners,
+secure search paths and PostgreSQL 17 creator ADMIN provenance. Central runtime
+private-schema and new-tenant schema denials still hold. The earlier external
+execution blocker is superseded; no further bootstrap, key generation, migration,
+volume recreation or recovery was executed in this continuation.
+
+Initial actual PostgreSQL regressions: 12 executed, ten passed, two failed because
+an exhausted admission deadline can return a SQLException without SQLState and
+Set.of(...).contains(null) threw NullPointerException. This confirmed Java error
+handling defect was corrected using null-safe exact SQLState comparisons. A new
+unit regression and only the two failed PostgreSQL scenarios were rerun: 3/3 PASS.
+The original twelve database scenarios therefore all have passing focused evidence.
+100-user saturation tests demonstrated queue rejection rather than unbounded growth:
+ten companies used 20 physical sessions/ten generations; twelve companies used 24
+physical sessions/twelve generations; each completed 64 and boundedly rejected 36.
+Central connection access remained available. These are local boundary measurements,
+not an approved production capacity/SLO guarantee.
+
+Exactly one complete Maven verification was then started after another complete
+isolation preflight. It reported an existing architecture-rule violation: the new
+JDBC-specific TenantConnectionAdmission SPI had been placed under application.
+The guard was preserved; the SPI was moved to infrastructure.pool, with its explicit
+child-JVM import updated. This is a package correction, without SQL/runtime lifecycle
+behavior changes. The full run is allowed to finish; its original reports will be
+preserved. A focused verify checkpoint will run all architecture and Stage 02D suites
+against the corrected package and regenerate genuine JaCoCo coverage. No second
+complete suite is planned under the owner's one-full-run instruction. Final evidence
+must distinguish that original full attempt from the corrected focused result.
+
+### Stage 02D final local checkpoint — supersedes preceding pending/blocker statuses
+
+Implementation is ready for owner review as dormant credential/pool infrastructure.
+It does not enable provisioning, tenant persistence-unit registration, a readiness
+acknowledgement or Stage 02E work. P07-01 through P07-10 remain OPEN at their original
+severities. The full original register, 17 criteria and both source reports remain
+preserved; no historical evidence is replaced by a later optimistic summary.
+
+Three confirmed corrections were completed during integrated verification:
+
+- Nullable JDBC SQLState on exhausted admission is handled with null-safe exact
+  comparisons, returning the existing sanitized SQLException. Its regression PASS.
+- The JDBC-specific admission SPI resides in infrastructure.pool; application/domain
+  have no JDBC dependencies. All 14 existing architecture assertions PASS unchanged.
+- Cold test JVM initialization could exceed the harness's one-second first checkout.
+  Sanitized reproduction identified the exact child phase as
+  isolated-connection-and-identity, SQLTransientConnectionException, before any
+  budget registration/security assertion. TEST SETUP now retries transient startup
+  within five seconds and still requires exact cluster/database/address/session
+  identity. Identity mismatches reject immediately. Production two-second admission,
+  queue/physical/generation limits and every restricted-identity assertion remain
+  unchanged. Failed fixture setup closes its datasources; failed child logs are
+  retained privately with safe check identifiers. No CI timeout was changed.
+
+Verification provenance is intentionally explicit:
+
+| Evidence | Actual result |
+| --- | --- |
+| One complete offline Maven verify attempt | 686 tests: 684 passed, 2 failures, 0 errors, 0 skips; 11:14. Original logs, all reports and coverage data retained privately. Failures were architecture placement and cold child setup. |
+| Corrected architecture plus all Stage 02D Maven verify | 52/52 PASS, 0 failures/errors/skips; 3:42. |
+| Final cold-start regression plus PostgreSQL Maven verify | 20/20 PASS, 0 failures/errors/skips; 2:50. Includes one additional startup/identity-negative unit test. |
+| Latest per-suite Surefire reports | 687 tests, 0 failures/errors/skips. These combine unchanged full-run suites with corrected focused suites; they are NOT a claim that one all-green 687-test complete run occurred. |
+| Actual restricted PostgreSQL scenarios | 12/12 PASS, including routing/qualified-SQL denial, purpose/tenant substitution, durable nonces, rotation, committed disable/quiescence, revoked-login denial, global queue/physical bounds and central availability. |
+| Separate JVM repetition after cold-setup correction | 10/10 PASS; actual shared coordinator/role connections, same assertions and twelve-second outer bound. |
+| Security/frontend guards | Existing complete 111/111 PASS evidence reused; affected Stage 02D guards 8/8 rechecked after corrections. No guard was weakened. |
+| Pinned Gitleaks 8.30.1 full history | Exit 0, 110 commits, no findings; reused for unchanged HEAD 2afc829 and unchanged scanner/ignore/configuration. Final changed-source scan is recorded below. |
+
+The architecture, authentication, WebAuthn, billing, tenant-isolation and execution-
+boundary suites are present in the current complete report set. Stage 02D has 39
+Java cases (cipher 8, fenced authority/setup 8, pool/admission 11, PostgreSQL 12).
+No second complete Maven suite was run. Consequently a fresh all-green single
+complete execution of the final tree remains unverified; hosted CI must establish
+its own full-suite and quality-gate acceptance. Local composed evidence is not a
+hosted or production success claim.
+
+Genuine JaCoCo XML, generated by the verified Maven report goal from retained full
+execution data plus corrected focused execution data: LINE 4472/4861 (92.00%),
+BRANCH 2330/3218 (72.41%), INSTRUCTION 32741/36016 (90.91%). No coverage counters,
+thresholds, exclusions or source/test scope were edited. Genuine frontend LCOV is
+461/489 lines (94.27%), 136/140 branches (97.14%), with all five original frontend
+records. These are local report totals; hosted SonarCloud new-code coverage remains
+unverified. The original full-attempt reports remain separate from final reports.
+
+Final 100-user runs across ten companies completed 64/rejected 36 at the bounded
+queue, with 20 physical sessions/ten generations. Across twelve companies the same
+64/36 outcome used 24 physical sessions/twelve generations. Dedicated saturation
+verified 24 held physical sessions/twelve generations and two per company, while
+the one-company overload rejected predictably. Separate coordinator objects and
+separate JVMs shared the global physical/company and 64-entry queue limits. These
+results establish boundaries, not a production SLO or throughput guarantee.
+
+Both isolated databases retain successful platform V39/billing V25 and enabled
+fsync/synchronous_commit. V39 SHA256 remains
+75e47b2eed9c6b28365ce421ab29f077df74d39fe073f7ad2afe72916fd0bb55.
+Actual catalog attestation matches all four installed private lifecycle function
+bodies, owners and secure search paths. Creator ADMIN provenance is intact with no
+residual inherited/SET self-grants. All generated fixture runtime/migration roles
+are NOLOGIN after tests. Final instance/generation/physical/queue/live-tenant-session
+counts are all zero. Fixture keys, private setup files and the independent volume
+are retained for owner acceptance, not regenerated or removed.
+
+No development PostgreSQL endpoint or existing persistent volume was targeted.
+No bootstrap/migration/key-generation/recovery setup was repeated in this
+continuation. Normal migration-integrity tests ran on the isolated test database,
+including their deliberate rolled-back failure probes. Existing applied migration
+source/checksums, Stage 02B verifier/JDK separation, Stage 02C source pins, original
+14 Sonar corrections, main coverage tests, authentication/billing behavior, all 34
+fingerprints, 30 evidence records, 48 proof objects, Trivy/Sonar/Maven provisioning
+policies and all three stashes remain unchanged. Workflow changes are only the
+previously documented demonstrated Stage 02D setup/input/cleanup/coverage additions.
+
+Remaining gates: owner acceptance of this explicitly composed local evidence;
+hosted full-suite/quality/security checks; A06 trusted transaction/commit-fence and
+catalog-only metadata integration; A11 production key custody/restore/secret
+delivery and controlled orphan-claim recovery; reviewed deployment topology and
+capacity/SLO acceptance; later independent adversarial verification. All remain
+closed before customer activation. No Stage 02E implementation or Git mutation.
+
+Exact scope remains the 35 paths listed above, with TenantConnectionAdmission in
+infrastructure.pool. Exact owner-only staging/commit/push commands are prepared in
+/tmp/stage02d-verification/owner-git-commands.sh; private test material and generated
+artifacts are excluded. Review the full-run limitation before manual Git operations.
+
+Final preservation/scanning confirmation: fresh pinned Gitleaks changed-source scan
+of exactly 35 final repository paths exited 0 with no findings. All 34 fingerprints,
+30 reviewed records and 48 archived proof objects verify and remain byte-for-byte
+unchanged. Every previously tracked applied migration source and protected security
+component checked against HEAD is unchanged. All three stash object IDs match the
+accepted checkpoint; the index is empty. Exact owner command paths match the current
+35-file working scope. `git diff --check` PASS. No hosted or production acceptance
+is asserted; the original complete-run failures and subsequent focused passes remain
+separate evidence. Detailed private artifacts are under /tmp/stage02d-verification.
