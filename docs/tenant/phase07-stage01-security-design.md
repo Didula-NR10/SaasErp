@@ -1007,3 +1007,408 @@ Private captured hosted logs and reproduction details are under
 /tmp/restricted-step-recovery. The focused confirmed defect is corrected; actual
 hosted step success and restored-database ERP startup remain unverified. No Stage
 02C work or remote issue/quality-gate changes occurred.
+
+
+## Stage 02C — preflight; implementation and database verification pending
+
+Owner authorized Stage 02C PostgreSQL authority separation. Read-only preflight
+confirmed branch feat/tenant-provisioning at
+20dfe3e7157ba0c17b1e1a04822d06b0e0f681a5 with an initially clean working tree.
+GitHub check-runs for that exact SHA independently report completed/success for
+Build and Test Backend, Lint and Build Frontend, Gitleaks Secret Scan and Trivy
+Vulnerability Scan. This confirms the Stage 02B hosted baseline; it is not
+Stage 02C acceptance or a new production/SonarCloud claim.
+
+### Acceptance mapping and current authority
+
+- A01; P07-AC-02/03/14: require actual tenant-specific logins, qualified cross-tenant
+  read/write denial, role/ownership/default-ACL and capability abuse verification.
+  Current bootstrap still defines central migrator/runtime identities, the shared
+  hich_runtime group and the closed hich_provisioner placeholder. Test fixtures
+  501/502 grant the same hich_runtime_test login SELECT on both routing probes.
+  The unregistered TenantConnectionProvider also requires hich_runtime membership.
+  These remain documented limitations, not evidence of credential-level isolation.
+- A04/A05: require database execution quiescence and bounded whole-operation
+  deadlines; central migration advisory locking does not prove tenant-job fencing.
+- A06: require current server-established transaction authority and revocation
+  fencing. Tenant-specific SQL credentials alone cannot establish application
+  authorization. Customer provisioning and tenant persistence activation stay closed.
+- A11: recovery assignments, independent approval and credential-key custody remain
+  owner decisions. No recovery grants or capability activation were inferred.
+- P07-AC-17: preserve existing migration checksums, Stage 02B process/JDK boundary,
+  authentication/billing, main recovery and CI/scanner/coverage policy controls.
+
+Canonical section “Credential and database privilege matrix” defines identity
+categories and naming constraints (environment/database, full company UUID and
+credential generation), but supplies no concrete tenant-role spelling or callable
+issuer/finalization signatures. The preserved design source proposes a separate
+provisioning-security migration stream and protected registry/generation/job
+foundations; those interfaces are not implemented on this branch. Owner clarification
+was requested before selecting concrete names/interfaces under the request's
+instruction to use exact canonical contracts. No alternate architecture or arbitrary
+SQL capability was introduced. This is a specification dependency, not a claim that
+the accepted authority model needs redesign.
+
+### Isolated database blocker and preservation
+
+The existing isolated hostname saas2-sonar-verification-db returns ENOTFOUND from
+this workspace. Its private temporary credential file remains nonempty, owned by
+UID 1000 and mode 0600. No credentials were printed. The old Sonar verification
+wrapper also pins an obsolete branch/HEAD and contains a prior-run marker guard;
+it must not be invoked as a Stage 02C integration command or have its isolation
+checks bypassed. Endpoint/cluster identity, actual catalog ACLs and real restricted
+connections have not been verified in this preflight.
+
+Owner action requested: restore the existing temporary container's workspace-network
+reachability while preserving its independent volume. Do not substitute the existing
+Phase 07 PostgreSQL endpoint. No database connections, DDL, migration commands,
+container/volume changes or Maven verification were executed. Fresh bootstrap,
+upgrade, real-identity positives/negatives and full integrated coverage acceptance
+remain pending; prior artifacts are not relabelled as Stage 02C results.
+
+All three stash references remain preserved without application or deletion:
+56e385d0c360953d80128f9e90d400fdc662a3a5,
+1685b8b2a1fb2347a60da981f993a785cfe2558d,
+c5f1093ae0227569b674898dc4c7afd0549ffa7a.
+Existing security guard entrypoints pass 99/99, failures 0, skips 0. Fingerprint
+count is 34 and reviewed evidence count is 30. All 48 historical objects pass the
+independently pinned archive checksum and individual Git object integrity checks.
+Original audit/design sources remain unchanged. No application, bootstrap, migration,
+workflow, scanner, provisioning, coverage policy or execution-verifier file changed.
+All findings, including P07-01, remain OPEN. Stages 02D and later are not started.
+
+Pinned Gitleaks 8.30.1 full-history scan using the existing CI flags completed
+with exit code 0: 109 commits scanned, no leaks found. This is baseline scanner
+evidence; it does not replace the pending PostgreSQL authority verification.
+
+
+## Stage 02C — concrete authority contract decision (before implementation)
+
+Owner explicitly authorized concrete names and signatures within the accepted
+architecture. This supersedes the earlier contract-clarification dependency.
+The endpoint now resolves to 172.18.0.5, but the preserved isolation pin remains
+172.18.0.6. No writes are permitted until the owner confirms the restored endpoint
+and the complete isolation probe passes. Administrator delivery/access must remain
+exclusive to the existing temporary instance; no development endpoint fallback.
+
+### Deterministic identities and authority boundaries
+
+For the existing fixed databases hich_erp and hich_erp_test, environment codes are
+d and t respectively. Lowercase company UUID hex is exactly 32 characters:
+- owner: hich_<environment>_o_<uuidhex> (41 ASCII bytes), NOLOGIN;
+- runtime generation: hich_<environment>_r_<uuidhex>_g<generation>;
+- migration generation: hich_<environment>_m_<uuidhex>_g<generation>.
+Generation is a positive signed bigint in canonical decimal form; generated names
+are at most 62 ASCII bytes and use only lowercase letters, digits and underscore.
+There is no caller-supplied role/schema/SQL identifier. Schema remains tenant_<uuidhex>.
+
+Per environment, hich_security_owner_dev/test is NOLOGIN NOINHERIT CREATEROLE,
+NOCREATEDB NOSUPERUSER NOREPLICATION NOBYPASSRLS. Its database CREATE and CONNECT
+with grant option serve only the fixed capability. It owns no central schemas.
+hich_security_migrator_dev/test is NOLOGIN and owns provisioning_security and its
+protected request table. It is an administrator-controlled deployment identity,
+not a web/consumer identity. hich_issuer_dev/test is NOLOGIN NOCREATEROLE and has
+only database CONNECT, private-schema USAGE and the one preparation EXECUTE grant.
+No application login is a member of any of these roles. Existing central roles,
+bootstrap scripts 00–04, applied migrations and process boundaries remain unchanged.
+
+### Private capability and lifecycle
+
+New administrator-only script 05_configure_tenant_security.sql installs the private
+schema and reviewed fixed capability in a transaction after existing initialization.
+It refuses an existing schema/role collision rather than adopting unknown objects.
+This is PostgreSQL authority bootstrap, analogous to existing role scripts; it does
+not insert/edit Flyway history or run through the central migrator. Subsequent
+changes require an independently reviewed forward-only private migration stream.
+
+provisioning_security.prepare_tenant_authority(p_job uuid) RETURNS void is SECURITY
+DEFINER, SET search_path = pg_catalog, pg_temp. Only the issuer has EXECUTE; PUBLIC
+and central runtime have neither private schema access nor execution grants.
+Targets derive exclusively from the private authority_requests row keyed by job UUID,
+insertable only by the controlled security migrator/DBA. It contains company UUID,
+positive generation, expiration, and PREPARED/CLOSED state. This is dormant DDL
+approval metadata, not a second billing event queue or proof of paid entitlement.
+The issuer cannot create, modify or select these requests or select tenant targets.
+Preparation never claims billing work, acknowledges readiness or activates credentials.
+Future protected job/lease/entitlement binding must be reviewed before activation.
+
+Preparation is an atomic first-tenant operation: lock its protected request, reject
+expired/used requests and pre-existing role/schema names, create owner/runtime/
+migration roles with no password and NOLOGIN, create owner-owned schema, revoke
+PUBLIC/default function/type privileges globally and in that schema for the owner,
+and grant migration SET only to its own owner (INHERIT FALSE, ADMIN FALSE). Runtime
+has no memberships, ownership or DDL; only CONNECT and own schema USAGE, with no
+business DML until the approved manifest activation contract exists. No broad
+hich_runtime membership or central table/schema grants are added. Other-database
+PUBLIC authority must reject preparation rather than silently widening scope.
+
+PostgreSQL 17 grants a non-superuser creator ADMIN OPTION automatically. The
+capability owner retains explicitly audited ADMIN TRUE/INHERIT FALSE memberships
+on only the roles it creates. Its automatic grant remains ADMIN TRUE, SET FALSE,
+INHERIT FALSE and is attributed to bootstrap superuser OID 10; the creator cannot
+rewrite that grant. A separate creator-attributed ADMIN FALSE, INHERIT TRUE, SET
+TRUE grant is transiently required for owner-only schema/GRANT/default ACL work:
+PostgreSQL 17 checks inherited ownership for those operations. The function removes
+its own transient grant explicitly with GRANTED BY current_user before final
+validation; it never attempts to remove the bootstrap-superuser ADMIN grant.
+No tenant SET/INHERIT grant to the capability owner remains on completion. The
+capability fixes createrole_self_grant to empty, rejects other grantors/options,
+and grants migration SET to its own owner with ADMIN/INHERIT FALSE. Request table
+access is SELECT plus UPDATE(state), not permission to alter tenant/job targets. This privileged NOLOGIN
+owner remains an administrative compromise boundary; no issuer/web membership
+or unrestricted SECURITY DEFINER endpoint makes it directly assumable. Explicit
+post-creation membership and privilege assertions must reject ambient escalation.
+
+Role activation, password/SCRAM delivery, rotation, revocation/session quiescence,
+manifest grants and connection pools are Stage 02D dependencies, not enabled here.
+There is deliberately no generic GRANT, ALTER ROLE, DROP, SQL executor or recovery
+capability. Existing fixture grants are preserved as legacy routing tests, not
+misrepresented as tenant-credential isolation. P07-01 and related findings stay OPEN;
+A04/A05/A06/A11 end-to-end evidence and production activation remain outstanding.
+
+PostgreSQL 17 semantics reviewed against official CREATE ROLE, GRANT and CREATE
+FUNCTION documentation: https://www.postgresql.org/docs/17/sql-createrole.html,
+https://www.postgresql.org/docs/17/sql-grant.html,
+https://www.postgresql.org/docs/17/sql-createfunction.html.
+
+
+### Stage 02C implementation checkpoint — database execution still pending
+
+Five repository paths currently comprise the scoped change: this canonical register,
+infrastructure/postgres/05_configure_tenant_security.sql,
+infrastructure/postgres/tenant_security_capabilities.sql,
+infrastructure/postgres/tests/verify_tenant_authority.sh, and
+.github/scripts/tenant-authority.test.mjs. Existing bootstrap 00–04, all applied
+migrations, application code, workflows and main recovery guards remain unchanged.
+The capability helper signature is provisioning_security.tenant_role_name(uuid,
+text,bigint) RETURNS name, SECURITY INVOKER; only its owning capability identity can
+invoke it. Preparation is the sole SECURITY DEFINER operation and the only issuer
+execution grant. Private request ownership/role memberships, routine grants,
+object collisions and effective database/schema privileges are checked explicitly.
+
+| Authority | Before | Implemented contract (not yet database-verified) |
+| --- | --- | --- |
+| Central API | Shared hich_runtime membership; legacy fixture A/B SELECT | Existing behavior preserved; no new tenant or private capability grants |
+| Tenant runtime | No dedicated identities | Deterministic generation role; NOLOGIN, no password/membership/ownership; CONNECT and own schema USAGE only |
+| Tenant migration | No job-specific identities | Separate dormant generation role; SET only its own owner; no ADMIN or inheritance |
+| Tenant owner | Fixtures owned by central migrator | New tenant schema owned by dedicated NOLOGIN role; default table/sequence/function/type privileges closed |
+| Issuer | Closed provisioning placeholder only | Separate dormant issuer with fixed job-only capability; no target-table read/write, raw CREATEROLE or SQL input |
+| Private administration | No private capability schema | Separate NOLOGIN schema migrator and NOLOGIN capability owner; no web/consumer memberships |
+
+The SQL uses a transient INHERIT/SET owner grant for schema/GRANT/default-ACL work,
+then removes only its own grant. PostgreSQL 17's creator ADMIN membership attributed
+to bootstrap superuser OID 10 remains explicitly audited, with INHERIT/SET FALSE.
+Official PostgreSQL 17 aclchk.c confirms ALTER DEFAULT PRIVILEGES uses inherited
+ownership (has_privs_of_role); SET permission alone is insufficient. Runtime grants
+are an explicit empty manifest at this stage; the regression harness grants only
+its own newly created test business table/sequence, through actual migration logins.
+
+#### Infrastructure recovery evidence and owner execution boundary
+
+Owner confirmed the restored temporary address 172.18.0.5 and approved changing
+only the private temporary endpoint pin. Agent applied that exact pin replacement;
+all original preflight assertions remain unchanged. The original probe then failed
+at its first connection (Preflight.java line 22), SQLState 08001. A separate agent
+TCP probe confirmed ECONNREFUSED. No database write was attempted.
+
+Owner-supplied Windows inspection reports: container running, PostgreSQL stopped,
+existing PGDATA owned by postgres, missing /run/recovery/admin-password, and the
+original startup shell waiting for that tmpfs file. The original setup script uses
+an independent labelled volume plus a tmpfs password file and wait loop; a restart
+can lose tmpfs contents while retaining the initialized database volume.
+
+Prepared owner-only /tmp/stage02c-verification/Restore-IsolatedPostgres.ps1 checks
+container/volume/run labels and approved pins, requires existing PG_VERSION 17 and
+pg_control, then restores an atomic private startup-gate token. That token does
+NOT recover/reset the stored SQL administrator password. The official image's
+existing-cluster branch skips initialization, so stored database credentials and
+grants are preserved. Administrator access is checked through the container's
+existing Unix-socket policy as OS postgres; no pg_hba change, trust enablement,
+password reset, container recreation or volume replacement is performed. Recovery
+must finish with the complete original workspace isolation preflight before DDL.
+
+Prepared owner-only Bootstrap-Stage02C.ps1 copies hash-checked code only, keeps
+administrator access inside the container, requires platform V38/billing V25 and
+absent private schema, applies the one-time authority bootstrap to the two existing
+isolated databases, and runs the real-connection psql harness. It does not rerun
+00–04 on populated databases. These PowerShell scripts have not been executed by
+the agent; no owner execution result is claimed at this checkpoint.
+
+The container harness covers real issuer/migration/runtime logins, replay/unknown/
+expired/unbounded request denial, qualified A-to-B reads/writes and reverse reads,
+search_path bypass, SET ROLE/GRANT/role/schema/table/TEMP creation denial,
+ownership/TRUNCATE/history/private capability denial, default table/sequence/
+function/type ACLs, exact ownership and legitimate table CRUD/sequence access.
+It snapshots central histories and disables only its own fixture logins in EXIT
+cleanup, without dropping schemas, tables or other data. Those PostgreSQL tests
+are prepared, not passed. Administrator credentials never enter the workspace.
+
+#### Agent-executed verification and remaining gates
+
+- Existing guard entrypoints: 99/99 PASS. Four new authority guards: 4/4 PASS,
+  including final focused verification after the ownership correction. Combined
+  guard invocation also passed 103/103 with zero failures/skips; later changes
+  were confined to new authority files and rechecked with the four focused guards.
+- Shell syntax PASS. Pinned Gitleaks 8.30.1 scan of new PostgreSQL working files:
+  exit 0, no leaks. The existing same-HEAD full-history evidence remains exit 0,
+  109 commits, no leaks; no redundant identical history scan was needed.
+- All 34 fingerprints, 30 evidence records and 48 independently verified historical
+  objects remain unchanged. Protected source paths compare identical to HEAD;
+  all three stashes remain preserved. git diff --check PASS.
+- Existing JaCoCo XML (841600 bytes) and frontend LCOV (52161 bytes) remain present;
+  neither is presented as new Stage 02C integrated coverage evidence.
+- Fresh full-cluster initialization, upgrade-path execution, actual identity tests,
+  the one complete Maven verification and new coverage acceptance remain pending
+  restored isolation and owner container bootstrap execution. No Maven run occurred.
+
+This is not final Stage 02C acceptance, hosted verification or production approval.
+Customer provisioning remains disabled. A04/A05/A06/A11 end-to-end enforcement,
+credential delivery/revocation/session quiescence and connection management depend
+on later approved packages. All original findings remain OPEN, including P07-01.
+
+
+### Stage 02C isolation restored — agent-executed preflight PASS
+
+Owner supplied PASS results for startup-gate restoration, PostgreSQL readiness,
+and original cluster identity / existing administrator socket access. These are
+owner-executed Docker results. No further recovery or database recreation was used.
+
+Agent independently compiled the unchanged original Preflight.java with the verified
+Java 21.0.13.1 executable into private mode-0700 directory
+/tmp/stage02c-verification/isolation-classes. Verified Preflight.class is nonempty,
+javap exposes its main method, and the explicit runtime classpath includes both
+that directory and the cached PostgreSQL 42.7.14 driver containing Driver.class.
+The complete original probe then exited 0: all four runtime/migrator logins passed
+against the original sonar cluster marker at approved endpoint 172.18.0.5; both
+restricted NOLOGIN group checks passed and all twelve forbidden cross-database
+connections were denied. This supersedes the previous unavailable-endpoint and
+Java-launch blockers. Every original assertion remains unchanged.
+
+A trailing carriage return in the main-class argument reproduced the reported
+ClassNotFoundException without database execution. Temporary PowerShell workspace
+stdin helpers now normalize CRLF, and future bootstrap invokes the exact locally
+verified run-isolation-preflight.sh rather than duplicating Java invocation logic.
+No repository CI/JDK provisioning or security configuration changed for this fix.
+
+Agent read-only catalog inspection confirmed both isolated databases at platform
+V38 / billing V25, all migration success flags true, platform/billing owned by the
+appropriate hich_migrator_dev/test, no provisioning_security schema and no private
+security roles installed. Existing development PostgreSQL was never targeted.
+
+Remaining execution dependency: owner-only administrator bootstrap inside the
+isolated container, as previously selected to avoid admin credential delivery into
+the workspace. Linux has no Docker client/socket and all four delivered identities
+remain NOCREATEROLE. Owner was supplied the corrected container-local bootstrap
+and real-identity regression sequence. This is an administrator execution boundary,
+not a further design approval. No agent-side privilege bypass was attempted.
+The one complete integrated Maven runner is prepared but has not started; it is
+gated on successful authority database verification. No new acceptance claim or
+finding closure is made by this checkpoint.
+
+
+## Stage 02C — final local verification and owner acceptance handoff
+
+Status: dormant PostgreSQL authority foundations implemented and locally verified;
+final owner acceptance and subsequent hosted verification remain separate gates.
+This final checkpoint supersedes earlier pending local test/tooling statuses above.
+All ten original findings retain their severities and remain OPEN. In particular,
+P07-01 remains OPEN / High: legacy shared routing fixtures and the unregistered
+shared-runtime provider are preserved, not represented as a completed per-tenant
+application connection boundary. Stage 02D has not begun; customer provisioning
+and credential activation remain disabled.
+
+### Executed evidence and provenance
+
+Owner explicitly reported successful isolated private-authority bootstrap and all
+real-identity security regressions. This is owner-executed Docker/psql evidence,
+not an agent claim of Docker execution. The private schema/roles were absent before
+installation in both isolated databases; the new one-time bootstrap therefore
+received fresh authority initialization coverage while upgrading the existing
+Stage 02B platform V38 / billing V25 databases non-destructively. The owner harness
+also checked unchanged central history fingerprints before/after its operations.
+
+The full fresh-cluster 00–04 initialization sequence was not rerun on populated
+isolated databases. Its exact unchanged scripts retain the verified green hosted
+20dfe3e baseline; new authority installation/upgrade evidence is the owner-run 05
+bootstrap. No new full hosted initialization/quality-gate result is claimed.
+
+Agent independently verified before and after integrated tests, using real restricted
+connections and read-only catalogs: installed SECURITY DEFINER source exactly
+matches the reviewed file; private schema/function ownership, trusted search_path,
+createrole_self_grant, dormant private/fixture roles, no incoming private-role
+memberships and no residual capability-owner SET/INHERIT grants are correct.
+Actual central runtime calls to the private capability fail with SQLState 42501
+in both environments. The complete original isolation probe passes all four logins,
+both restricted group-role checks, original marker/address checks and all twelve
+forbidden connections. Final histories remain successful at V38 / V25, with their
+original designated central migrator owners.
+
+One complete agent-executed Maven checkpoint: mvn -o -B -ntp verify, after the
+existing clean/generated-authenticator-resource sequence, BUILD SUCCESS in 11:14.
+Surefire XML: 72 suites, 648 tests, failures 0, errors 0, skipped 0. This includes
+14 architecture tests, 133 shared-tenant tests, 185 platform-identity tests,
+109 billing tests and 4 execution-boundary integration tests. These are selected
+suite categories, not an additional test total. No repeated complete Maven run.
+
+JaCoCo XML verified complete: LINE 4088 covered / 4430 total (92.28%); BRANCH
+2053 / 2746 (74.76%). Fresh guard-generated frontend LCOV has five mapped source
+records: 461 / 489 lines (94.27%), 136 / 140 branches (97.14%). Required email,
+HR storage, role storage and account-protection mappings are present. The actual
+fresh LCOV was copied byte-for-byte to the existing CI report path; no report
+values were edited. LCOV SHA256:
+c2a7a07245d3a78780c235a3a085c9b8dc6f86e928b785d89c8acfb58183ac9d.
+These local full-report metrics do not establish hosted SonarCloud new-code coverage.
+
+Security/frontend guards: 103 tests, PASS 103, failures/errors/skips 0 (existing
+99 plus four new authority guards). Pinned Gitleaks 8.30.1 full-history CI command:
+exit 0, 109 commits scanned, no findings. Binary SHA256 matches the independently
+pinned 88f91962aa2f93ac6ab281d553b9e125f5197bbbce38f9f2437f7299c32e5509.
+All 34 approved fingerprints and 30 reviewed records remain byte-for-byte unchanged;
+all 48 historical proof objects pass the pinned archive and individual object
+checks. No exceptions, rule changes, broad allowlists or suppressions were added.
+
+### Acceptance requirement disposition
+
+| Requirement | Stage 02C evidence / remaining boundary |
+| --- | --- |
+| A01; AC-02/03 | PASS for new foundations: real A/B qualified read/write and search_path denial; SET ROLE, role/GRANT/schema/table/TEMP/ownership/TRUNCATE/history/private function denial; own migration/runtime operations, exact ownership and table/sequence/function/type defaults verified. Creator ADMIN provenance and transient-grant removal audited. |
+| AC-01 | Deterministic database/environment plus full immutable UUID and positive generation; bounded 62-byte role identifiers, fixed schema names and protected-job-only target derivation. No browser role/schema or arbitrary SQL parameter. |
+| A04 | Row NOWAIT and immediate transaction advisory-lock admission, atomic DDL and closed request replay are present. Replacement-worker/session quiescence and ambiguous-commit reconciliation remain activation gates for later approved work. |
+| A05 | Nonzero whole-statement server timeout must fit the protected request deadline and existing 45-second ceiling; expired/unbounded requests reject. Full worker/network/lock-duration adversarial measurements remain pending; lease was not extended. |
+| A06; AC-04 | Existing authentication/billing regressions PASS. No customer grants, readiness acknowledgement or client-side authorization was introduced. Current-authority/entitlement/commit fencing must be proven before future activation; dormant DDL approval metadata is not payment authority. |
+| AC-14 | Actual new credential/schema boundaries and original cross-database denials PASS; connection-pool/credential lifecycle and Redis guarantees remain later-package work. |
+| A11 | No human recovery assignment, independent approval policy or key-custody permission was inferred. Those capabilities stay closed. |
+| AC-17 | 648 Java / 103 guard tests PASS; coverage artifacts verified; protected code, applied migrations, scanner/CI/quality policies and historical proof integrity preserved. |
+
+### Scope, preservation and remaining gates
+
+Exactly five changed repository paths:
+- .github/scripts/tenant-authority.test.mjs
+- docs/tenant/phase07-stage01-security-design.md
+- infrastructure/postgres/05_configure_tenant_security.sql
+- infrastructure/postgres/tenant_security_capabilities.sql
+- infrastructure/postgres/tests/verify_tenant_authority.sh
+
+All existing application/authentication/billing/main-recovery source and tests,
+applied migrations and Flyway checksums, bootstrap 00–04/shared configuration,
+workflows, Trivy, Maven provisioning, SonarCloud thresholds/scope/exclusions,
+coverage policy and Stage 02B verifier/selected-JDK correction are unchanged.
+Original register content is retained as an exact prefix; both preserved source
+reports remain unchanged. All three stashes remain untouched. No Git mutation.
+
+git diff --check PASS. All database execution was confined to the independently
+attested temporary instance; neither the existing development PostgreSQL endpoint
+nor its volumes were targeted. No container/volume recreation, Flyway clean/repair,
+history modification, credential disclosure or development-data reset occurred.
+The authority installer fails on existing security objects; future private-schema
+upgrades need a separately reviewed forward-only mechanism, not rerunning 05.
+
+No blocking local regression remains for these dormant foundations. Final owner
+acceptance, hosted fresh-initialization/quality checks and eventual production
+bootstrap/secret delivery remain external gates. Stage 02D credential activation,
+rotation/revocation/session quiescence and bounded per-tenant pools, later billing/
+transaction fences and independent Stage 02J adversarial acceptance remain required.
+No production/customer tenant activation or finding closure is authorized here.
+
+Detailed private local artifacts are under /tmp/stage02c-verification; generated
+Maven/coverage reports remain build artifacts and are excluded from Git commands.
