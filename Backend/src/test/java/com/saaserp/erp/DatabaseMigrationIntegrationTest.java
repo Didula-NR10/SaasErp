@@ -1137,13 +1137,15 @@ class DatabaseMigrationIntegrationTest {
 
     @Test
     void stage05SubscriptionsAreRestrictedAndProvisioningCannotBeForgedByRuntime() {
-        assertThat(appliedMigrationVersions(billingFlyway)).contains("16","17");
-        for(String table:List.of("subscriptions","subscription_periods","provisioning_outbox")) {
+        assertThat(appliedMigrationVersions(billingFlyway)).contains("16","17","26","27","28","29","30","31","32");
+        for(String table:List.of("subscriptions","subscription_periods","provisioning_outbox","provisioning_readiness_evidence")) {
             for(String permission:List.of("SELECT","INSERT","UPDATE","DELETE"))
                 assertThat(jdbcTemplate.queryForObject("SELECT has_table_privilege(current_user,?,?)",Boolean.class,"billing."+table,permission)).isFalse();
         }
         for(String function:List.of("billing.claim_provisioning_event(uuid)","billing.pending_provisioning_events(integer)",
-                "billing.acknowledge_provisioning_readiness(uuid,uuid,boolean,uuid)","billing.allocate_subscription_order(uuid,uuid)"))
+                "billing.acknowledge_provisioning_readiness(uuid,uuid,boolean,uuid)",
+                "billing.record_provisioning_readiness(uuid,uuid,boolean,uuid,text,text,uuid)",
+                "billing.provisioning_eligibility(uuid,uuid)","billing.allocate_subscription_order(uuid,uuid)"))
             assertThat(jdbcTemplate.queryForObject("SELECT has_function_privilege(current_user,?,'EXECUTE')",Boolean.class,function)).isFalse();
         assertThat(jdbcTemplate.queryForObject("SELECT has_function_privilege(current_user,'billing.allocate_owned_subscription(uuid,uuid,uuid,text,uuid,uuid)','EXECUTE')",Boolean.class)).isTrue();
         assertThat(jdbcTemplate.queryForObject("SELECT has_function_privilege('hich_runtime','billing.allocate_owned_subscription(uuid,uuid,uuid,text,uuid,uuid)','EXECUTE')",Boolean.class)).isFalse();

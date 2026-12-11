@@ -74,6 +74,7 @@ public class PrivilegedMigrationTestConfig {
                 .baselineOnMigrate(false)
                 .cleanDisabled(true)
                 .createSchemas(false)
+                .callbacks(new LegacyReadinessUpgrade())
                 .load();
     }
 

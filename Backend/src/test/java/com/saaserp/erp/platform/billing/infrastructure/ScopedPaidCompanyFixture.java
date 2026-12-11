@@ -9,8 +9,11 @@ import org.springframework.transaction.support.TransactionTemplate;
 public final class ScopedPaidCompanyFixture implements AutoCloseable {
     private final JdbcTemplate jdbc;
     private final UUID order=UUID.randomUUID(),attempt=UUID.randomUUID(),evidence=UUID.randomUUID(),transaction=UUID.randomUUID();
-    private UUID subscription;
+    private UUID subscription,event,token;
     public ScopedPaidCompanyFixture(JdbcTemplate jdbc,UUID account,UUID company) {
+        this(jdbc,account,company,true);
+    }
+    public ScopedPaidCompanyFixture(JdbcTemplate jdbc,UUID account,UUID company,boolean activate) {
         this.jdbc=jdbc;
         if(!"hich_erp_test".equals(jdbc.queryForObject("SELECT current_database()",String.class))
             ||!"hich_migrator_test".equals(jdbc.queryForObject("SELECT current_user",String.class)))
@@ -23,7 +26,8 @@ public final class ScopedPaidCompanyFixture implements AutoCloseable {
                 clock_timestamp()+interval '1 hour'
             FROM platform.catalog_products p JOIN platform.catalog_plan_families f ON f.product_id=p.id
             JOIN platform.catalog_plan_versions v ON v.plan_family_id=f.id
-            ORDER BY p.code,f.code,v.version_number LIMIT 1
+            WHERE p.code='mobile_shop' AND v.state='PUBLISHED'
+            ORDER BY f.code,v.version_number LIMIT 1
             """,order,account,company);
         jdbc.update("""
             INSERT INTO billing.payment_attempts(id,order_id,attempt_number,provider_code,provider_environment,provider_merchant_id,
@@ -39,17 +43,27 @@ public final class ScopedPaidCompanyFixture implements AutoCloseable {
             """,transaction,order,attempt,Long.toUnsignedString(transaction.getMostSignificantBits()),evidence);
         jdbc.update("UPDATE billing.orders SET state='PAYMENT_VERIFIED',version=version+1 WHERE id=?",order);
         subscription=jdbc.queryForObject("SELECT subscription_id FROM billing.subscription_periods WHERE order_id=?",UUID.class,order);
-        UUID event=jdbc.queryForObject("SELECT id FROM billing.provisioning_outbox WHERE subscription_id=?",UUID.class,subscription);
-        UUID token=jdbc.queryForObject("SELECT billing.claim_provisioning_event(?)",UUID.class,event);
-        jdbc.queryForObject("SELECT billing.acknowledge_provisioning_readiness(?,?,true,?)",String.class,event,token,UUID.randomUUID());
+        event=jdbc.queryForObject("SELECT id FROM billing.provisioning_outbox WHERE subscription_id=?",UUID.class,subscription);
+        token=jdbc.queryForObject("SELECT billing.claim_provisioning_event(?)",UUID.class,event);
+        if(activate) {
+            jdbc.queryForObject("SELECT billing.record_provisioning_readiness(?,?,true,?,lpad(?,64,'0'),lpad(?,64,'0'),?)",
+                String.class,event,token,UUID.randomUUID(),"a","b",UUID.randomUUID());
+            jdbc.queryForObject("SELECT billing.acknowledge_provisioning_readiness(?,?,true,?)",String.class,event,token,UUID.randomUUID());
+        }
     }
+    public UUID order(){return order;}
+    public UUID subscription(){return subscription;}
+    public UUID event(){return event;}
+    public UUID token(){return token;}
     @Override public void close() {
         new TransactionTemplate(new DataSourceTransactionManager(jdbc.getDataSource())).executeWithoutResult(tx->{
             jdbc.execute("ALTER TABLE billing.subscription_periods DISABLE TRIGGER billing_paid_period_immutable");
             jdbc.execute("ALTER TABLE billing.payment_transactions DISABLE TRIGGER billing_payment_transactions_immutable");
             jdbc.execute("ALTER TABLE billing.payhere_retrieval_evidence DISABLE TRIGGER billing_payhere_retrieval_immutable");
+            jdbc.execute("ALTER TABLE billing.provisioning_readiness_evidence DISABLE TRIGGER billing_readiness_evidence_immutable");
             try {
                 jdbc.update("DELETE FROM billing.financial_audit_details WHERE order_id=?",order);
+                jdbc.update("DELETE FROM billing.provisioning_readiness_evidence WHERE subscription_id=?",subscription);
                 jdbc.update("DELETE FROM billing.provisioning_outbox WHERE subscription_id=?",subscription);
                 jdbc.update("DELETE FROM billing.subscription_periods WHERE order_id=?",order);
                 jdbc.update("DELETE FROM billing.subscriptions WHERE id=?",subscription);
@@ -61,6 +75,7 @@ public final class ScopedPaidCompanyFixture implements AutoCloseable {
                 jdbc.execute("ALTER TABLE billing.subscription_periods ENABLE TRIGGER billing_paid_period_immutable");
                 jdbc.execute("ALTER TABLE billing.payment_transactions ENABLE TRIGGER billing_payment_transactions_immutable");
                 jdbc.execute("ALTER TABLE billing.payhere_retrieval_evidence ENABLE TRIGGER billing_payhere_retrieval_immutable");
+                jdbc.execute("ALTER TABLE billing.provisioning_readiness_evidence ENABLE TRIGGER billing_readiness_evidence_immutable");
             }
         });
     }

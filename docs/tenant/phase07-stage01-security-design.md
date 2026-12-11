@@ -1812,3 +1812,370 @@ accepted checkpoint; the index is empty. Exact owner command paths match the cur
 35-file working scope. `git diff --check` PASS. No hosted or production acceptance
 is asserted; the original complete-run failures and subsequent focused passes remain
 separate evidence. Detailed private artifacts are under /tmp/stage02d-verification.
+
+## Stage 02E — billing eligibility and readiness activation fence
+
+**Status:** final clean local Maven verification and populated legacy upgrade PASS. Gitleaks provenance investigation PASS; the retained strict all-ref scan still FAILS on checkpoint-only fingerprints, so formal owner acceptance remains BLOCKED if zero findings across those retained refs is required. No scanner/ref/exception change was made. Final closure ledger below supersedes the complete-run and legacy-upgrade blockers. P07-04 remains OPEN.
+
+The accepted Stage 02E scope is additive billing finalization correction, not tenant registry,
+worker, routing or ERP activation implementation. Payment confirmation, subscription
+allocation, provisioning eligibility and activation remain separate database contracts.
+
+### Implemented requirements
+
+| Requirement | Stage 02E implementation |
+| --- | --- |
+| Purchased product and vertical eligibility | Billing checks the subscription product, its availability/provisioning flag, the company profile selected product and the purchased plan family/product match. |
+| Persisted readiness evidence | Additive `billing.provisioning_readiness_evidence` binds event, subscription, company, product and generation, with READY resource/migration digests and immutable evidence transitions. |
+| Activation not from payment or boolean alone | Successful acknowledgement requires an exact persisted READY evidence row; `p_ready=true` without evidence is rejected. |
+| Current authority | Finalization rechecks company, product, selected vertical, order, payment transaction, purchaser, membership, plan family and plan version under transactional row locks. |
+| Stale/superseded requests | Finalization rejects stale tokens, expired leases, superseded or competing pending periods and mismatched/cancelled/reversed payment evidence. |
+| Replay and outbox preservation | Existing 45-second claim/lease, retry/dead-letter and ack-token replay semantics remain intact. |
+| 720-hour interval | Activation continues to set `valid_until-valid_from` to exactly `720 hours`; the immutable paid-period constraint is unchanged. |
+| Dormant ERP activation | No tenant registry, customer worker, routing change or ERP activation is enabled. |
+
+### Exact changed paths
+
+- [V26__billing_readiness_evidence_and_activation_fence.sql](/workspace/Backend/src/main/resources/db/migration/billing/V26__billing_readiness_evidence_and_activation_fence.sql)
+- [DatabaseMigrationIntegrationTest.java](/workspace/Backend/src/test/java/com/saaserp/erp/DatabaseMigrationIntegrationTest.java)
+- [ScopedPaidCompanyFixture.java](/workspace/Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/ScopedPaidCompanyFixture.java)
+- [AuthenticationIntegrationTest.java](/workspace/Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java)
+- [phase07-stage01-security-design.md](/workspace/docs/tenant/phase07-stage01-security-design.md)
+
+### Verification evidence
+
+- Additive PostgreSQL migration V26 applied directly to the existing test billing schema and reached version 26; its first run found and the correction removed one mixed table/function revoke syntax error.
+- `SubscriptionServiceTest`: 2 tests, 0 failures, 0 errors.
+- The requested Spring/real-PostgreSQL focused migration run did not execute Stage 02E integration assertions. It stopped at pre-existing V39 platform migration setup because `tenant_admission` is absent from the existing test database. PostgreSQL reported 37 Spring context errors from that one context-initialization failure, not 37 distinct Stage 02E test failures.
+- No full Maven suite, JaCoCo report or hosted CI result is claimed.
+- Gitleaks was not available at the shell path during this Stage 02E work; no Gitleaks or hosted security result is claimed.
+- Existing migration sources, security components and all three stashes were not modified. Applied migration V16–V25 and V16–V25 checksums were preserved; V26 is additive.
+
+### Concurrency and transaction limitations
+
+The database contract uses advisory/subscription/outbox and consulted-row locks, but complete real-PostgreSQL
+concurrency evidence remains to be run: competing activation, concurrent eligibility changes,
+rollback recovery, stale acknowledgement, replay and cross-tenant denial. The existing
+transaction/audit hooks and lease behavior remain preserved but are not relabelled as pass evidence.
+No customer provisioning or routing activation occurred.
+
+### Remaining downstream dependencies
+
+- Stage 02F: Redis ACL and credential separation.
+- Stage 02G: session serialization and rotation.
+- Stage 02H: cache resource limits.
+- Stage 02I: architecture enforcement.
+- Stage 02J: integrated adversarial acceptance and P07-04/P07-AC-10–12 owner review.
+- Stages 03–06: tenant registry, worker, migration fencing and persistence/routing admission.
+
+### Stage 02E continuation evidence — 2026-12-05
+
+The implementation was continued with additive billing migrations V27–V30. V26–V30
+were validated against the existing PostgreSQL test database. V26–V30 are additive
+corrections; V39 and every previously applied migration remain unmodified.
+
+V27 binds a resource-generation UUID to the outbox lease. V28 distinguishes FAILED
+readiness evidence from READY evidence and rejects READY-to-retry conversion. V29
+and V30 remove PL/pgSQL row-variable ambiguity found by real PostgreSQL execution
+and establish one unambiguous eligibility/finalization implementation.
+
+| Test / guard | Evidence |
+| --- | --- |
+| Direct PostgreSQL Stage02eReadinessPostgresTest | 4 tests, 0 failures, 0 errors: missing evidence, stale generation, lease expiry, vertical mismatch, replay, competing activation, false readiness and exact 720-hour interval. |
+| Focused billing unit set | 6 tests, 0 failures, 0 errors across SubscriptionServiceTest and JdbcBillingDeadlockRecoveryTest. |
+| Frontend lint | PASS; `npm run lint` exit 0. |
+| Frontend build | PASS; `npm run build` exit 0. |
+| JaCoCo local report | PASS report generation: 32,741/36,016 instructions, 4,472/4,861 lines and 2,330/3,218 branches covered; this is partial execution evidence, not complete Maven acceptance. |
+| Architecture guards in complete Maven attempt | ArchitectureTest 4/4, ModuleArchitectureTest 7/7 and TenantBoundaryArchitectureTest 3/3 passed. |
+| Complete Maven `verify` | Executed once. 670 tests: 431 passed, 238 context errors and 1 compatibility assertion failure. The failures originate at the same local platform bootstrap/V39 gate, not a Stage 02E assertion. |
+
+The real-PostgreSQL suite did not execute a passing application-context suite
+because the local test database lacks the CI-approved `tenant_admission` schema
+and V39 authority setup. `02_configure_hich_erp_test.sql` is the repository's
+accepted authority initializer. No reset, volume recreation or migration weakening
+was used. The direct PostgreSQL suite is separate evidence and passed.
+
+The complete Maven run showed central compatibility rejection and V39
+`tenant_admission`/privilege setup unavailable in the current database. The
+owner must run the reviewed local bootstrap as the database administrator.
+The command must use the owner's PGPASSWORD and must never export or print it.
+Preflight rejects a non-superuser or a wrong database:
+
+```bash
+cd /workspace
+test -n "${CI_POSTGRES_ADMIN_PASSWORD:-}"
+export PGPASSWORD="$CI_POSTGRES_ADMIN_PASSWORD"
+test "$(psql --host "$TEST_DB_HOST" --port "$TEST_DB_PORT" --username hich_dev \
+  --dbname postgres --no-psqlrc --set ON_ERROR_STOP=1 --tuples-only --no-align \
+  --command "SELECT rolsuper AND EXISTS (SELECT 1 FROM pg_database WHERE datname='hich_erp_test' AND pg_get_userbyid(datdba)=(SELECT oid FROM pg_roles WHERE rolname='hich_dev')) FROM pg_roles WHERE rolname=current_user")" = "t"
+psql --host "$TEST_DB_HOST" --port "$TEST_DB_PORT" --username hich_dev \
+  --dbname hich_erp_test --no-psqlrc --set ON_ERROR_STOP=1 \
+  --file infrastructure/postgres/02_configure_hich_erp_test.sql
+unset PGPASSWORD
+```
+
+This command does not reset databases or volumes and does not change web-runtime
+credentials. After it succeeds, rerun the Maven suite once; no migration checksums
+or security thresholds are to be weakened.
+
+### Exact Stage 02E changed paths
+
+- [V26__billing_readiness_evidence_and_activation_fence.sql](/workspace/Backend/src/main/resources/db/migration/billing/V26__billing_readiness_evidence_and_activation_fence.sql)
+- [V27__billing_readiness_generation_fence.sql](/workspace/Backend/src/main/resources/db/migration/billing/V27__billing_readiness_generation_fence.sql)
+- [V28__billing_readiness_failure_fence.sql](/workspace/Backend/src/main/resources/db/migration/billing/V28__billing_readiness_failure_fence.sql)
+- [V29__billing_readiness_profile_alias_correction.sql](/workspace/Backend/src/main/resources/db/migration/billing/V29__billing_readiness_profile_alias_correction.sql)
+- [V30__billing_readiness_row_alias_correction.sql](/workspace/Backend/src/main/resources/db/migration/billing/V30__billing_readiness_row_alias_correction.sql)
+- [Stage02eReadinessPostgresTest.java](/workspace/Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/Stage02eReadinessPostgresTest.java)
+- [ScopedPaidCompanyFixture.java](/workspace/Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/ScopedPaidCompanyFixture.java)
+- [AuthenticationIntegrationTest.java](/workspace/Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java)
+- [DatabaseMigrationIntegrationTest.java](/workspace/Backend/src/test/java/com/saaserp/erp/DatabaseMigrationIntegrationTest.java)
+- [phase07-stage01-security-design.md](/workspace/docs/tenant/phase07-stage01-security-design.md)
+
+### Security preservation and remaining gates
+
+No alternative activation entry point was found. Existing outbox claim, 45-second
+lease, retry, dead-letter and 720-hour paid-period contracts remain in place.
+V26–V30 recheck product, selected vertical, company, purchaser, membership,
+payment evidence, plan and persisted readiness generation inside the activation
+transaction. P07-04 remains OPEN: the complete application-context suite and
+owner/hosted acceptance are still blocked locally by the platform bootstrap gate.
+
+Gitleaks and Trivy binaries were not available in the local shell. Full-history
+Gitleaks and hosted CI are not claimed. All 34 fingerprints, 30 evidence records,
+48 proof objects and all three stashes remain unchanged. Customer provisioning,
+tenant routing and downstream worker/registry activation remain dormant.
+
+### Stage 02E verification recovery — 2026-12-10 (BLOCKED)
+
+Read-only diagnostics against the failed run's `postgres/hich_erp_test` endpoint
+confirmed platform V38, billing V30, no `tenant_admission` schema and absent
+platform/billing compatibility rows. The shared V39 context failure precedes
+02E assertions. Independently, the compatibility assertion correctly rejects
+absent attestations: `CentralMigrations` invalidates both rows before migrations
+and publishes them only after both streams validate. No compatibility bypass,
+manual attestation, administrator setup or database migration was performed.
+
+Read-only Flyway billing validation PASS for all applied migrations, including
+V26 (-141673069), V27 (-1985447130), V28 (-207322195), V29 (14404304) and
+V30 (-116714415). All five source hashes remain unchanged. V26 establishes
+evidence, V27 generation binding, V28 FAILED/READY handling, and V29/V30 are
+necessary applied ambiguity corrections; none was consolidated or edited.
+
+Source review identified three runtime gaps: event-unique FAILED evidence prevents
+successful retry, replacement lease tokens can reuse old generation evidence,
+and acknowledgement captures its clock before lock waits. Additive
+`Backend/src/main/resources/db/migration/billing/V31__billing_readiness_claim_and_lock_fence.sql`
+is prepared to retain immutable evidence per claim, clear generation on replacement
+claims, require exact claim/evidence binding, validate purchased plan eligibility
+and recheck expiry after locks. It has NOT been applied or PostgreSQL-verified.
+V27 also introduces an upgrade limitation: its new ACKNOWLEDGED/non-null-generation
+constraint cannot validate previously acknowledged rows populated before V27.
+V31 does not resolve an earlier V27 upgrade failure; populated legacy-upgrade
+acceptance remains BLOCKING and requires a reviewed migration-integrity solution.
+
+Six missing direct-PostgreSQL regression cases were added to
+`Stage02eReadinessPostgresTest.java`: FAILED retry recovery, replacement-claim
+evidence rejection, lease expiry during advisory-lock waits, committed vertical
+change during finalization, audit-failure rollback, and runtime/foreign-event
+denial. They are prepared, NOT executed. Offline Maven `test-compile` passed
+before subsequent fixture/test corrections; final compilation remains pending.
+`AuthenticationIntegrationTest.java` cleanup now scopes readiness deletion to
+the fixture companies and restores its immutable trigger in the existing
+privileged transaction. `DatabaseMigrationIntegrationTest.java` now requires V31.
+Recovery changes are these three tests, V31 and this canonical handoff; earlier
+02E paths remain unchanged by this continuation. Original Surefire reports and
+coverage were preserved under `/tmp/stage02e-verification`.
+
+Security/frontend guards: 160/160 PASS, zero failures/skips. Pinned Gitleaks
+8.30.1 binary/installation checksum verified. CI-equivalent all-ref history scan:
+114 commits, 11 findings, exit 1. All findings originate in agent-host checkpoint
+commit f59f0a5f6267223a11413a4dae20b65df9636246 under `refs/agents`; all eleven
+line hashes match existing approved reviewed records. Separate complete HEAD
+ancestry scan: 16 scanned commits, zero findings, exit 0. This narrower diagnostic
+does not supersede the failing all-ref result. No allowlist, scanner policy, CI,
+Git ref or history was changed. Historical Maven 670/431/1/238/0 and JaCoCo
+92.00% line/72.41% branch evidence remain historical, not recovered acceptance.
+
+The accepted isolated endpoint fails DNS/TCP and the original preflight.
+Owner restoration started the existing container but PostgreSQL readiness timed
+out. This is consistent with the prior lost tmpfs startup-gate incident; recurrence
+has NOT yet been proven by container inspection. The agent has no Docker client
+or socket. Prepared owner-only
+`/tmp/stage02e-verification/Restore-StartupGate.ps1` validates the original
+container/volume/workspace/endpoint, diagnoses TCP/socket readiness and missing
+`/run/recovery/admin-password`, then invokes the unchanged accepted
+`/tmp/stage02c-verification/Restore-IsolatedPostgres.ps1` only for that exact
+missing-file case. Recovery restores an ephemeral startup gate only; it never
+resets stored SQL credentials, recreates resources, reruns bootstrap/migrations
+or changes CI. Resume 02E verification only after the complete original isolation
+preflight passes. Owner execution and final 02E acceptance remain BLOCKED.
+
+### Stage 02E recovered verification — final local ledger, 2026-12-10
+
+Owner reported recovery PASS. Agent independently verified all four original
+restricted isolated logins, cluster/address identity and cross-database denial.
+Both preserved databases started at platform V39/billing V25 with zero acknowledged
+events. No bootstrap, key generation, container/volume replacement or recovery was
+repeated. Restricted central migration execution applied only pending V26–V31,
+then only pending V32 after its focused regression exposed the review-selection
+defect. Both databases now validate at V39/V32 with runtime compatibility PASS
+for both streams. The previous compatibility failure was absent attestation on
+the wrong endpoint, not a weakened or changed assertion. Previously applied
+migrations, including newly applied V31 before V32, retain their source hashes.
+No new fresh-database initialization is claimed.
+
+V31 binds evidence to the exact lease token and generation, preserves failed and
+expired-attempt evidence across retries, and rechecks the clock after lock waits.
+V32 excludes REVIEW periods when finding the latest authoritative period: an
+unresolved later purchase cannot supersede an eligible pending paid purchase.
+Both preserve the single-pending-period rejection, immutable payment evidence,
+45-second lease, replay/retry/dead-letter rules and exact 720-hour interval.
+
+HTTP fixtures now create the purchased-vertical company profile and valid hex
+readiness digests. The wrong-vertical fixture temporarily configures a second
+supported product inside a rolled-back transaction. Account-protection fixtures
+now supply an eligible synthetic catalogue/profile and restore the exact prior
+plan state/timestamps and provisioning flag. All original security assertions,
+timeouts, privileges and production controls remain unchanged.
+
+| Execution | Actual evidence |
+| --- | --- |
+| Initial focused set | 148 tests: 134 passed, 1 failure, 13 eligibility setup errors, 0 skips. Original evidence retained. |
+| Corrected affected HTTP set | 17 tests: 15 passed, 2 errors; one alternate-product fixture issue and one reviewed-period selection defect. |
+| V32 plus the final two HTTP regressions | 2/2 PASS, 0 failures/errors/skips. |
+| One complete clean offline Maven verify | 701 tests: 661 passed, 0 failures, 40 AccountProtectionIntegrationTest setup errors, 0 skips; 18:10. Missing published plan caused payment_attempts_order_id_fkey rejection before security assertions. |
+| Corrected AccountProtectionIntegrationTest Maven verify | 40/40 PASS, 0 failures/errors/skips; 6:37. Genuine appended JaCoCo data and report generation completed. |
+| Latest complete per-suite Surefire report set | 701 tests, 0 failures/errors/skips; composed from the complete attempt and the corrected focused suite, NOT one green complete execution. |
+| Compatibility / architecture | ExecutionBoundaryIntegrationTest 4/4; architecture 14/14 PASS in the complete run. |
+| Readiness / HTTP / tenant security | Direct readiness 10/10, AuthenticationIntegrationTest 97/97, cross-tenant 10/10, routing 21/21, all 39 Stage 02D credential/admission cases PASS in the complete run. |
+| Existing security/frontend guards | 160/160 PASS reused; reviewed guard inputs remain unchanged. Existing frontend lint/build PASS reused; frontend source unchanged. |
+| Pinned Gitleaks 8.30.1, final all-ref history | 114 commits, 11 findings, exit 1. All are in agent-host checkpoint f59f0a5f6267223a11413a4dae20b65df9636246, outside HEAD ancestry; all eleven line hashes match existing reviewed records. No suppression/ref change. |
+| HEAD ancestry diagnostic | Retained unchanged-HEAD scan: 16 scanned commits, zero findings, exit 0. Does not replace the failing all-ref result. |
+| Added Java/SQL source scan | Pinned Gitleaks stdin scan of added lines in four tracked code files and all eight new code files: zero findings, exit 0. Documentation/history scopes are reported separately. |
+
+Genuine merged JaCoCo: LINE 4474/4861 (92.04%), BRANCH 2327/3218 (72.31%),
+INSTRUCTION 32738/36016 (90.90%). This combines the actual complete-attempt and
+corrected focused execution data against unchanged production Java sources.
+Genuine frontend LCOV remains 461/489 lines (94.27%), 136/140 branches (97.14%)
+across all five original files. No thresholds, exclusions, counters or coverage
+scope were altered. A strict complete-run acceptance parser still exits 1 because
+the original complete run failed; the composed report set is not relabelled green
+complete-run evidence. No second complete Maven run was executed.
+
+Read-only final attestation PASS: original endpoints, four exact private lifecycle
+function bodies, secure owners/search paths, creator ADMIN provenance and runtime
+tenant/private denial remain intact in both databases. Durable settings remain
+enabled; generated fixture role generations are NOLOGIN; instance/generation/
+physical/queue/live-tenant-session counts are zero. Post-correction cleanup PASS:
+synthetic paid orders, readiness and owned profiles removed; mobile_shop/plus
+catalogue baseline restored. Original fixture keys and isolated volume retained.
+All 34 fingerprints, 30 reviewed records and 48 verified historical proof objects,
+all three exact stash IDs, CI/scanner controls and the empty index are preserved.
+
+Exact final scope (13 repository paths):
+
+```text
+Backend/src/main/resources/db/migration/billing/V26__billing_readiness_evidence_and_activation_fence.sql
+Backend/src/main/resources/db/migration/billing/V27__billing_readiness_generation_fence.sql
+Backend/src/main/resources/db/migration/billing/V28__billing_readiness_failure_fence.sql
+Backend/src/main/resources/db/migration/billing/V29__billing_readiness_profile_alias_correction.sql
+Backend/src/main/resources/db/migration/billing/V30__billing_readiness_row_alias_correction.sql
+Backend/src/main/resources/db/migration/billing/V31__billing_readiness_claim_and_lock_fence.sql
+Backend/src/main/resources/db/migration/billing/V32__billing_review_period_readiness_selection.sql
+Backend/src/test/java/com/saaserp/erp/DatabaseMigrationIntegrationTest.java
+Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/ScopedPaidCompanyFixture.java
+Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/Stage02eReadinessPostgresTest.java
+Backend/src/test/java/com/saaserp/erp/platform/identity/AccountProtectionIntegrationTest.java
+Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java
+docs/tenant/phase07-stage01-security-design.md
+```
+
+BLOCKING acceptance limitations: no single green complete run of the final tree;
+the strict all-ref Gitleaks failure; and V27 cannot upgrade a populated pre-V27
+ACKNOWLEDGED event with null generation. The recovered zero-acknowledgement
+databases do not prove that legacy upgrade path. Applied V27 was not edited and
+later V31/V32 cannot repair a failure occurring before they execute. A reviewed
+migration-integrity solution remains required for that legacy state.
+
+PRODUCTION GATES remain hosted CI/SonarCloud/Trivy and independent adversarial
+acceptance, A06 trusted transaction/commit integration, A11 key custody/recovery
+and deployment capacity review. All P07 findings retain their existing OPEN
+status/severity. No customer activation, Git mutation, production deployment or
+Stage 02F work occurred. Evidence and owner-only checkpoint Git commands are
+under `/tmp/stage02e-verification`; private/generated artifacts are excluded from
+the staging scope. Branch feat/tenant-provisioning, HEAD
+74e529b83a1212110873cf6edd86db33c2749a43; five modified tracked paths and eight
+untracked paths, all unstaged. Owner review/CI does not waive the stated blockers.
+
+### Stage 02E final closure — 2026-12-11
+
+**PASS:** final implementation, populated upgrade verification and one complete final-tree Maven run. **FAIL:** retained strict all-ref Gitleaks invocation. **BLOCKED:** formal zero-finding all-ref acceptance under the owner restriction that refs and exceptions remain unchanged. The two functional/test blockers from the 2026-12-10 ledger are CLOSED; the checkpoint provenance investigation is complete. No scanner failure is relabelled PASS.
+
+Implementation decision: register `LegacyReadinessUpgrade` in the existing central migration factory and privileged test factory. It supports only the exact billing V27 script and its new-column statement, requires a transaction and the existing restricted migration identity, and fills only the newly added generation column on already-ACKNOWLEDGED rows. The existing event ID is a historical marker, not resource-generation proof. No READY evidence, acknowledgement state/token, purchase, paid interval or subscription is fabricated or changed. Malformed legacy acknowledgements without a token fail closed for review. Applied V26–V32 SQL and checksums remain unchanged. The production factory pins the canonical table; the strictly bounded fixture constructor can target only independently historied test objects in hich_erp_test.
+
+No existing database was reset, recreated or baselined. Upgrade tests use independent disposable histories marked at V25 and identifier-mapped copies of V26–V32; canonical migration files/histories remain intact. The fixtures reference actual owned verified purchases and compare their complete paid-period/payment/subscription snapshots, audit counts and original acknowledgement fields before/after. Original rejection reproduces SQLState 23514 without the hook. With the hook, V26–V32 complete, replay does not extend the exact 720-hour grant, no READY evidence is created, and a new readiness recording on the closed event denies. Injected V27 failure (22012) rolls back the added column and historical update; retry applies only pending fixture migrations without repair. Only a failed/unapplied fixture copy is changed for that retry.
+
+| Closure evidence | Actual result |
+| --- | --- |
+| New hook unit/security cases | 6/6 PASS: exact event/schema/script/statement scope, transaction requirement, fixture identifier bounds, unrelated-event no-op, untrusted identity denial and malformed acknowledgement denial. |
+| First affected focused run | 37 tests, 35 passed, 0 failures, 2 fixture-index naming errors, 0 skips. Both errors were at V31 after V27 completed; original evidence retained. |
+| Corrected affected focused cases | 2/2 PASS; only private fixture constraint/index identifiers corrected. No production SQL changed. |
+| One complete clean offline Maven verify of final tree | **710 tests, 710 passed, 0 failures, 0 errors, 0 skips; BUILD SUCCESS; 16:31.** No composed report claim. All 17 source/documentation hashes matched the launch checkpoint when the run finished. Only this documentation is updated afterward. |
+| Full-run upgrade/readiness / compatibility / architecture | 13/13, 4/4 and 14/14 PASS respectively; bootstrap guards 20/20 and new hook unit cases 6/6 PASS. |
+| Full-run existing security regressions | Account protection 40/40, authentication 97/97, administrator authentication 26/26, all 39 Stage 02D cases, cross-tenant 10/10 and routing 21/21 PASS. |
+| JaCoCo from that single clean execution | LINE 4512/4901 (**92.06%**), BRANCH 2355/3246 (**72.55%**), INSTRUCTION 32918/36193 (90.95%). No retained backend execution data merged. |
+| Existing Node/frontend evidence | 160/160 guards reused after input review; frontend lint/build and genuine LCOV reused for unchanged frontend sources: 461/489 lines, 136/140 branches, five files. |
+| Added Java/SQL source scan | Pinned Gitleaks 8.30.1, added lines in six tracked code files plus all ten new code files: zero findings, exit 0. |
+| Post-run authority/data checks | Both isolated databases V39/V32 and runtime compatibility PASS; four exact private lifecycle bodies, owners/search paths, creator grants and runtime denial preserved. Durable settings on, generated tenant roles NOLOGIN, all tenant admission/session counts zero. No upgrade-fixture tables/indexes/functions or owned financial/profile/readiness residue remains; catalogue baseline restored. |
+
+Gitleaks provenance and push scope:
+
+- Checkpoint `f59f0a5f6267223a11413a4dae20b65df9636246` is a root commit, dated 2026-12-05T16:32:16Z, with subject `Agent host session 7a5665ce-1389-4f02-a435-c2dfbcdbbe94 - baseline checkpoint`.
+- Its only containing refs are `refs/agents/7a5665ce-1389-4f02-a435-c2dfbcdbbe94/checkpoints/turn/0`, `/turn/1` and `/turn/2`. No head, remote-tracking branch or tag contains that commit. The repository is not shallow and has no replacement refs.
+- HEAD remains `74e529b83a1212110873cf6edd86db33c2749a43`. The checkpoint is not its ancestor and is not reachable in the object graph selected by the exact owner push `git push origin HEAD:refs/heads/feat/tenant-provisioning`. No mirror/custom push refspec is configured. This is local graph/configuration proof; no remote contact or push was performed.
+- All eleven flagged lines match the exact file, rule and SHA-256 of already reviewed records. All 30 matching reviewed historical source lines were also verified through the unchanged 48-object proof archive. The same approved source blobs/lines are already reachable from HEAD; the checkpoint commit and its new fingerprint identities are not. Content absence is not claimed.
+- The retained all-ref scan still reports 114 scanned commits, eleven findings, exit 1. The unchanged-HEAD history diagnostic reports sixteen scanned commits, zero findings, exit 0. These are separate scopes; neither the diagnostic nor this classification suppresses or replaces the failing all-ref result. With checkpoint refs and the 34 exceptions immutable under the owner instructions, no compliant action in this task can make that all-ref invocation zero-finding.
+
+Exact correspondence (one representative reviewed fingerprint per finding; all matches and object/ref details are retained in `/tmp/stage02e-closure/gitleaks-provenance.json`):
+
+| Checkpoint finding | Exact SHA-256 of source line | Approved reviewed fingerprint |
+| --- | --- | --- |
+| `Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereChecksumTest.java:12` | `fa24dfdbc5ddc6c7efa51a5a7ef70984a486e919ea0ab3a089f38dba1f107282` | `e5aff2ba725a95b0e8585b4901101c53ae290805:Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereChecksumTest.java:generic-api-key:12` |
+| `Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereMerchantHttpFixture.java:15` | `1eb8737cf6a414a9bee456ab747faeca9dfcf84af5b546e3e0395b2ec47da152` | `4a105e1c2b69891c677efc6d4a5bf4774eae8f47:Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereMerchantHttpFixture.java:generic-api-key:15` |
+| `Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereHostedPaymentProviderTest.java:14` | `dfe0c44f3ead1ea4c4dfa8f03f0a18aa6565ba0d7e94ef681c4f9fa9b9ea065d` | `4a32e66ddd0b4e1c4daa0d2a81018c94dfdad769:Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereHostedPaymentProviderTest.java:generic-api-key:14` |
+| `Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereConfigurationTest.java:19` | `fa24dfdbc5ddc6c7efa51a5a7ef70984a486e919ea0ab3a089f38dba1f107282` | `e5aff2ba725a95b0e8585b4901101c53ae290805:Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereConfigurationTest.java:generic-api-key:19` |
+| `Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:454` | `accd8bb59c9aa984dec7437cc384ad4d92ebe4a14b6c4c397ca5d4946eff5791` | `101995415d0dae2816a4b55e952c73322276622b:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:425` |
+| `Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:468` | `f8142f9e82900dfcb201fa61a2e2f95242f0b010e1273a77975992bb958d64ab` | `101995415d0dae2816a4b55e952c73322276622b:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:439` |
+| `Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:595` | `4fd91a0736095eb7c52ac03987f7e4e4c9601a22f97a6d8662921dc6f0a53187` | `101995415d0dae2816a4b55e952c73322276622b:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:566` |
+| `Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:623` | `1491e581e2b4f32935784964f2988b8369018b76b630ec9aacd25b8bb8cc3a1e` | `101995415d0dae2816a4b55e952c73322276622b:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:594` |
+| `Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:1571` | `bd6d34d350094a21289b14d843299fcb0e62495ffb544fdf0d91f904d831488c` | `4a32e66ddd0b4e1c4daa0d2a81018c94dfdad769:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:1016` |
+| `docs/security/phase04-authentication-foundation.md:107` | `aff80dd22062af401e88a425b576e2f994a72b6fba13bc9a4cc2e4b38db6cb2f` | `cd9074fe736b8a040d459016280f649e17215e47:docs/security/phase04-authentication-foundation.md:generic-api-key:107` |
+| `docs/security/security-acceptance-criteria.md:191` | `af6eceef83638c6a036ecb487d1768cc8dcb4eae5f823db1e3ed67bc36d6efad` | `cd9074fe736b8a040d459016280f649e17215e47:docs/security/security-acceptance-criteria.md:generic-api-key:191` |
+
+Preservation PASS: original 34 fingerprints, 30 reviewed records and 48 independently verified proof objects are byte-for-byte unchanged. All three original stash object IDs remain unchanged; index empty. Existing CI/scanner/Maven/Sonar policies and applied SQL remain unchanged. Existing migration-factory checks are byte-for-byte intact apart from the single hook-registration line in each factory. No new grants, security bypass, exception, ref deletion/rewrite, Git mutation, deployment or Stage 02F work.
+
+Exact final repository scope (17 paths):
+
+```text
+Backend/src/main/java/com/saaserp/erp/config/CentralSchemaBootstrap.java
+Backend/src/main/java/com/saaserp/erp/config/LegacyReadinessUpgrade.java
+Backend/src/main/resources/db/migration/billing/V26__billing_readiness_evidence_and_activation_fence.sql
+Backend/src/main/resources/db/migration/billing/V27__billing_readiness_generation_fence.sql
+Backend/src/main/resources/db/migration/billing/V28__billing_readiness_failure_fence.sql
+Backend/src/main/resources/db/migration/billing/V29__billing_readiness_profile_alias_correction.sql
+Backend/src/main/resources/db/migration/billing/V30__billing_readiness_row_alias_correction.sql
+Backend/src/main/resources/db/migration/billing/V31__billing_readiness_claim_and_lock_fence.sql
+Backend/src/main/resources/db/migration/billing/V32__billing_review_period_readiness_selection.sql
+Backend/src/test/java/com/saaserp/erp/DatabaseMigrationIntegrationTest.java
+Backend/src/test/java/com/saaserp/erp/config/LegacyReadinessUpgradeTest.java
+Backend/src/test/java/com/saaserp/erp/config/PrivilegedMigrationTestConfig.java
+Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/ScopedPaidCompanyFixture.java
+Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/Stage02eReadinessPostgresTest.java
+Backend/src/test/java/com/saaserp/erp/platform/identity/AccountProtectionIntegrationTest.java
+Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java
+docs/tenant/phase07-stage01-security-design.md
+```
+
+Closure artifacts: `/tmp/stage02e-closure/full-maven.log`, `full-results.json`, `final-tree.sha256`, `gitleaks-provenance.json`, `preservation.json`, `final-authority.log`, `final-database.log`, `final-cleanup.log`, `upgrade-cleanup.log` and `owner-git-commands.sh`. Prior failed/partial evidence remains separate and is superseded only where this ledger supplies actual passing evidence.
+
+Remaining acceptance limitation: strict retained-ref Gitleaks result is still FAIL despite proven non-push-reachable, already-reviewed content. Owner/security disposition of that environment artifact and required hosted CI/security/quality-gate results remain external acceptance gates; no local approval is inferred. Existing A06/A11, deployment/capacity and independent adversarial production gates remain closed. All P07 findings keep their existing OPEN severity/status; customer activation is not enabled. No additional full verification is needed for these documentation-only updates.

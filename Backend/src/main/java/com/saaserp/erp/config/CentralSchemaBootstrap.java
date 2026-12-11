@@ -109,6 +109,7 @@ public final class CentralSchemaBootstrap {
                 .baselineOnMigrate(false).createSchemas(false)
                 .validateOnMigrate(true).cleanDisabled(true)
                 .failOnMissingLocations(true)
+                .callbacks(new LegacyReadinessUpgrade())
                 // Standalone validation precedes normal migrate; only unapplied work may remain pending.
                 .ignoreMigrationPatterns("*:pending").load();
     }

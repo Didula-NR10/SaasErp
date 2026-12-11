@@ -76,6 +76,9 @@ class AccountProtectionIntegrationTest {
     private String email,binding,source,secondaryEmail,secondaryBinding;
     private final Set<String> ownedSessions=new HashSet<>(),scopes=new HashSet<>();
     private final java.util.List<com.saaserp.erp.platform.billing.infrastructure.ScopedPaidCompanyFixture> paidSecurityFixtures=new java.util.ArrayList<>();
+    private UUID paidProductId,paidPlanVersion;
+    private Boolean paidProvisioningBefore;
+    private Map<String,Object> paidPlanBefore;
 
     @BeforeEach void seed(){
         assertThat(runtime.queryForObject("SELECT current_database()",String.class)).isEqualTo("hich_erp_test");
@@ -86,6 +89,7 @@ class AccountProtectionIntegrationTest {
         fixtures.update("INSERT INTO platform.accounts(id,normalized_email,password_hash,status,email_verified,email_verified_at,mfa_required) VALUES(?,?,?,'ACTIVE',true,CURRENT_TIMESTAMP,true)",account,email,passwords.encode(PASSWORD));
         fixtures.update("INSERT INTO platform.auth_companies(id,hostname,status,entitled,mfa_required,totp_allowed) VALUES(?,?,'ACTIVE',true,true,true),(?,?,'ACTIVE',true,true,true)",company,HOST,otherCompany,OTHER);
         fixtures.update("INSERT INTO platform.company_memberships(account_id,company_id,membership_status,mfa_required,totp_allowed,mfa_enrollment_until) VALUES(?,?,'ACTIVE',true,true,CURRENT_TIMESTAMP+INTERVAL '15 minutes'),(?,?,'ACTIVE',true,true,CURRENT_TIMESTAMP+INTERVAL '15 minutes')",account,company,account,otherCompany);
+        preparePaidCatalogueAndProfiles();
         paidSecurityFixtures.add(new com.saaserp.erp.platform.billing.infrastructure.ScopedPaidCompanyFixture(fixtures,account,company));
         paidSecurityFixtures.add(new com.saaserp.erp.platform.billing.infrastructure.ScopedPaidCompanyFixture(fixtures,account,otherCompany));
     }
@@ -95,6 +99,7 @@ class AccountProtectionIntegrationTest {
             paidSecurityFixtures.clear();
             for(String id:ownedSessions)sessions.deleteById(id);
             if(fixtures!=null && account!=null){
+                fixtures.update("DELETE FROM platform.company_profiles WHERE company_id IN (?,?)",company,otherCompany);
                 for(String scope:scopes)redis.delete(NS+":protection:limits:account:"+crypto.digest(scope));
                 redis.delete(NS+":protection:limits:source:"+crypto.digest(source));redis.delete(NS+":limits:source:"+crypto.digest(source));redis.delete(NS+":limits:account:"+crypto.digest(email));
                 redis.delete(NS+":requests:limits:api-source:"+crypto.digest("api-source-"+account));
@@ -151,7 +156,47 @@ class AccountProtectionIntegrationTest {
                 }
                 fixtures.update("DELETE FROM platform.auth_companies WHERE id IN (?,?)",company,otherCompany);
             }
-        }finally{assertThat(TenantContextHolder.current()).isEmpty();}
+        }finally{
+            try {
+                if(paidPlanBefore!=null)mutatePaidCatalogue(()->{
+                    fixtures.update("UPDATE platform.catalog_plan_versions SET state=?,published_at=?,retired_at=? WHERE id=?",
+                        paidPlanBefore.get("state"),paidPlanBefore.get("published_at"),paidPlanBefore.get("retired_at"),paidPlanVersion);
+                    fixtures.update("UPDATE platform.catalog_products SET provisioning_supported=? WHERE id=?",paidProvisioningBefore,paidProductId);
+                });
+            }finally{assertThat(TenantContextHolder.current()).isEmpty();}
+        }
+    }
+    private void preparePaidCatalogueAndProfiles(){
+        paidProductId=fixtures.queryForObject("SELECT id FROM platform.catalog_products WHERE code='mobile_shop'",UUID.class);
+        paidProvisioningBefore=fixtures.queryForObject("SELECT provisioning_supported FROM platform.catalog_products WHERE id=?",Boolean.class,paidProductId);
+        paidPlanBefore=fixtures.queryForMap("""
+            SELECT v.id,v.state,v.published_at,v.retired_at FROM platform.catalog_plan_versions v
+            JOIN platform.catalog_plan_families f ON f.id=v.plan_family_id
+            WHERE f.product_id=? AND f.code='plus' ORDER BY v.version_number DESC LIMIT 1
+            """,paidProductId);
+        paidPlanVersion=(UUID)paidPlanBefore.get("id");
+        mutatePaidCatalogue(()->{
+            fixtures.update("UPDATE platform.catalog_products SET provisioning_supported=true WHERE id=?",paidProductId);
+            fixtures.update("UPDATE platform.catalog_plan_versions SET state='PUBLISHED',published_at=clock_timestamp(),retired_at=NULL WHERE id=?",paidPlanVersion);
+        });
+        for(UUID ownedCompany:List.of(company,otherCompany))fixtures.update("""
+            INSERT INTO platform.company_profiles(company_id,business_name,contact_email,address_line1,
+                city,country_code,currency_code,timezone,subdomain,administrative_status,selected_product_id)
+            VALUES(?,'Account protection billing fixture',?,'1 Test Street','Colombo','LK','LKR',
+                'Asia/Colombo',?,'ACTIVE',?)
+            """,ownedCompany,email,"protection-"+ownedCompany.toString().replace("-",""),paidProductId);
+    }
+    private void mutatePaidCatalogue(Runnable mutation){
+        new org.springframework.transaction.support.TransactionTemplate(
+            new org.springframework.jdbc.datasource.DataSourceTransactionManager(fixtures.getDataSource()))
+            .executeWithoutResult(tx->{
+                fixtures.execute("ALTER TABLE platform.catalog_products DISABLE TRIGGER catalog_products_controlled_mutation");
+                fixtures.execute("ALTER TABLE platform.catalog_plan_versions DISABLE TRIGGER catalog_plan_versions_immutable");
+                try{mutation.run();}finally{
+                    fixtures.execute("ALTER TABLE platform.catalog_plan_versions ENABLE TRIGGER catalog_plan_versions_immutable");
+                    fixtures.execute("ALTER TABLE platform.catalog_products ENABLE TRIGGER catalog_products_controlled_mutation");
+                }
+            });
     }
     @Test void nativeRegistrationCreatesMfaAuthorityOnlyAfterValidUvAndCompletion() throws Exception{
         UUID transaction=start();var device=new WebAuthnTestAuthenticator();enroll(transaction,device);
