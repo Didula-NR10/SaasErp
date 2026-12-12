@@ -121,7 +121,7 @@ registers and the unchanged source reports. Accountable roles follow those regis
 | P07-03 | High | Verified tenant lifecycle and admission gap | OPEN | 02C/02I; Stages 03/05/06 | A06/B03 | 01/05/06/10 |
 | P07-04 | High | Verified readiness-check mismatch; activation race risk unverified | OPEN | 02E; 02J; Stage 05 | A06/B01 | 10/11/12 |
 | P07-05 | High | Verified missing downstream fencing and recovery | OPEN | 02B/02C/02D; Stages 03/04/06 | A04/A05 | 05/07/08/09 |
-| P07-06 | High | Verified shared Redis development configuration; production exposure unverified | OPEN | 02F/02G; 02J; Stage 02 | A08/A09 | 13/14/15 |
+| P07-06 | High | Local Redis ACL/TLS and authenticated-session acceptance PASS; production rollout/02J verification pending | LOCAL PASS; production OPEN | 02F/02G; 02J; Stage 02 | A08/A09 | 13/14/15 |
 | P07-07 | Medium | Verified hostname publication gap; proxy posture unverified | OPEN | 02I; Stages 03/05/06; Phase 12 | A06/A10 | 01/06/13 |
 | P07-08 | Medium | Potential resource-exhaustion risk | OPEN | 02D/02H; 02J; Stage 06 | A07/B02 | 14/16 |
 | P07-09 | Medium | Verified architecture-test coverage blind spots | OPEN | 02I; 02J; every stage | B03 | 17 |
@@ -2179,3 +2179,183 @@ docs/tenant/phase07-stage01-security-design.md
 Closure artifacts: `/tmp/stage02e-closure/full-maven.log`, `full-results.json`, `final-tree.sha256`, `gitleaks-provenance.json`, `preservation.json`, `final-authority.log`, `final-database.log`, `final-cleanup.log`, `upgrade-cleanup.log` and `owner-git-commands.sh`. Prior failed/partial evidence remains separate and is superseded only where this ledger supplies actual passing evidence.
 
 Remaining acceptance limitation: strict retained-ref Gitleaks result is still FAIL despite proven non-push-reachable, already-reviewed content. Owner/security disposition of that environment artifact and required hosted CI/security/quality-gate results remain external acceptance gates; no local approval is inferred. Existing A06/A11, deployment/capacity and independent adversarial production gates remain closed. All P07 findings keep their existing OPEN severity/status; customer activation is not enabled. No additional full verification is needed for these documentation-only updates.
+
+
+## Stage 02F + 02G — Combined implementation and acceptance
+
+2026-12-12 UTC. **PASS: local implementation and acceptance for both substages.**
+Owner confirms 02E hosted CI green. Hosted 02F/02G CI and production activation
+remain separate gates. No Stage 02H work or Git mutations were performed.
+
+Implementation and decisions:
+
+- Immutable TLS factories use separate authentication/session, limiter and
+  per-tenant credentials. Each cache identity reaches only its exact UUID prefix.
+  Missing files/credentials fail closed; connections never switch AUTH identity.
+  ACL operations, monitoring and dormant execution credentials stay outside the
+  runtime secret directory and cannot be requested through runtime configuration.
+- Exact command/key/channel ACLs deny enumeration, destructive/admin operations,
+  arbitrary EVAL, script loading/flushing and pub/sub to application identities.
+  EVALSHA invokes only preloaded reviewed scripts and remains subject to caller
+  ACL checks inside Lua. NOSCRIPT fails closed without a runtime fallback.
+- The version-2 closed binary codec authenticates before attribute decoding with
+  dedicated HMAC-SHA-256 key versions. It binds namespace, session ID, attribute
+  and format; enforces 16 KiB attributes/128 KiB sessions; and has no Java reader
+  or polymorphic serializer. SecurityContext uses exact principals/authorities
+  and fixed WebAuthenticationDetails or the company hostname bound to its grant.
+  The platform principal factory is wired through the existing identity contract
+  to preserve module independence.
+- Rotation rebinds every authenticated attribute in the atomic RENAME operation,
+  with revision fencing/retry, concurrent deltas, pre-mutation size/revision
+  validation and no resurrection by stale saves. CSRF, MFA and PostgreSQL current
+  authority checks remain mandatory. A trusted external epoch retires old
+  processes/namespaces and is never restored from a Redis snapshot.
+- Restricted web receives only scoped read-only secrets and public CA trust.
+  Its real OS boundary preserves the selected JDK/runtime environment across PAM
+  through private data-only handoff, without source/eval or credentials in args.
+  Redis administrator/control environment is rejected by HTTP startup.
+
+Actual final verification:
+
+| Evidence | Result |
+| --- | --- |
+| Clean offline Maven verify; final Maven inputs match pinned source | **743 tests; 0 failures; 0 errors; 0 skips; BUILD SUCCESS** |
+| Surefire XML/log reconciliation | 84 suite reports; exact totals agree |
+| Authentication / MFA / administrator integration | 98 / 40 / 26 PASS |
+| Architecture | 14 PASS, including module cycles |
+| Codec / atomic Redis sessions / ACL negatives | 9 / 9 / 6 PASS |
+| Control/default Redis identities / protected configuration | 2 / 4 PASS |
+| Exact owner cutover SQL rehearsal | 2 PASS: both grant classes revoked, actor/correlation audit, factors preserved, audit failure rolls back; all rehearsals roll back existing-data changes |
+| Isolated PostgreSQL preflight | All four original restricted identities PASS; original cluster/databases retained; cross-database denials PASS |
+| Applied migrations | No new/edited applied migrations; accepted readiness/V31/V32 source hashes PASS; full database/migration suite PASS (37 tests) |
+| Real restricted web process | Separate uid; correct JDK; privileged files/environment denied; invalid/conflicting modes rejected; no Flyway; clean logs PASS |
+| Security/frontend guards | 164 distinct tests PASS using valid evidence; final affected configuration suites 81/81 and process guards 4/4; remaining unchanged guards reused |
+| JaCoCo lines | **4712/5108 = 92.25%** |
+| JaCoCo branches | **2503/3437 = 72.83%** |
+
+The first integrated attempt ran 743 tests with one stale limiter-mock failure
+and zero errors/skips. The mock was updated from RedisScript to RedisCallback
+without weakening its connection-failure or fail-closed assertions; its two-test
+suite PASS, followed by the fresh complete green verification above. The failed
+attempt remains under `/tmp/stage02fg/integration-attempt-1/`. Service restart
+during the interruption required owner recovery of the preserved containers.
+Post-recovery TLS/ACL and isolation preflights PASS; all existing Redis credential
+and keyring files are byte-identical before/after volatile configuration restoration.
+No bootstrap, credential regeneration or migration was repeated for recovery.
+The post-run shell harness cleanup of its deliberately private nobody-owned
+secret directory was corrected without relaxing permissions. Four real-UID
+process regressions and the three Redis/session policy guards PASS (7/7); the
+actual restricted process and cleanup then PASS. Maven Java/resource/SQL/config
+inputs remain byte-identical to the green run, so its valid evidence is reused.
+
+Security preservation and limitations:
+
+- Stage 02D tenant credential lifecycle, pool admission, fencing, OS separation,
+  restricted identities, CI policies and coverage thresholds remain intact.
+  No applied Flyway content or checksum, scanner exception or analysis policy
+  was weakened. Authentication/tenant/financial regressions pass in the full run.
+- The 34 fingerprints, 30 reviewed records and 48 historical proof objects remain
+  byte-identical to HEAD. Proof SHA256 remains
+  b6a2de76685201f221fe7b60d10ca4d49a7070bb9d20817ad5c1a7ea82f033cf.
+  All three accepted stash identities remain unchanged.
+- Pinned Gitleaks 8.30.1 changed-source scan: **zero findings**; unchanged historical evidence is reused.
+  The documented eleven agent-checkpoint all-ref findings remain disclosed;
+  existing reviewed-hash/provenance evidence is reused. No refs/history/exceptions
+  were deleted, rewritten or broadened. The explicit owner push targets only the
+  feature branch. No fresh all-history scan is represented as green.
+- Legacy password-protected development administration/listener remains for the
+  preserved service. Production templates disable default and plaintext access;
+  ephemeral CI default is health-only. Production TLS/certificate/secret custody,
+  rendered persistent ACL delivery, hosted CI/Sonar/scanner results and independent
+  02J review remain gates. Shared Redis availability and valid-cookie replay remain
+  residual risks; cache quotas/cardinality/eviction are deferred to 02H.
+
+Approved owner cutover, not activated here: drain/stop every old and corrected
+HTTP process; retain factors/data and rollback inventory; generate a never-used
+externally retained epoch/dedicated keyring; install protected TLS and exact ACLs
+with default disabled and no test patterns; preload only reviewed build scripts;
+execute the owner SQL with the restricted migrator, named actor and correlation;
+publish the new manifest atomically after database commit; start corrected
+binaries only. Failure keeps HTTP stopped. Restore/key revocation must retire
+old processes/epoch, never reuse a previous epoch, enable a legacy reader or
+un-revoke old grants. This is a documented deployment gate, not local activation.
+
+Exact changed paths (31; all left unstaged/uncommitted):
+
+```text
+.github/scripts/execution-boundary.test.mjs
+.github/scripts/prepare-redis-security-fixtures.sh
+.github/scripts/redis-session-security.test.mjs
+.github/workflows/backend-ci.yml
+Backend/src/main/java/com/saaserp/erp/ErpApplication.java
+Backend/src/main/java/com/saaserp/erp/config/HttpSessionConfig.java
+Backend/src/main/java/com/saaserp/erp/config/RedisSecurityConfig.java
+Backend/src/main/java/com/saaserp/erp/config/RedisTenantCacheConfig.java
+Backend/src/main/java/com/saaserp/erp/config/ScopedRedisConnections.java
+Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/AtomicRedisSessionRepository.java
+Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/AuthenticationThrottle.java
+Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/session/AuthenticatedSessionCodec.java
+Backend/src/main/java/com/saaserp/erp/shared/cache/infrastructure/redis/RedisTenantCache.java
+Backend/src/main/resources/application.properties
+Backend/src/test/java/com/saaserp/erp/config/ScopedRedisSecurityConfigurationTest.java
+Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java
+Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationStorageFailureTest.java
+Backend/src/test/java/com/saaserp/erp/platform/identity/infrastructure/session/AuthenticatedSessionCodecTest.java
+Backend/src/test/java/com/saaserp/erp/platform/identity/infrastructure/session/RedisSessionSecurityIntegrationTest.java
+Backend/src/test/java/com/saaserp/erp/security/RedisSecurityFixtureInstaller.java
+Backend/src/test/java/com/saaserp/erp/security/SessionCutoverDatabaseIntegrationTest.java
+Backend/src/test/java/com/saaserp/erp/shared/cache/infrastructure/redis/RedisAclIntegrationTest.java
+Backend/src/test/java/com/saaserp/erp/shared/cache/infrastructure/redis/RedisControlAclIntegrationTest.java
+Backend/src/test/java/com/saaserp/erp/shared/cache/infrastructure/redis/TenantRedisCacheIntegrationTest.java
+compose.yml
+docs/tenant/phase07-stage01-security-design.md
+infrastructure/redis/redis-security.conf.example
+infrastructure/redis/session-security-cutover.sql
+infrastructure/redis/users.acl.template
+scripts/launch-restricted-web.sh
+scripts/verify-execution-boundary.sh
+```
+
+Owner-only Git commands, after reviewing final evidence (Codex did not execute):
+
+```bash
+cd /workspace
+git add -- \
+  .github/scripts/execution-boundary.test.mjs \
+  .github/scripts/prepare-redis-security-fixtures.sh \
+  .github/scripts/redis-session-security.test.mjs \
+  .github/workflows/backend-ci.yml \
+  Backend/src/main/java/com/saaserp/erp/ErpApplication.java \
+  Backend/src/main/java/com/saaserp/erp/config/HttpSessionConfig.java \
+  Backend/src/main/java/com/saaserp/erp/config/RedisSecurityConfig.java \
+  Backend/src/main/java/com/saaserp/erp/config/RedisTenantCacheConfig.java \
+  Backend/src/main/java/com/saaserp/erp/config/ScopedRedisConnections.java \
+  Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/AtomicRedisSessionRepository.java \
+  Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/AuthenticationThrottle.java \
+  Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/session/AuthenticatedSessionCodec.java \
+  Backend/src/main/java/com/saaserp/erp/shared/cache/infrastructure/redis/RedisTenantCache.java \
+  Backend/src/main/resources/application.properties \
+  Backend/src/test/java/com/saaserp/erp/config/ScopedRedisSecurityConfigurationTest.java \
+  Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java \
+  Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationStorageFailureTest.java \
+  Backend/src/test/java/com/saaserp/erp/platform/identity/infrastructure/session/AuthenticatedSessionCodecTest.java \
+  Backend/src/test/java/com/saaserp/erp/platform/identity/infrastructure/session/RedisSessionSecurityIntegrationTest.java \
+  Backend/src/test/java/com/saaserp/erp/security/RedisSecurityFixtureInstaller.java \
+  Backend/src/test/java/com/saaserp/erp/security/SessionCutoverDatabaseIntegrationTest.java \
+  Backend/src/test/java/com/saaserp/erp/shared/cache/infrastructure/redis/RedisAclIntegrationTest.java \
+  Backend/src/test/java/com/saaserp/erp/shared/cache/infrastructure/redis/RedisControlAclIntegrationTest.java \
+  Backend/src/test/java/com/saaserp/erp/shared/cache/infrastructure/redis/TenantRedisCacheIntegrationTest.java \
+  compose.yml \
+  docs/tenant/phase07-stage01-security-design.md \
+  infrastructure/redis/redis-security.conf.example \
+  infrastructure/redis/session-security-cutover.sql \
+  infrastructure/redis/users.acl.template \
+  scripts/launch-restricted-web.sh \
+  scripts/verify-execution-boundary.sh
+git diff --cached --check
+git commit -m "feat(security): isolate Redis access and authenticate sessions"
+git push origin HEAD:refs/heads/feat/tenant-provisioning
+```
+
+Branch: `feat/tenant-provisioning`. HEAD:
+`c19a1dacdd00a21d9eb458cc4c3f32bb90d140a8`. Index remains unchanged/unstaged.

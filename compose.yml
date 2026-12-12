@@ -61,6 +61,8 @@ services:
     command: ["java", "-jar", "/app/erp.jar"]
     volumes:
       - ./Backend/target/erp-0.0.1-SNAPSHOT.jar:/app/erp.jar:ro
+      - ${REDIS_RUNTIME_DIRECTORY:-/run/hich/redis-runtime}:/run/redis-runtime:ro
+      - ${REDIS_CA_DIRECTORY:-/run/hich/redis-ca}:/run/redis-ca:ro
     environment:
       HICH_EXECUTION_MODE: web
       DB_HOST: postgres
@@ -70,7 +72,10 @@ services:
       DB_RUNTIME_PASSWORD: ${DB_RUNTIME_PASSWORD:?Set DB_RUNTIME_PASSWORD}
       REDIS_HOST: redis
       REDIS_PORT: 6379
-      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDIS_TLS_PORT: 6380
+      REDIS_RUNTIME_DIRECTORY: /run/redis-runtime
+      REDIS_CA_FILE: /run/redis-ca/ca.crt
+      SESSION_KEYRING_FILE: /run/redis-runtime/session-keyring.properties
     networks: [data]
 
   central-migration:

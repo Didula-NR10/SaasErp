@@ -34,7 +34,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 @TestPropertySource(properties = {
         "spring.data.redis.host=${REDIS_HOST}",
         "spring.data.redis.port=${REDIS_PORT}",
-        "spring.data.redis.password=${REDIS_PASSWORD}",
+        "app.redis.runtime-directory=${REDIS_RUNTIME_DIRECTORY}",
+        "app.redis.ca-file=${REDIS_CA_FILE}",
+        "app.security.session-keyring-file=${SESSION_KEYRING_FILE}",
         "spring.data.redis.database=0",
         "spring.data.redis.timeout=5s",
         "spring.data.redis.connect-timeout=5s"
@@ -44,8 +46,8 @@ class TenantRedisCacheIntegrationTest {
 
     private static final Duration TEST_TTL = Duration.ofSeconds(60);
     private final String namespace = "it_" + UUID.randomUUID().toString().replace("-", "");
-    private final TenantContext tenantA = new TenantContext(new TenantId(UUID.randomUUID()));
-    private final TenantContext tenantB = new TenantContext(new TenantId(UUID.randomUUID()));
+    private final TenantContext tenantA = new TenantContext(new TenantId(UUID.fromString("00000000-0000-0000-0000-000000000501")));
+    private final TenantContext tenantB = new TenantContext(new TenantId(UUID.fromString("00000000-0000-0000-0000-000000000502")));
     private final Set<OwnedKey> created = ConcurrentHashMap.newKeySet();
 
     @Autowired
@@ -53,7 +55,11 @@ class TenantRedisCacheIntegrationTest {
 
     // White-box TTL/serialization observation only; application callers receive TenantCache.
     @Autowired
-    private StringRedisTemplate strings;
+    private com.saaserp.erp.config.ScopedRedisConnections connections;
+
+    private StringRedisTemplate strings() {
+        return new StringRedisTemplate(connections.connection("tenant_"+TenantContextHolder.requireCurrent().tenantId().value()));
+    }
 
     @AfterEach
     void deleteOnlyExplicitlyOwnedKeys() throws Exception {
@@ -80,7 +86,7 @@ class TenantRedisCacheIntegrationTest {
         assertValue(tenantA, "tenant A — café");
         assertValue(tenantB, "tenant B — 茶");
         try (var scope = TenantContextHolder.bind(tenantA)) {
-            assertThat(strings.opsForValue().get(TenantCacheKey.current(namespace, "shared")))
+            assertThat(strings().opsForValue().get(TenantCacheKey.current(namespace, "shared")))
                     .isEqualTo("tenant A — café");
         }
     }
@@ -119,7 +125,7 @@ class TenantRedisCacheIntegrationTest {
     void serverReportsAnExplicitBoundedTtl() {
         store(tenantA, "expires", Duration.ofSeconds(30));
         try (var scope = TenantContextHolder.bind(tenantA)) {
-            Long ttl = strings.getExpire(TenantCacheKey.current(namespace, "shared"), TimeUnit.MILLISECONDS);
+            Long ttl = strings().getExpire(TenantCacheKey.current(namespace, "shared"), TimeUnit.MILLISECONDS);
             assertThat(ttl).isNotNull().isPositive().isLessThanOrEqualTo(30_000L);
         }
     }
@@ -134,7 +140,7 @@ class TenantRedisCacheIntegrationTest {
                 TimeUnit.MILLISECONDS.sleep(25);
             }
             assertThat(cache.get(namespace, "shared")).isEmpty();
-            Long ttl = strings.getExpire(TenantCacheKey.current(namespace, "shared"), TimeUnit.MILLISECONDS);
+            Long ttl = strings().getExpire(TenantCacheKey.current(namespace, "shared"), TimeUnit.MILLISECONDS);
             assertThat(ttl).isEqualTo(-2L);
         }
     }

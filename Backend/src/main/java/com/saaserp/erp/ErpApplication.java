@@ -13,7 +13,8 @@ public class ErpApplication {
             switch (mode) {
                 case "web" -> {
                     for (String key : System.getenv().keySet()) {
-                        if (key.contains("MIGRATION") || key.contains("PROVISION") || key.equals("PGPASSWORD"))
+                        if (key.contains("MIGRATION") || key.contains("PROVISION") || key.equals("PGPASSWORD") || key.equals("REDIS_PASSWORD")
+                                || key.contains("REDIS_CONTROL") || key.startsWith("HICH_REDIS_"))
                             throw new IllegalArgumentException();
                     }
                     SpringApplication.run(ErpApplication.class);

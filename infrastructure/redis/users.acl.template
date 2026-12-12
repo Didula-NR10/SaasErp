@@ -1,0 +1,13 @@
+# OWNER-RENDERED TEMPLATE ONLY. Supply SHA-256 credential hashes through protected files.
+# Default is disabled; do not load until the approved drained cutover and credential-delivery checks.
+user default reset off
+user hich_auth reset on #${AUTH_CREDENTIAL_SHA256} ~hich:auth:sessions:v2:${SESSION_EPOCH}:sessions:* resetchannels -@all +ping +hello +acl|whoami +client|setinfo +hget +hgetall +hset +hdel +hincrby +exists +rename +persist +pexpireat +del +evalsha
+user hich_limiter reset on #${LIMITER_CREDENTIAL_SHA256} ~hich:auth:sessions:limits:* ~hich:auth:sessions:requests:limits:* ~hich:auth:sessions:protection:limits:* resetchannels -@all +ping +hello +acl|whoami +client|setinfo +incr +expire +get +del +evalsha
+# Render exactly one cache line for each approved tenant UUID; never a wildcard tenant or shared cache identity.
+user hich_tenant_${TENANT_UUID} reset on #${TENANT_CREDENTIAL_SHA256} ~hich:tenant:${TENANT_UUID}:* resetchannels -@all +ping +hello +acl|whoami +client|setinfo +get +set +del +pttl +ttl
+user hich_monitor reset on #${MONITOR_CREDENTIAL_SHA256} resetkeys resetchannels -@all +ping +hello +acl|whoami +client|setinfo +info
+user hich_acl_ops reset on #${ACL_OPS_CREDENTIAL_SHA256} resetkeys resetchannels -@all +ping +hello +acl|whoami +client|setinfo +acl|setuser +acl|getuser +script|load +script|exists
+user hich_execution reset on #${EXECUTION_CREDENTIAL_SHA256} resetkeys resetchannels -@all +ping +hello +acl|whoami +client|setinfo
+# Trusted ACL operations preload only the reviewed session/limiter scripts from the corrected build.
+# Application users cannot EVAL, SCRIPT LOAD, enumerate keys or publish/subscribe; EVALSHA remains
+# subject to the caller's command/key ACL inside every script. NOSCRIPT fails closed, never reloads.

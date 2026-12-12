@@ -11,16 +11,23 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 /** Infrastructure adapter, wired with a dedicated string template by RedisTenantCacheConfig. */
 public final class RedisTenantCache implements TenantCache {
 
-    private final StringRedisTemplate redis;
+    private final java.util.function.Function<java.util.UUID,StringRedisTemplate> connections;
 
     public RedisTenantCache(StringRedisTemplate redis) {
-        this.redis = Objects.requireNonNull(redis, "Redis string template is required");
+        this(tenant -> Objects.requireNonNull(redis, "Redis string template is required"));
+    }
+
+    public RedisTenantCache(java.util.function.Function<java.util.UUID,StringRedisTemplate> connections) {
+        this.connections=Objects.requireNonNull(connections);
+    }
+    private StringRedisTemplate redis() {
+        return connections.apply(com.saaserp.erp.shared.tenant.application.TenantContextHolder.requireCurrent().tenantId().value());
     }
 
     @Override
     public Optional<String> get(String namespace, String logicalKey) {
         String key = TenantCacheKey.current(namespace, logicalKey);
-        return Optional.ofNullable(redis.opsForValue().get(key));
+        return Optional.ofNullable(redis().opsForValue().get(key));
     }
 
     @Override
@@ -34,13 +41,13 @@ public final class RedisTenantCache implements TenantCache {
             throw new IllegalArgumentException("Tenant cache TTL must be 1ms to 24h in whole milliseconds");
         }
         // A single SET with expiration: never write a persistent value followed by a separate EXPIRE.
-        redis.opsForValue().set(key, value, ttl);
+        redis().opsForValue().set(key, value, ttl);
     }
 
     @Override
     public boolean delete(String namespace, String logicalKey) {
         String key = TenantCacheKey.current(namespace, logicalKey);
-        Boolean deleted = redis.delete(key);
+        Boolean deleted = redis().delete(key);
         if (deleted == null) {
             throw new IllegalStateException("Redis deletion did not return a confirmed result");
         }

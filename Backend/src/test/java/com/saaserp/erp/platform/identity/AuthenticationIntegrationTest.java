@@ -92,6 +92,9 @@ class AuthenticationIntegrationTest {
     @Autowired IdentityRepository identities;
     @Autowired SessionRepository<? extends Session> sessions;
     @Autowired StringRedisTemplate redis;
+    @Autowired org.springframework.data.redis.core.RedisTemplate<String,Object> rawSessions;
+    @Autowired @org.springframework.beans.factory.annotation.Qualifier("sessionSecurityEpoch") String sessionEpoch;
+
     @Autowired ObjectMapper json;
     @Autowired SimulatorPaymentGateway simulator;
     @Autowired PaymentEventService paymentEvents;
@@ -2835,6 +2838,21 @@ class AuthenticationIntegrationTest {
         fixtures.update("UPDATE platform.company_memberships SET privileged = true WHERE account_id = ?",account);
         mvc.perform(request(get("/api/v1/auth/session"),A).cookie(cookie)).andExpect(status().isUnauthorized());
     }
+    @Test void restoredAuthenticatedSnapshotCannotUndoCommittedPostgresRevocation() throws Exception {
+        Cookie cookie=authenticated();String id=decode(cookie);
+        String key=NS+":v2:"+sessionEpoch+":sessions:"+id;
+        var fresh=mvc.perform(request(get("/api/v1/auth/csrf"),A).cookie(cookie)).andReturn();
+        String token=json.readTree(fresh.getResponse().getContentAsString()).get("token").asText();
+        var snapshot=rawSessions.opsForHash().entries(key);
+        assertThat(snapshot).isNotEmpty();
+        mvc.perform(form("/api/v1/auth/logout",A).cookie(cookie).header("X-CSRF-TOKEN",token)).andExpect(status().isNoContent());
+        try {
+            snapshot.forEach((field,value)->rawSessions.opsForHash().put(key,field,value));
+            assertThat(sessions.findById(id)).isNotNull(); // Authentic bytes still are not current authority.
+            mvc.perform(request(get("/api/v1/auth/session"),A).cookie(cookie)).andExpect(status().isUnauthorized());
+        } finally {rawSessions.delete(key);}
+    }
+
     @Test void logoutCommitsRevocationAndDeletesTheRedisSession() throws Exception {
         Cookie cookie = authenticated(); String id = decode(cookie);
         var fresh = mvc.perform(request(get("/api/v1/auth/csrf"),A).cookie(cookie)).andReturn();

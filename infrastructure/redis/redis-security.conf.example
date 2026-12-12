@@ -1,0 +1,13 @@
+# Owner-managed deployment template; not mounted or activated by this task.
+# Provision ACLs/credentials independently. Runtime receives only its own protected files.
+port 0
+tls-port 6380
+tls-cert-file /run/redis-tls/server.crt
+tls-key-file /run/redis-tls/server.key
+tls-ca-cert-file /run/redis-tls/ca.crt
+tls-auth-clients no
+aclfile /run/redis-acl/users.acl
+appendonly yes
+# The private ACL file must disable default, deny all commands/keys/channels first,
+# and contain separate session, limiter, per-tenant, monitor and ACL-operations identities.
+# Never put passwords or a permissive fallback in this tracked template.
