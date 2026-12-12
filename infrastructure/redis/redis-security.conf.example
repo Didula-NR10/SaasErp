@@ -11,3 +11,8 @@ appendonly yes
 # The private ACL file must disable default, deny all commands/keys/channels first,
 # and contain separate session, limiter, per-tenant, monitor and ACL-operations identities.
 # Never put passwords or a permissive fallback in this tracked template.
+
+# Shared security state must never be evicted to admit optional cache data.
+maxmemory 256mb
+maxmemory-policy noeviction
+# Alert on used_memory/maxmemory >= 80%, rejected writes and cache quota denials.

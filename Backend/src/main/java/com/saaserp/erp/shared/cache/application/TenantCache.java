@@ -10,6 +10,10 @@ import java.util.Optional;
  */
 public interface TenantCache {
 
+    int MAX_VALUE_BYTES = 64 * 1024;
+    int MAX_ENTRIES = 1024;
+    int MAX_PAYLOAD_BYTES = 8 * 1024 * 1024;
+
     Duration MIN_TTL = Duration.ofMillis(1);
     Duration MAX_TTL = Duration.ofHours(24);
 

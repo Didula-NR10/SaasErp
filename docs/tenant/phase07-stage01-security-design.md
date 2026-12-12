@@ -2439,3 +2439,154 @@ git push origin HEAD:refs/heads/feat/tenant-provisioning
 
 Production activation, independent 02J gates and the documented Gitleaks
 history limitations remain unchanged. Stage 02H has not started.
+
+
+### 02H–02J execution — 2026-12-12 UTC
+
+**02H local PASS; 02I local PASS; 02J automated local acceptance RECOVERED PASS.
+Independent security review/sign-off remains OPEN. Stage 03 NOT STARTED.**
+Implementation remains unstaged/uncommitted on `feat/tenant-provisioning`.
+Provisioning and production activation remain closed. Prior hosted CI is owner-reported
+green; all results below are local, with no new hosted CI or SonarCloud result claimed.
+
+02H implements 65,536 encoded UTF-8 bytes/value, including empty values, 1,024 entries
+and 8,388,608 managed payload bytes/company, retaining existing key and TTL limits.
+One operator-preloaded EVALSHA performs overwrite accounting, deletion and expiration
+cleanup bounded to 1,024 entries. All namespaces share the company's reserved quota
+ledger. Reservations precede value writes; write failures may conservatively retain
+quota. Errors propagate and missing scripts never trigger runtime EVAL/SCRIPT LOAD.
+This bounds managed-cache writes; compromised same-tenant credentials still share
+Redis's availability boundary. The deployed verification memory policy and fresh
+hosted fixture match the 256 MiB/noeviction template. Production alert delivery at
+80% memory utilization, rejected writes and quota denials requires operations evidence.
+
+02I adds annotation-based controller, repository-port, separate JPA model, inner-layer
+SQL/JPA access, cross-module contract and privileged-entrypoint guards. Negative
+fixtures live outside Spring's application scan. The approved ErpApplication mode
+dispatcher remains the sole non-config migration entrypoint exception, protected by
+the existing process controls. A flat-package controller JDBC bypass was corrected
+through an application service/port and infrastructure adapter, preserving the
+same database function, session authority, SQL arguments and API assertions.
+
+#### Owner-approved isolated Redis update
+
+The earlier automatic approval rejection was resolved by the owner's explicit
+approval in this conversation. The update executed successfully; no PowerShell
+fallback or approval bypass was needed. Before mutation, TLS-authenticated default,
+monitor and ACL-operator identities confirmed the same preserved Redis 7.4.12 service:
+`run_id=2153200cd28694f5b2dd02db5bc4652354872a67`. Immediate pre-update memory was
+2,044,824 bytes, with no existing keys in populated databases (empty-dataset SHA-256
+`e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`).
+
+Only the reviewed quota script, its eleven necessary additional commands for four
+existing tenant test identities, and 268,435,456-byte/noeviction settings changed.
+Script SHA-1: `af22c23726b40a499280dfe86139db1a245f0e89`.
+Before/after checks confirmed unchanged service run ID, identity set, credential
+files, TLS CA, non-command ACL fields, key/channel restrictions, data and expirations.
+An independent read-only exact assertion confirmed each test identity's 20-command
+allowlist, sole own-tenant key pattern, zero channels and pinned script presence.
+No credentials, certificates, resources or customer data were recreated, removed
+or rotated; no service restart, CONFIG REWRITE or production activation occurred.
+
+| Actual local verification | Result |
+| --- | --- |
+| Preflight/build | Actual restricted PostgreSQL 17.12 login and Redis TLS verification PASS. Linux-native /tmp/stage02hij/repo; offline Java 21/Maven, existing services/caches/fixtures; authenticator resources regenerated after clean. |
+| Focused implementation evidence reused | 46 tests PASS: architecture 24, cache adapter 19, management API 3. |
+| Affected Redis regression after update | **41/41 PASS**, zero failures/errors/skips: cache 14, ACL 6, control policy 2, cross-tenant integration 10, authenticated sessions 9. |
+| Final clean integrated attempt | **760 tests, 759 passed, 0 failures, 1 error, 0 skips**, across 85 suites. The sole error was unchanged TenantCredentialPostgresTest.twoIndependentCoordinatorsShareCompanyPhysicalAndQueueLimits receiving a fail-closed deployment-admission rejection. Every Redis regression passed. |
+| Affected recovery through Maven verify | **12/12 PASS**, zero failures/errors/skips; same unmodified PostgreSQL credential/admission suite, deadlines, assertions and database privileges. Maven verify completed packaging and coverage. The precise lower-level cause of the earlier rejection was not captured by the existing redacting adapter; no specific root cause is asserted. |
+| Combined final test evidence | **760 distinct tests PASS**, zero current failures/errors/skips. All other 84 XML suite reports are byte-identical to the clean attempt; only the affected 12-test suite was rerun. The clean attempt's one error remains recorded separately; no single all-green clean-run result is claimed. |
+| Packaged process security | **PASS** with actual separate OS uid: compatible web starts, privileged files denied, invalid/conflicting modes rejected, no Flyway in web, clean environment/logs. |
+| Final coverage from genuine execution data | Lines **4,730/5,126 = 92.27%**; branches **2,520/3,453 = 72.98%**. Includes the clean attempt and affected recovery; no thresholds, exclusions or security controls changed. |
+| CI/security/scanner evidence reused | **166/166 CI/security guards PASS**, zero failures/skips; pinned Gitleaks 8.30.1 changed-code scan: zero findings. Unchanged implementation/configuration hashes verified in workspace and Linux snapshot. Historical/all-ref Gitleaks limitations remain unchanged. |
+| Resource/isolation measurements | Actual 64 KiB UTF-8 boundary, 1,024 shared entries, 8 MiB managed payload saturation, deletion/expiration recovery, 100 competing byte-quota writes (one admitted into one remaining slot), concurrent overwrite accounting, and tenant B availability while A is saturated PASS. Observed service high-water **12,996,768 bytes**, final used memory **2,090,720 bytes**, cap **268,435,456 bytes**, **zero evictions**. This is not an owner-approved production capacity/SLO measurement. |
+| Preservation | 34/30 evidence sources unchanged; 48 historical proof objects independently verified; three original stash IDs unchanged; index empty. Applied migrations, PostgreSQL infrastructure, frontend, CI workflow policies and coverage thresholds unchanged. |
+
+The initial pre-approval run's 1 failure/22 errors were caused by the old Redis ACL/
+script/memory fixture and are preserved under resume/prior-blocked-*. The earlier
+invalid architecture entity fixture was moved outside Spring scanning before the
+final clean attempt; migration and application-context regressions pass. No tests
+were removed, assertions weakened, admission deadlines extended, migration checksums
+changed or application identities broadened to obtain passing evidence. The final
+clean attempt's separate admission error and successful affected recovery remain
+visible under resume/clean-attempt-* and resume/admission-recheck.log.
+
+02J criterion disposition (automated evidence; **independent sign-off not claimed**):
+
+| Criterion | Current disposition |
+| --- | --- |
+| P07-AC-01 | Current trusted context/UUID mapping regressions pass; new routing remains closed. |
+| P07-AC-02 | Actual restricted PostgreSQL qualified-SQL/role negatives pass. |
+| P07-AC-03 | Runtime privilege and central history denials pass; actual OS process boundary passes. |
+| P07-AC-04 | Existing consumer/payment authority controls retained; future privileged execution remains closed. |
+| P07-AC-05 | Concurrent registry/provisioning acceptance remains assigned to Stages 03–04. |
+| P07-AC-06 | Current fail-closed admission passes; future registry/quarantine scenarios remain Stages 03–05. |
+| P07-AC-07 | Explicit migration/allowlist guards pass; no new migration executor enabled. |
+| P07-AC-08 | Applied sources unchanged and migration tests pass; unsupported nontransactional execution remains prohibited; future recovery proof is not claimed. |
+| P07-AC-09 | Existing fences/credential and separate-JVM admission evidence retained; future orchestration takeover proof remains Stage 04. |
+| P07-AC-10 | Existing readiness/finalization eligibility regressions pass; future registry activation stays gated. |
+| P07-AC-11 | Existing exact 720-hour/idempotency regressions pass. |
+| P07-AC-12 | Existing expiry/renewal/REVIEW and data-preservation semantics retained. |
+| P07-AC-13 | Local host/authentication regressions pass; deployed DNS/TLS/origin/proxy/direct-backend/reassignment evidence remains a deployment gate. |
+| P07-AC-14 | Actual PostgreSQL/Redis credential boundaries, sessions, quota scripts and combined cross-tenant integration pass. |
+| P07-AC-15 | Existing audit/redaction controls pass; no new privileged activation or audit-completeness claim. |
+| P07-AC-16 | Local cache saturation, overwrite/expiry recovery, bounded rejection and other-tenant availability pass. Existing pool-load evidence retained; owner-approved one/ten/many-company capacity/SLO acceptance remains open for its assigned later capacity stage. |
+| P07-AC-17 | Current guards/process checks and all distinct test evidence pass, with the clean-attempt admission error and affected Maven recovery separately recorded. |
+
+A01–A08 and B01 retain earlier 02B–02G evidence and documented limitations; current
+regressions do not close future end-to-end gaps. A09 now has actual updated-command
+containment and exact policy evidence. A10 remains a deployment gate. A11 recovery
+permission assignments, independent approvers and production key custody remain
+owner decisions; affected recovery capabilities stay closed. B02/B03 pass locally.
+Independent security review/sign-off remains OPEN; local automated acceptance does
+not supply that approval. Shared-service availability, valid-cookie replay and
+Gitleaks history limitations remain residual risks. Production ingress, key custody/
+recovery, aggregate capacity/SLO and delivered alerting remain separate production
+gates. Hosted CI/SonarCloud verification of these unstaged changes is not claimed.
+**Stage 03 remains unstarted and requires independent review and separate authorization.**
+
+Private evidence: /tmp/stage02hij/resume/{preflight.log,service-update.log,
+final-acl-policy.log,focused.log,clean-attempt.log,clean-attempt-reports/,
+admission-recheck.log,final-results.json,final-process-boundary.log,final-memory.log,
+final-source-hashes.json}; reused guards/scanner/preservation evidence under
+/tmp/stage02hij/. Current JaCoCo XML: repo/Backend/target/site/jacoco/jacoco.xml.
+This continuation changed the canonical evidence and approved running Redis fixture;
+implementation/configuration sources below are unchanged from the preceding execution.
+
+Changed paths for 02H–02J:
+
+- `.github/scripts/redis-session-security.test.mjs`
+- `Backend/src/main/java/com/saaserp/erp/platform/administration/PlatformCustomerAdminController.java`
+- `Backend/src/main/java/com/saaserp/erp/platform/administration/application/CustomerDecisionRepository.java`
+- `Backend/src/main/java/com/saaserp/erp/platform/administration/application/CustomerDecisionService.java`
+- `Backend/src/main/java/com/saaserp/erp/platform/administration/infrastructure/JdbcCustomerDecisionRepository.java`
+- `Backend/src/main/java/com/saaserp/erp/shared/cache/application/TenantCache.java`
+- `Backend/src/main/java/com/saaserp/erp/shared/cache/infrastructure/redis/RedisTenantCache.java`
+- `Backend/src/test/java/architecturefixtures/ArchitectureViolations.java`
+- `Backend/src/test/java/com/saaserp/erp/architecture/PrivilegedAccessArchitectureTest.java`
+- `Backend/src/test/java/com/saaserp/erp/platform/coverage/ManagementApiCoverageTest.java`
+- `Backend/src/test/java/com/saaserp/erp/security/RedisSecurityFixtureInstaller.java`
+- `Backend/src/test/java/com/saaserp/erp/shared/cache/infrastructure/redis/RedisControlAclIntegrationTest.java`
+- `Backend/src/test/java/com/saaserp/erp/shared/cache/infrastructure/redis/RedisTenantCacheTest.java`
+- `Backend/src/test/java/com/saaserp/erp/shared/cache/infrastructure/redis/TenantRedisCacheIntegrationTest.java`
+- `infrastructure/redis/redis-security.conf.example`
+- `infrastructure/redis/users.acl.template`
+- `docs/tenant/phase07-stage01-security-design.md`
+
+Owner-only commands, after review; not executed:
+
+```bash
+cd /workspace
+git add -- .github/scripts/redis-session-security.test.mjs \
+  Backend/src/main/java/com/saaserp/erp/platform/administration \
+  Backend/src/main/java/com/saaserp/erp/shared/cache \
+  Backend/src/test/java/architecturefixtures \
+  Backend/src/test/java/com/saaserp/erp/architecture/PrivilegedAccessArchitectureTest.java \
+  Backend/src/test/java/com/saaserp/erp/platform/coverage/ManagementApiCoverageTest.java \
+  Backend/src/test/java/com/saaserp/erp/security/RedisSecurityFixtureInstaller.java \
+  Backend/src/test/java/com/saaserp/erp/shared/cache/infrastructure/redis \
+  infrastructure/redis docs/tenant/phase07-stage01-security-design.md
+git diff --cached --check
+git commit -m "feat(tenant): enforce cache quotas and architecture boundaries"
+git push origin HEAD:refs/heads/feat/tenant-provisioning
+```

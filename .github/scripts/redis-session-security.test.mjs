@@ -31,7 +31,7 @@ test('owner-rendered production ACL has exact commands, keys and no channels',()
  const expected={
   hich_auth:[...common,'+hget','+hgetall','+hset','+hdel','+hincrby','+exists','+rename','+persist','+pexpireat','+del','+evalsha'],
   hich_limiter:[...common,'+incr','+expire','+get','+del','+evalsha'],
-  'hich_tenant_${TENANT_UUID}':[...common,'+get','+set','+del','+pttl','+ttl'],
+  'hich_tenant_${TENANT_UUID}':[...common,'+get','+set','+del','+pttl','+ttl','+evalsha','+time','+zrangebyscore','+hdel','+zrem','+hget','+hvals','+hexists','+hlen','+hset','+zadd'],
   hich_monitor:[...common,'+info'],
   hich_acl_ops:[...common,'+acl|setuser','+acl|getuser','+script|load','+script|exists'],
   hich_execution:common,
@@ -57,4 +57,14 @@ test('hosted Redis publishes the TLS endpoint used by runner-host Maven tests',(
  // Independent reviewed contract: setup uses 6379; authenticated TLS clients use 6380.
  assert.deepEqual(published,['6379:6379','6380:6380']);
  assert.match(workflow,/\n      REDIS_HOST: localhost\n/);
+});
+
+test('cache quota memory policy is explicit in deployment and fresh hosted fixtures',()=>{
+ const deployment=read('infrastructure/redis/redis-security.conf.example');
+ assert.match(deployment,/^maxmemory 256mb$/m);
+ assert.match(deployment,/^maxmemory-policy noeviction$/m);
+ const fixture=read('Backend/src/test/java/com/saaserp/erp/security/RedisSecurityFixtureInstaller.java');
+ assert.ok(fixture.includes('redis.configSet("maxmemory", "268435456")'));
+ assert.ok(fixture.includes('redis.configSet("maxmemory-policy", "noeviction")'));
+ assert.ok(fixture.includes('redis.scriptLoad(com.saaserp.erp.shared.cache.infrastructure.redis.RedisTenantCache.QUOTA_SCRIPT)'));
 });

@@ -44,7 +44,7 @@ class RedisControlAclIntegrationTest {
                 assertThatThrownBy(()->c.sync().flushall()).hasMessageContaining("NOPERM");
                 assertThatThrownBy(()->c.sync().publish("hich:auth:events","value")).hasMessageContaining("NOPERM");
                 if(role.equals("monitor")) {
-                    assertThat(c.sync().info("memory")).contains("used_memory");
+                    assertThat(c.sync().info("memory")).contains("used_memory:", "maxmemory:268435456\r\n", "maxmemory_policy:noeviction");
                     assertThatThrownBy(()->c.sync().aclSetuser("never_created",new AclSetuserArgs().on())).hasMessageContaining("NOPERM");
                 } else if(role.equals("acl_ops")) {
                     assertThat(c.sync().aclGetuser("hich_auth")).isNotEmpty();

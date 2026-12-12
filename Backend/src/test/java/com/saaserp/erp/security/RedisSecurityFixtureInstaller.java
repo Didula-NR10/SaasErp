@@ -31,6 +31,9 @@ public class RedisSecurityFixtureInstaller {
             redis.configSet("tls-key-file","/tmp/hich-stage02fg-tls/redis.key");
             redis.configSet("tls-ca-cert-file","/tmp/hich-stage02fg-tls/ca.crt");
             redis.configSet("tls-auth-clients","no"); redis.configSet("tls-port","6380");
+            redis.configSet("maxmemory", "268435456");
+            redis.configSet("maxmemory-policy", "noeviction");
+            redis.scriptLoad(com.saaserp.erp.shared.cache.infrastructure.redis.RedisTenantCache.QUOTA_SCRIPT);
             redis.scriptLoad(AtomicRedisSessionRepository.SAVE_SCRIPT); redis.scriptLoad(AuthenticationThrottle.SCRIPT_SOURCE);
             var auth=base();
             for(String ns:List.of("hich:auth:sessions","hich:test:auth:*","hich:test:mfa:*","hich:test:platform:*","hich:test:secure:*"))
@@ -43,7 +46,7 @@ public class RedisSecurityFixtureInstaller {
             add(limiter,"INCR","EXPIRE","GET","DEL","EVALSHA"); install(redis,runtime,"limiter",limiter);
             for(String id:List.of("00000000-0000-0000-0000-000000000501","00000000-0000-0000-0000-000000000502",
                     "00000000-0000-0000-0000-000000000503","00000000-0000-0000-0000-000000000504")) {
-                var cache=base().keyPattern("hich:tenant:"+id+":*"); add(cache,"GET","SET","DEL","PTTL","TTL");
+                var cache=base().keyPattern("hich:tenant:"+id+":*"); add(cache,"GET","SET","DEL","PTTL","TTL","EVALSHA","TIME","ZRANGEBYSCORE","HDEL","ZREM","HGET","HVALS","HEXISTS","HLEN","HSET","ZADD");
                 install(redis,runtime,"tenant_"+id,cache);
             }
             var monitor=base();add(monitor,"INFO");install(redis,control,"monitor",monitor);
