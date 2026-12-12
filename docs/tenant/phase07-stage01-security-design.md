@@ -2359,3 +2359,83 @@ git push origin HEAD:refs/heads/feat/tenant-provisioning
 
 Branch: `feat/tenant-provisioning`. HEAD:
 `c19a1dacdd00a21d9eb458cc4c3f32bb90d140a8`. Index remains unchanged/unstaged.
+
+### 02F + 02G hosted CI recovery — 2026-12-12 UTC
+
+**Correction verified locally; hosted rerun pending owner commit/push.**
+Failed [Backend job 150467354353, run 48923254580](https://github.com/Didula-NR10/SaasErp/actions/runs/48923254580/job/150467354353),
+commit `6416d40979aed49fbfec02f0372e492e1f9b5c9f`. Logs were retrieved through
+existing authenticated read access before editing and retained privately under
+`/tmp/stage02fg-ci-recovery/`. No remote action was triggered.
+
+Exact hosted result: **718 tests, 94 failures, 78 errors, zero skips**. Emitted
+failure/error entries and individual method names are retained in
+`/tmp/stage02fg-ci-recovery/failed-tests.json` (172 entries, including the
+administrator class-setup failure). Affected suite summaries were:
+
+| Suite | Hosted failure scope |
+| --- | --- |
+| CrossTenantSecurityIntegrationTest | Nine Redis-dependent methods errored |
+| AuthenticationIntegrationTest | 93 assertions failed; five errors |
+| RedisSessionSecurityIntegrationTest | All nine methods errored |
+| AccountProtectionIntegrationTest | All 40 methods errored; initial Redis failure prevented cleanup and later seeds collided on hostname uniqueness |
+| PlatformAdministratorAuthenticationIntegrationTest | Class setup failed before the normal 26 tests could execute |
+| RedisControlAclIntegrationTest | Connection failure and failed expected-auth-denial assertion |
+| RedisAclIntegrationTest | Five connection-using methods errored; metadata-only factory assertion passed |
+| TenantRedisCacheIntegrationTest | Eight connection-using methods errored; missing-context assertion passed |
+
+Root cause is proven by the job's Docker creation command publishing only
+`6379:6379`, successful in-container ACL/TLS fixture installation, then repeated
+`Connection refused` at `localhost/127.0.0.1:6380`. Hosted Maven runs on the runner
+with `REDIS_HOST=localhost`; the restricted factories and integration tests use
+TLS port 6380. Local acceptance used Docker-network DNS `redis:6380`, which bypasses
+host port publication. The duplicate-hostname errors are cleanup fallout, not a
+migration or uniqueness defect. No TLS certificate, credential or ACL denial is
+reported as the initiating failure.
+
+Necessary correction only:
+
+- Publish `6380:6380` alongside the existing setup port in the hosted Redis service.
+- Add an independent exact port-contract guard. It failed against the original
+  workflow and passes after the one-line mapping correction.
+- Application code, security assertions, TLS/ACL policies, migrations, coverage
+  thresholds and scanner/CI policies remain unchanged.
+
+Actual verification:
+
+- Affected CI/Redis/security guards: **82 tests PASS; zero failures/skips**.
+- Real restricted TLS login through a temporary loopback-only transparent TCP
+  route to the preserved Redis service: PASS. This models runner-host access;
+  TLS is neither terminated nor weakened, and server credentials/configuration
+  are unchanged. Both loopback listeners were removed after verification.
+- CI-style `REDIS_HOST=localhost` focused Maven: **26 tests PASS; zero failures,
+  errors or skips**: session security 9, ACL 6, control/default identities 2,
+  tenant cache 9. No bootstrap, database recovery or migrations were run.
+- Accepted full local **743/743** and JaCoCo **92.25% lines / 72.83% branches** are
+  reused because no Java, resource, dependency or migration implementation changed.
+  Another full local Maven run is not justified by this workflow-only correction.
+- Pinned changed-source Gitleaks: zero findings. The 34/30/48 evidence files
+  remain byte-identical to HEAD, all three accepted stash identities are unchanged,
+  and the index remains unstaged. Existing full-history limitations are not waived.
+- Hosted confirmation remains pending a new run from the corrected commit; no
+  hosted success is inferred from local forwarding. The original failed commit
+  retains its old workflow configuration.
+
+Changed files for this recovery only:
+
+- `.github/workflows/backend-ci.yml`
+- `.github/scripts/redis-session-security.test.mjs`
+- `docs/tenant/phase07-stage01-security-design.md`
+
+Owner-only commands (not executed by Codex):
+
+```bash
+cd /workspace
+git add -- .github/workflows/backend-ci.yml .github/scripts/redis-session-security.test.mjs docs/tenant/phase07-stage01-security-design.md
+git diff --cached --check
+git commit -m "fix(ci): publish Redis TLS port for backend tests"
+git push origin HEAD:refs/heads/feat/tenant-provisioning
+```
+
+Production activation, independent 02J gates and the documented Gitleaks
+history limitations remain unchanged. Stage 02H has not started.

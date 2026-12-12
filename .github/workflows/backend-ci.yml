@@ -47,6 +47,7 @@ jobs:
 
         ports:
           - 6379:6379
+          - 6380:6380
 
         options: >-
           --health-cmd "redis-cli ping"

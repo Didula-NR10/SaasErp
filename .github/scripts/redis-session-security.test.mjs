@@ -47,3 +47,14 @@ test('owner-rendered production ACL has exact commands, keys and no channels',()
  assert.deepEqual(tenant.split(/\s+/).filter(w=>w.startsWith('~')),['~hich:tenant:${TENANT_UUID}:*']);
  for(const user of ['hich_monitor','hich_acl_ops','hich_execution'])assert.ok(lines.find(line=>line.startsWith(`user ${user} `)).includes('resetkeys'));
 });
+
+test('hosted Redis publishes the TLS endpoint used by runner-host Maven tests',()=>{
+ const workflow=read('.github/workflows/backend-ci.yml');
+ const redis=workflow.split('\n      redis:\n')[1]?.split('\n    env:')[0];
+ assert.ok(redis,'Redis service must exist');
+ const published=redis.match(/\n        ports:\n((?:          - [^\n]+\n)+)/)?.[1]
+  .trim().split('\n').map(line=>line.trim().replace(/^- /,''));
+ // Independent reviewed contract: setup uses 6379; authenticated TLS clients use 6380.
+ assert.deepEqual(published,['6379:6379','6380:6380']);
+ assert.match(workflow,/\n      REDIS_HOST: localhost\n/);
+});
