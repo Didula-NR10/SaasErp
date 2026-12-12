@@ -41,7 +41,7 @@ test('credential control commits disable before termination and retains job-boun
 test('new credential setup stays inside the privileged test harness and preserves existing Maven/CI policy',()=>{
  const workflow=read('.github/workflows/backend-ci.yml');
  const setup=workflow.slice(workflow.indexOf('- name: Install isolated tenant credential lifecycle test fixtures'),workflow.indexOf('- name: Generate ephemeral administrator authenticator test certificates'));
- for(const path of ['05_configure_tenant_security.sql','06_configure_credential_lifecycle.sql','setup_tenant_credential_fixtures.sh','create_tenant_fixture_keys.mjs'])assert.ok(setup.includes(path));
+ for(const path of ['05_configure_tenant_security.sql','06_configure_credential_lifecycle.sql','07_configure_tenant_initialization.sql','08_configure_tenant_initialization_bridge.sql','setup_tenant_credential_fixtures.sh','create_tenant_fixture_keys.mjs'])assert.ok(setup.includes(path));
  assert.doesNotMatch(setup,/GITHUB_ENV|docker|apt-get|sonar|gitleaks|trivy/i);
  assert.match(workflow,/export HICH_TENANT_TEST_DIRECTORY="\$RUNNER_TEMP\/hich-tenant-fixture"\n          mvn -B -ntp verify/);
  assert.match(workflow,/timeout-minutes: 25/);assert.match(workflow,/Build and run tests\n        timeout-minutes: 20/);

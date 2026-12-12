@@ -2590,3 +2590,129 @@ git diff --cached --check
 git commit -m "feat(tenant): enforce cache quotas and architecture boundaries"
 git push origin HEAD:refs/heads/feat/tenant-provisioning
 ```
+
+### Phase 07 Stage 03 — registry and safe initialization — 2026-12-12 UTC
+
+**Local implementation and acceptance PASS. Stage 04 NOT STARTED.**
+Owner explicitly authorized Stage 03 and confirmed Stage 02 hosted CI green.
+This section is the canonical Stage 03 handoff. Local results do not claim new
+hosted CI/SonarCloud success, independent security sign-off or production clearance.
+
+Implemented under `platform.tenancy` with an application repository port, framework-free
+state enums and an explicitly assembled infrastructure adapter. There is no HTTP
+endpoint, component-scanned issuer bean, worker, scheduler or provisioning activation.
+The existing `provision` execution mode still rejects startup.
+
+| Stage 03 acceptance | Implemented behavior and actual evidence |
+| --- | --- |
+| Registry and lifecycle | Additive central V40 separates foundation, product resources, approved manifests, versioned event receipts, host reservations and audit. Database constraints/triggers preserve binding immutability and valid lifecycle edges; product readiness and paid periods are not activated. |
+| Verified authority | Targets derive only from the existing verified billing event/current claim. Existing eligibility, payment retrieval, account/membership and selected-product checks are reused under bounded locks. Forged/stale claims and suspended authority deny. No caller tenant/schema/role/path or SQL input is accepted. |
+| Safe initialization and ownership | Issuer-only fixed capability reuses unchanged Stage 02 authority issuance. One deterministic UUID schema, NOLOGIN owner/runtime/migration roles, owner-owned bootstrap marker, revoked PUBLIC/default privileges and no runtime marker/business grants. Actual native PostgreSQL ownership/replay assertions pass. |
+| Idempotency and concurrency | One company foundation/job/schema identity; per-company/product immutable manifest binding; receipt unique by event/schema version. Concurrent duplicate plans converge under nonblocking company admission. Two paid products reuse the foundation; quarantining product B preserves A's resource state. |
+| Migration readiness | Only approved `mobile_shop`/`salon` version 1 maps to `classpath:db/tenant-migration/foundation`; exactly one SQL file and its independent SHA-256 are pinned. Unsupported versions/products/paths reject. Tenant Flyway/history/business migration execution remains Stage 04 work. |
+| Quarantine and data preservation | An existing unrecognized schema is never adopted, including matching UUID/owner naming. Quarantine persists without altering its schema OID, owner or existing objects. Recognized initialization replays validate exact marker shape/binding, ownership, object set, defaults and role paths; uncertain shared integrity quarantines resources. No drop/repair/adoption endpoint exists. |
+| Controlled hosts | Exact normalized registered company host is reserved uniquely; reserved names reject. Bindings cannot be reassigned and HELD cannot silently return to RESERVED. Portal verification/ERP publication remain dormant until their later stage. |
+| Audit and isolation | Service identity comes from PostgreSQL session_user; event/company/generation/manifest/correlation are recorded without credentials or claim tokens. Audit failure rolls back reservation and leaves paid time pending. Actual central, tenant and issuer logins reject table bypass, raw DDL, role assumption and unauthorized capability execution. |
+
+The owner performed one necessary host installation using the prepared hash-pinned
+PowerShell wrapper. It checked the preserved isolated container/volume/workspace/
+cluster identity and applied additive installer 07 in the two isolated environment
+databases without restarting or replacing resources, data, credentials or TLS.
+A missing nested-definer EXECUTE permission was corrected using additive script 08
+by the existing restricted central function-owner migrator. Installed 07/capability
+source and applied V40 were preserved; fresh CI executes 05, 06, 07, 08 in that order.
+An independent exact assertion also pins the hosted guard command including the
+new Stage 03 guard. Existing setup, generated certificates, restricted identities,
+scanner policies, analysis settings, timeouts and coverage thresholds remain intact.
+
+The issuer adapter uses the accepted bounded pool/15-second whole-operation pattern,
+requires at least 20 seconds of the existing 45-second billing lease and fails closed
+on authority/transport errors. Production default transport requires effective
+PostgreSQL-driver `verify-full` settings plus actual server SSL, rejects custom TLS
+factories/hostname verifiers and honors JDBC URL override precedence. Six focused
+policy tests cover downgrade/override, actual-SSL indication, transaction/pool bounds,
+invalid claims and redaction. These are unit transport-policy checks; native PostgreSQL
+tests reuse the separately attested isolated cluster/IP transport from Stage 02 and
+do not assert deployed PostgreSQL TLS acceptance.
+
+| Verification | Actual result |
+| --- | --- |
+| Service/CI preflight | Restricted PostgreSQL 17.12 identity PASS; protected Redis 7.4.12 TLS/identity, 256 MiB/noeviction and zero evictions retained. Existing services/dependency caches reused; no Docker rebuild/restart or database recreation. |
+| Focused native Stage 03 | **11/11 PASS**, including ownership, replay, multi-product isolation, bounded concurrent reservation, quarantine, stale authority, host controls, immutable state, audit rollback and real-login denials. Test DDL/roles roll back; exact committed registry fixtures are cleaned. |
+| Focused transport policy | **6/6 PASS** after effective JDBC URL/TLS precedence hardening. |
+| Manifest and architecture | Manifest **3/3**, architecture **24/24 PASS**; all rerun in final integration. |
+| Final clean offline Maven verify | **88 suites, 780 tests PASS; zero failures, errors or skips**. Linux-native `/tmp/phase07-stage03/repo`, generated authenticator resources recreated after clean. Packaging and JaCoCo completed. |
+| Final Java coverage | Lines **4781/5180 = 92.30%**; branches **2556/3503 = 72.97%**. No thresholds/exclusions changed. |
+| Actual packaged process boundary | **PASS**, separate OS uid: compatible web starts, privileged files denied, invalid/conflicting modes reject, no Flyway in web, clean environment/logs. |
+| CI/security guards | **170/170 PASS**; final CI-hook checks **117/117 PASS** and final transport guard **4/4 PASS**. Independent exact installation/manifest/command-list assertions accompany configuration changes. |
+| Source scanning | Pinned Gitleaks 8.30.1 changed-source scan and final CI/transport deltas: **zero findings**. This does not supersede documented history/all-ref limitations. |
+| Installed capabilities and fixture footprint | Both isolated databases' installed initializer body matches reviewed source (SHA-256 `d9d645654b33eb10a7e88497741316b1cf6a6372974bcacc5def7f7dca4d7147`), private NOLOGIN owner and issuer-only execution. Two approved manifests; zero retained Stage 03 registry/schema/role fixtures. |
+| Preservation | Every previously tracked migration and Stage 02 authority/credential source unchanged. 34/30 evidence sources byte-identical, all 48 proof objects independently verified; three stash identities unchanged; index empty. Frontend unchanged; no Git mutations or remote actions. |
+
+Manifest SQL SHA-256:
+`7d80baded653c7e1a15fc58c252f73733fd74d81fadeb65de87a1551a94472fd`.
+Earlier focused failures were test catalog probes correctly denied private schema
+usage and the nested-definer grant fixed by 08; no privileges were relaxed for those
+probes. Metadata tests use public catalog OIDs. A late transport-policy correction
+required the final clean verification above; the earlier passing revision's reports
+are preserved separately rather than counted as current acceptance.
+
+**Local blockers: none.** Existing independent security review, production credential/
+key custody and recovery permission assignments, deployed DNS/TLS/proxy/ingress,
+capacity/SLO/alert delivery and Stage 03 hosted CI/quality-gate confirmation remain
+open. No production activation, ERP admission/publication, subscription allocation,
+outbox acknowledgement, migration executor, crash recovery or orchestration was added.
+The initializer currently accepts only the pre-migration bootstrap marker; future
+migration/history/object acceptance must use explicitly approved manifests and
+fenced execution. Stage 04 still owes its lease/session-quiescence, deadline,
+ambiguous-commit and migration-progress evidence. Applicable A01–A11/P07 gates remain
+in force; this stage does not waive later acceptance obligations.
+**Stage 03 is ready for owner review; Stage 04 needs separate authorization.**
+
+Private evidence: `/tmp/phase07-stage03/{migration.log,bridge.log,installed-verification.log,
+registry-final.log,transport-focused.log,all-guards.log,ci-hook-guards.log,
+transport-guards.log,integrated.log,process-boundary.log,final-results.json,
+final-source-hashes.json,preservation.json,gitleaks*.json}` and
+`repo/Backend/target/site/jacoco/jacoco.xml`.
+
+Changed paths:
+
+- `.github/scripts/tenant-credential-pools.test.mjs`
+- `.github/scripts/tenant-initialization.test.mjs`
+- `.github/workflows/backend-ci.yml`
+- `Backend/src/main/java/com/saaserp/erp/platform/tenancy/application/TenantInitializationRepository.java`
+- `Backend/src/main/java/com/saaserp/erp/platform/tenancy/domain/TenantFoundationState.java`
+- `Backend/src/main/java/com/saaserp/erp/platform/tenancy/domain/TenantProductState.java`
+- `Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantInitializationRepository.java`
+- `Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/TenantMigrationManifest.java`
+- `Backend/src/main/resources/db/migration/platform/V40__tenant_registry_and_initialization_contracts.sql`
+- `Backend/src/main/resources/db/tenant-migration/foundation/V1__tenant_resource_manifest.sql`
+- `Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/ScopedPaidCompanyFixture.java`
+- `Backend/src/test/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantInitializationRepositoryTest.java`
+- `Backend/src/test/java/com/saaserp/erp/platform/tenancy/infrastructure/TenantMigrationManifestTest.java`
+- `Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/Stage03TenantRegistryPostgresTest.java`
+- `infrastructure/postgres/07_configure_tenant_initialization.sql`
+- `infrastructure/postgres/08_configure_tenant_initialization_bridge.sql`
+- `infrastructure/postgres/tenant_initialization_capabilities.sql`
+- `docs/tenant/phase07-stage01-security-design.md`
+
+Owner-only commands after review; not executed:
+
+```bash
+cd /workspace
+git add -- .github/scripts/tenant-credential-pools.test.mjs \
+  .github/scripts/tenant-initialization.test.mjs .github/workflows/backend-ci.yml \
+  Backend/src/main/java/com/saaserp/erp/platform/tenancy \
+  Backend/src/main/resources/db/migration/platform/V40__tenant_registry_and_initialization_contracts.sql \
+  Backend/src/main/resources/db/tenant-migration/foundation/V1__tenant_resource_manifest.sql \
+  Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/ScopedPaidCompanyFixture.java \
+  Backend/src/test/java/com/saaserp/erp/platform/tenancy/infrastructure \
+  Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/Stage03TenantRegistryPostgresTest.java \
+  infrastructure/postgres/07_configure_tenant_initialization.sql \
+  infrastructure/postgres/08_configure_tenant_initialization_bridge.sql \
+  infrastructure/postgres/tenant_initialization_capabilities.sql \
+  docs/tenant/phase07-stage01-security-design.md
+git diff --cached --check
+git commit -m "feat(tenant): add registry and safe resource initialization"
+git push origin HEAD:refs/heads/feat/tenant-provisioning
+```

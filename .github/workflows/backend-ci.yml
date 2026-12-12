@@ -191,6 +191,8 @@ jobs:
           for database in hich_erp hich_erp_test; do
             psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --file ../infrastructure/postgres/05_configure_tenant_security.sql
             psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --file ../infrastructure/postgres/06_configure_credential_lifecycle.sql
+            psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --file ../infrastructure/postgres/07_configure_tenant_initialization.sql
+            psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --file ../infrastructure/postgres/08_configure_tenant_initialization_bridge.sql
           done
           bash ../infrastructure/postgres/tests/setup_tenant_credential_fixtures.sh
 
@@ -244,7 +246,7 @@ jobs:
           mkdir -p Backend/target/site/node
           # Native-child environment guards run uninstrumented in Security CI.
           # V8 coverage injects NODE_V8_COVERAGE into native-child fixtures.
-          node --test --experimental-test-coverage --test-reporter=tap --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=Backend/target/site/node/lcov.info .github/scripts/provision-ci-tools.test.mjs .github/scripts/provision-gitleaks.test.mjs .github/scripts/devsecops-foundation.test.mjs .github/scripts/tenant-authority.test.mjs .github/scripts/tenant-credential-pools.test.mjs
+          node --test --experimental-test-coverage --test-reporter=tap --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=Backend/target/site/node/lcov.info .github/scripts/provision-ci-tools.test.mjs .github/scripts/provision-gitleaks.test.mjs .github/scripts/devsecops-foundation.test.mjs .github/scripts/tenant-authority.test.mjs .github/scripts/tenant-credential-pools.test.mjs .github/scripts/tenant-initialization.test.mjs
           test -s Backend/target/site/node/lcov.info
 
       - name: Determine supported SonarCloud Free-plan analysis scope

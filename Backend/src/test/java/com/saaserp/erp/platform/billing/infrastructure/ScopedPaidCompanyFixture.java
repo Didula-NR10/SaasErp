@@ -14,6 +14,10 @@ public final class ScopedPaidCompanyFixture implements AutoCloseable {
         this(jdbc,account,company,true);
     }
     public ScopedPaidCompanyFixture(JdbcTemplate jdbc,UUID account,UUID company,boolean activate) {
+        this(jdbc,account,company,activate,"mobile_shop");
+    }
+    public ScopedPaidCompanyFixture(JdbcTemplate jdbc,UUID account,UUID company,boolean activate,String product) {
+        if(!java.util.List.of("mobile_shop","salon").contains(product))throw new IllegalArgumentException("Unsupported synthetic product");
         this.jdbc=jdbc;
         if(!"hich_erp_test".equals(jdbc.queryForObject("SELECT current_database()",String.class))
             ||!"hich_migrator_test".equals(jdbc.queryForObject("SELECT current_user",String.class)))
@@ -26,9 +30,9 @@ public final class ScopedPaidCompanyFixture implements AutoCloseable {
                 clock_timestamp()+interval '1 hour'
             FROM platform.catalog_products p JOIN platform.catalog_plan_families f ON f.product_id=p.id
             JOIN platform.catalog_plan_versions v ON v.plan_family_id=f.id
-            WHERE p.code='mobile_shop' AND v.state='PUBLISHED'
+            WHERE p.code=? AND v.state='PUBLISHED'
             ORDER BY f.code,v.version_number LIMIT 1
-            """,order,account,company);
+            """,order,account,company,product);
         jdbc.update("""
             INSERT INTO billing.payment_attempts(id,order_id,attempt_number,provider_code,provider_environment,provider_merchant_id,
                 provider_order_reference,amount,currency,state,version,expires_at)
