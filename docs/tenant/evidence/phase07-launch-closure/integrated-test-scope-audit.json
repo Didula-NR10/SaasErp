@@ -1,0 +1,852 @@
+{
+  "status": "PASS",
+  "tests": 840,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "expected_source_test_classes": 85,
+  "covered_source_test_classes": 84,
+  "deferred_only": "com.saaserp.erp.shared.tenant.infrastructure.credential.TenantIdleReclamationPostgresTest",
+  "suites": [
+    {
+      "file": "TEST-com.saaserp.erp.DatabaseMigrationIntegrationTest.xml",
+      "className": "com.saaserp.erp.DatabaseMigrationIntegrationTest",
+      "tests": 37,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 189.005
+    },
+    {
+      "file": "TEST-com.saaserp.erp.ErpApplicationTests.xml",
+      "className": "com.saaserp.erp.ErpApplicationTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 13.846
+    },
+    {
+      "file": "TEST-com.saaserp.erp.architecture.ArchitectureTest.xml",
+      "className": "com.saaserp.erp.architecture.ArchitectureTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 16.01
+    },
+    {
+      "file": "TEST-com.saaserp.erp.architecture.ModuleArchitectureTest.xml",
+      "className": "com.saaserp.erp.architecture.ModuleArchitectureTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 11.251
+    },
+    {
+      "file": "TEST-com.saaserp.erp.architecture.PrivilegedAccessArchitectureTest.xml",
+      "className": "com.saaserp.erp.architecture.PrivilegedAccessArchitectureTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 8.636
+    },
+    {
+      "file": "TEST-com.saaserp.erp.architecture.TenantBoundaryArchitectureTest.xml",
+      "className": "com.saaserp.erp.architecture.TenantBoundaryArchitectureTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 7.354
+    },
+    {
+      "file": "TEST-com.saaserp.erp.config.BillingSimulatorConfigurationTest.xml",
+      "className": "com.saaserp.erp.config.BillingSimulatorConfigurationTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 4.253
+    },
+    {
+      "file": "TEST-com.saaserp.erp.config.CentralMigrationsTest.xml",
+      "className": "com.saaserp.erp.config.CentralMigrationsTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 4.852
+    },
+    {
+      "file": "TEST-com.saaserp.erp.config.CentralSchemaBootstrapTest.xml",
+      "className": "com.saaserp.erp.config.CentralSchemaBootstrapTest",
+      "tests": 20,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 4.037
+    },
+    {
+      "file": "TEST-com.saaserp.erp.config.CompanyAuthenticationProviderTest.xml",
+      "className": "com.saaserp.erp.config.CompanyAuthenticationProviderTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 17.853
+    },
+    {
+      "file": "TEST-com.saaserp.erp.config.ExecutionBoundaryIntegrationTest.xml",
+      "className": "com.saaserp.erp.config.ExecutionBoundaryIntegrationTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 13.008
+    },
+    {
+      "file": "TEST-com.saaserp.erp.config.LegacyReadinessUpgradeTest.xml",
+      "className": "com.saaserp.erp.config.LegacyReadinessUpgradeTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.157
+    },
+    {
+      "file": "TEST-com.saaserp.erp.config.ScopedRedisSecurityConfigurationTest.xml",
+      "className": "com.saaserp.erp.config.ScopedRedisSecurityConfigurationTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.436
+    },
+    {
+      "file": "TEST-com.saaserp.erp.config.TenantRuntimePolicyTest.xml",
+      "className": "com.saaserp.erp.config.TenantRuntimePolicyTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.306
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.Stage06OperationTest.xml",
+      "className": "com.saaserp.erp.platform.Stage06OperationTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.006
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.administration.PlatformAdminCredentialTest.xml",
+      "className": "com.saaserp.erp.platform.administration.PlatformAdminCredentialTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.007
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.administration.PlatformAdministratorAuthenticationIntegrationTest.xml",
+      "className": "com.saaserp.erp.platform.administration.PlatformAdministratorAuthenticationIntegrationTest",
+      "tests": 26,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 36.369
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.audit.SecurityRequestBoundaryFilterTest.xml",
+      "className": "com.saaserp.erp.platform.audit.SecurityRequestBoundaryFilterTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.01
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.authorization.AuthorizationServiceTest.xml",
+      "className": "com.saaserp.erp.platform.authorization.AuthorizationServiceTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.302
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.authorization.DualApprovalServiceTest.xml",
+      "className": "com.saaserp.erp.platform.authorization.DualApprovalServiceTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.158
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.authorization.OperationIntentTest.xml",
+      "className": "com.saaserp.erp.platform.authorization.OperationIntentTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.006
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.billing.BillingAdministrationIntegrationTest.xml",
+      "className": "com.saaserp.erp.platform.billing.BillingAdministrationIntegrationTest",
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 6.725
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.billing.BillingAdministrationServiceTest.xml",
+      "className": "com.saaserp.erp.platform.billing.BillingAdministrationServiceTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.186
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.billing.BillingMoneyTest.xml",
+      "className": "com.saaserp.erp.platform.billing.BillingMoneyTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.021
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.billing.BillingPaymentServiceTest.xml",
+      "className": "com.saaserp.erp.platform.billing.BillingPaymentServiceTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.337
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.billing.BillingServiceTest.xml",
+      "className": "com.saaserp.erp.platform.billing.BillingServiceTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.133
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.billing.PaymentEvidenceValueTest.xml",
+      "className": "com.saaserp.erp.platform.billing.PaymentEvidenceValueTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.006
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.billing.PaymentReconciliationWorkerTest.xml",
+      "className": "com.saaserp.erp.platform.billing.PaymentReconciliationWorkerTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.095
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.billing.SubscriptionServiceTest.xml",
+      "className": "com.saaserp.erp.platform.billing.SubscriptionServiceTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.079
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.billing.infrastructure.HmacCoverageTest.xml",
+      "className": "com.saaserp.erp.platform.billing.infrastructure.HmacCoverageTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.038
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.billing.infrastructure.JdbcBillingDeadlockRecoveryTest.xml",
+      "className": "com.saaserp.erp.platform.billing.infrastructure.JdbcBillingDeadlockRecoveryTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.004
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.billing.infrastructure.Stage02eReadinessPostgresTest.xml",
+      "className": "com.saaserp.erp.platform.billing.infrastructure.Stage02eReadinessPostgresTest",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 8.436
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.billing.infrastructure.payhere.MerchantResponseValueTest.xml",
+      "className": "com.saaserp.erp.platform.billing.infrastructure.payhere.MerchantResponseValueTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.002
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.billing.infrastructure.payhere.PayHereBoundaryTest.xml",
+      "className": "com.saaserp.erp.platform.billing.infrastructure.payhere.PayHereBoundaryTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 1.048
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.billing.infrastructure.payhere.PayHereChecksumTest.xml",
+      "className": "com.saaserp.erp.platform.billing.infrastructure.payhere.PayHereChecksumTest",
+      "tests": 24,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.093
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.billing.infrastructure.payhere.PayHereConfigurationTest.xml",
+      "className": "com.saaserp.erp.platform.billing.infrastructure.payhere.PayHereConfigurationTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 2.068
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.billing.infrastructure.payhere.PayHereHostedPaymentProviderTest.xml",
+      "className": "com.saaserp.erp.platform.billing.infrastructure.payhere.PayHereHostedPaymentProviderTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.175
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.billing.infrastructure.payhere.PayHereMerchantClientTest.xml",
+      "className": "com.saaserp.erp.platform.billing.infrastructure.payhere.PayHereMerchantClientTest",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.893
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.billing.infrastructure.payhere.PayHereRefundProviderTest.xml",
+      "className": "com.saaserp.erp.platform.billing.infrastructure.payhere.PayHereRefundProviderTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.025
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.catalog.CatalogServiceTest.xml",
+      "className": "com.saaserp.erp.platform.catalog.CatalogServiceTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.175
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.coverage.ApiCoverageTest.xml",
+      "className": "com.saaserp.erp.platform.coverage.ApiCoverageTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.279
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.coverage.CatalogCoverageTest.xml",
+      "className": "com.saaserp.erp.platform.coverage.CatalogCoverageTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.088
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.coverage.CatalogRepositoryCoverageTest.xml",
+      "className": "com.saaserp.erp.platform.coverage.CatalogRepositoryCoverageTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.332
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.coverage.ManagementApiCoverageTest.xml",
+      "className": "com.saaserp.erp.platform.coverage.ManagementApiCoverageTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.222
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.coverage.ManagementCoverageTest.xml",
+      "className": "com.saaserp.erp.platform.coverage.ManagementCoverageTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.318
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.coverage.MembershipCoverageTest.xml",
+      "className": "com.saaserp.erp.platform.coverage.MembershipCoverageTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.477
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.coverage.MembershipRepositoryCoverageTest.xml",
+      "className": "com.saaserp.erp.platform.coverage.MembershipRepositoryCoverageTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.169
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.coverage.ProtectionApiCoverageTest.xml",
+      "className": "com.saaserp.erp.platform.coverage.ProtectionApiCoverageTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.125
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.coverage.TrustCoverageTest.xml",
+      "className": "com.saaserp.erp.platform.coverage.TrustCoverageTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.596
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.identity.AccountProtectionIntegrationTest.xml",
+      "className": "com.saaserp.erp.platform.identity.AccountProtectionIntegrationTest",
+      "tests": 40,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 102.457
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.identity.AccountProtectionServiceTest.xml",
+      "className": "com.saaserp.erp.platform.identity.AccountProtectionServiceTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.421
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.identity.ApiRequestQuotaFilterTest.xml",
+      "className": "com.saaserp.erp.platform.identity.ApiRequestQuotaFilterTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.029
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.identity.AuthenticationIntegrationTest.xml",
+      "className": "com.saaserp.erp.platform.identity.AuthenticationIntegrationTest",
+      "tests": 98,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 175.256
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.identity.AuthenticationStorageFailureTest.xml",
+      "className": "com.saaserp.erp.platform.identity.AuthenticationStorageFailureTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.006
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.identity.FidoMdsPlatformAuthenticatorTrustTest.xml",
+      "className": "com.saaserp.erp.platform.identity.FidoMdsPlatformAuthenticatorTrustTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.995
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.identity.IdentityPolicyTest.xml",
+      "className": "com.saaserp.erp.platform.identity.IdentityPolicyTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.025
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.identity.MfaPolicyAndCryptographyTest.xml",
+      "className": "com.saaserp.erp.platform.identity.MfaPolicyAndCryptographyTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.024
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.identity.NativeWebAuthnCeremoniesTest.xml",
+      "className": "com.saaserp.erp.platform.identity.NativeWebAuthnCeremoniesTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.157
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.identity.PlatformAdminRegistrationAssuranceVerifierTest.xml",
+      "className": "com.saaserp.erp.platform.identity.PlatformAdminRegistrationAssuranceVerifierTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.463
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.identity.PlatformAuthenticatorTrustConfigurationTest.xml",
+      "className": "com.saaserp.erp.platform.identity.PlatformAuthenticatorTrustConfigurationTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.003
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.identity.ProtectionCredentialTest.xml",
+      "className": "com.saaserp.erp.platform.identity.ProtectionCredentialTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.002
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.identity.SessionBoundaryTest.xml",
+      "className": "com.saaserp.erp.platform.identity.SessionBoundaryTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.107
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.identity.ValidatorReliabilityTest.xml",
+      "className": "com.saaserp.erp.platform.identity.ValidatorReliabilityTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.212
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.identity.infrastructure.session.AuthenticatedSessionCodecTest.xml",
+      "className": "com.saaserp.erp.platform.identity.infrastructure.session.AuthenticatedSessionCodecTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.017
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.identity.infrastructure.session.RedisSessionSecurityIntegrationTest.xml",
+      "className": "com.saaserp.erp.platform.identity.infrastructure.session.RedisSessionSecurityIntegrationTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.432
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.membership.JdbcMembershipRepositoryTest.xml",
+      "className": "com.saaserp.erp.platform.membership.JdbcMembershipRepositoryTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.073
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.membership.MembershipOperationTest.xml",
+      "className": "com.saaserp.erp.platform.membership.MembershipOperationTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.001
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.tenancy.application.TenantProvisioningWorkerTest.xml",
+      "className": "com.saaserp.erp.platform.tenancy.application.TenantProvisioningWorkerTest",
+      "tests": 28,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.234
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.tenancy.infrastructure.FileCredentialMaterialTest.xml",
+      "className": "com.saaserp.erp.platform.tenancy.infrastructure.FileCredentialMaterialTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.045
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.tenancy.infrastructure.JdbcTenantInitializationRepositoryTest.xml",
+      "className": "com.saaserp.erp.platform.tenancy.infrastructure.JdbcTenantInitializationRepositoryTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.522
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.tenancy.infrastructure.TenantMigrationManifestTest.xml",
+      "className": "com.saaserp.erp.platform.tenancy.infrastructure.TenantMigrationManifestTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.019
+    },
+    {
+      "file": "TEST-com.saaserp.erp.platform.tenancy.infrastructure.TenantProvisioningManifestTest.xml",
+      "className": "com.saaserp.erp.platform.tenancy.infrastructure.TenantProvisioningManifestTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.097
+    },
+    {
+      "file": "TEST-com.saaserp.erp.security.CrossTenantSecurityIntegrationTest.xml",
+      "className": "com.saaserp.erp.security.CrossTenantSecurityIntegrationTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 1.117
+    },
+    {
+      "file": "TEST-com.saaserp.erp.security.SessionCutoverDatabaseIntegrationTest.xml",
+      "className": "com.saaserp.erp.security.SessionCutoverDatabaseIntegrationTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.95
+    },
+    {
+      "file": "TEST-com.saaserp.erp.shared.cache.application.TenantCacheKeyTest.xml",
+      "className": "com.saaserp.erp.shared.cache.application.TenantCacheKeyTest",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.015
+    },
+    {
+      "file": "TEST-com.saaserp.erp.shared.cache.infrastructure.redis.RedisAclIntegrationTest.xml",
+      "className": "com.saaserp.erp.shared.cache.infrastructure.redis.RedisAclIntegrationTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.225
+    },
+    {
+      "file": "TEST-com.saaserp.erp.shared.cache.infrastructure.redis.RedisControlAclIntegrationTest.xml",
+      "className": "com.saaserp.erp.shared.cache.infrastructure.redis.RedisControlAclIntegrationTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.213
+    },
+    {
+      "file": "TEST-com.saaserp.erp.shared.cache.infrastructure.redis.RedisTenantCacheTest.xml",
+      "className": "com.saaserp.erp.shared.cache.infrastructure.redis.RedisTenantCacheTest",
+      "tests": 19,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.78
+    },
+    {
+      "file": "TEST-com.saaserp.erp.shared.cache.infrastructure.redis.TenantRedisCacheIntegrationTest.xml",
+      "className": "com.saaserp.erp.shared.cache.infrastructure.redis.TenantRedisCacheIntegrationTest",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 6.244
+    },
+    {
+      "file": "TEST-com.saaserp.erp.shared.http.BufferedServletInputStreamTest.xml",
+      "className": "com.saaserp.erp.shared.http.BufferedServletInputStreamTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.103
+    },
+    {
+      "file": "TEST-com.saaserp.erp.shared.tenant.application.TenantContextHolderTest.xml",
+      "className": "com.saaserp.erp.shared.tenant.application.TenantContextHolderTest",
+      "tests": 24,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.027
+    },
+    {
+      "file": "TEST-com.saaserp.erp.shared.tenant.application.TenantContextTest.xml",
+      "className": "com.saaserp.erp.shared.tenant.application.TenantContextTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.001
+    },
+    {
+      "file": "TEST-com.saaserp.erp.shared.tenant.domain.TenantIdTest.xml",
+      "className": "com.saaserp.erp.shared.tenant.domain.TenantIdTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.004
+    },
+    {
+      "file": "TEST-com.saaserp.erp.shared.tenant.domain.TenantSchemaIdentifierTest.xml",
+      "className": "com.saaserp.erp.shared.tenant.domain.TenantSchemaIdentifierTest",
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.013
+    },
+    {
+      "file": "TEST-com.saaserp.erp.shared.tenant.infrastructure.credential.FencedRuntimeCredentialAuthorityTest.xml",
+      "className": "com.saaserp.erp.shared.tenant.infrastructure.credential.FencedRuntimeCredentialAuthorityTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.201
+    },
+    {
+      "file": "TEST-com.saaserp.erp.shared.tenant.infrastructure.credential.Phase07ProvisioningPostgresTest.xml",
+      "className": "com.saaserp.erp.shared.tenant.infrastructure.credential.Phase07ProvisioningPostgresTest",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 68.326
+    },
+    {
+      "file": "TEST-com.saaserp.erp.shared.tenant.infrastructure.credential.Stage03TenantRegistryPostgresTest.xml",
+      "className": "com.saaserp.erp.shared.tenant.infrastructure.credential.Stage03TenantRegistryPostgresTest",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 2.156
+    },
+    {
+      "file": "TEST-com.saaserp.erp.shared.tenant.infrastructure.credential.TenantCredentialCipherTest.xml",
+      "className": "com.saaserp.erp.shared.tenant.infrastructure.credential.TenantCredentialCipherTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.026
+    },
+    {
+      "file": "TEST-com.saaserp.erp.shared.tenant.infrastructure.credential.TenantCredentialPostgresTest.xml",
+      "className": "com.saaserp.erp.shared.tenant.infrastructure.credential.TenantCredentialPostgresTest",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 14.749
+    },
+    {
+      "file": "TEST-com.saaserp.erp.shared.tenant.infrastructure.persistence.TenantConnectionProviderTest.xml",
+      "className": "com.saaserp.erp.shared.tenant.infrastructure.persistence.TenantConnectionProviderTest",
+      "tests": 53,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.993
+    },
+    {
+      "file": "TEST-com.saaserp.erp.shared.tenant.infrastructure.persistence.TenantIdentifierResolverTest.xml",
+      "className": "com.saaserp.erp.shared.tenant.infrastructure.persistence.TenantIdentifierResolverTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 0.005
+    },
+    {
+      "file": "TEST-com.saaserp.erp.shared.tenant.infrastructure.persistence.TenantRoutingDatabaseIntegrationTest.xml",
+      "className": "com.saaserp.erp.shared.tenant.infrastructure.persistence.TenantRoutingDatabaseIntegrationTest",
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 1.939
+    },
+    {
+      "file": "TEST-com.saaserp.erp.shared.tenant.infrastructure.pool.BoundedTenantConnectionProviderTest.xml",
+      "className": "com.saaserp.erp.shared.tenant.infrastructure.pool.BoundedTenantConnectionProviderTest",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 2.211
+    }
+  ],
+  "final_source_hashes": "PASS",
+  "original_capacity_evidence": "PASS",
+  "jacoco_report": "PRESENT"
+}

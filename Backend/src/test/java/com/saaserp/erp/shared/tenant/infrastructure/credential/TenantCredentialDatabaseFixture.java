@@ -18,6 +18,9 @@ import com.saaserp.erp.shared.tenant.infrastructure.persistence.HikariTenantRunt
 /** Trusted isolated integration harness only; never included in the application artifact. */
 final class TenantCredentialDatabaseFixture implements AutoCloseable {
     record Job(UUID id,CredentialBinding binding){}
+    static boolean baselinePolicy(){return "true".equals(System.getenv("HICH_TEST_BASELINE_POLICY"));}
+    static int companyPhysicalLimit(){return baselinePolicy()?2:8;}
+    static int globalPhysicalLimit(){return baselinePolicy()?24:56;}
     final Properties fixture=new Properties();
     final Path directory;
     final String version,url,host;
@@ -50,7 +53,11 @@ final class TenantCredentialDatabaseFixture implements AutoCloseable {
         repository=new JdbcRuntimeCredentialRepository(runtime,"hich_erp_test");
         runtimeCipher=new TenantCredentialCipher(keys(CredentialBinding.Purpose.RUNTIME),Clock.systemUTC());
         migrationCipher=new TenantCredentialCipher(keys(CredentialBinding.Purpose.MIGRATION),Clock.systemUTC());
-        try{awaitVerifiedSetup(runtime,this::verify);}catch(Exception failure){runtime.close();issuer.close();harness.close();migration.close();throw failure;}
+        try{awaitVerifiedSetup(runtime,this::verify);
+            try(var c=runtime.getConnection();var q=c.createStatement();var r=q.executeQuery("SELECT to_regprocedure('platform.next_tenant_idle_reclaim(uuid)') IS NULL")){
+                if(!r.next()||r.getBoolean(1)!=baselinePolicy())throw new IllegalStateException("Explicit TEST policy does not match installed migration");
+            }
+        }catch(Exception failure){runtime.close();issuer.close();harness.close();migration.close();throw failure;}
     }
     @FunctionalInterface interface SetupVerification {void verify(Connection connection)throws SQLException;}
     /** TEST startup only: permit a cold driver to initialize before measuring the unchanged admission limits. */
@@ -86,11 +93,14 @@ final class TenantCredentialDatabaseFixture implements AutoCloseable {
         }
     }
     JdbcCredentialKeys keys(CredentialBinding.Purpose purpose)throws Exception{
+        return keys(purpose,purpose==CredentialBinding.Purpose.RUNTIME?runtime:migration);
+    }
+    JdbcCredentialKeys keys(CredentialBinding.Purpose purpose,javax.sql.DataSource source)throws Exception{
         Path file=directory.resolve("keys").resolve(purpose==CredentialBinding.Purpose.RUNTIME?"runtime.key":"migration.key");requirePrivate(file,false);
         byte[] encoded=Base64.getDecoder().decode(Files.readString(file));if(encoded.length!=32)throw new IllegalStateException("AES-256 test key required");
         SecretKey key=new SecretKeySpec(encoded,"AES");Arrays.fill(encoded,(byte)0);
         JdbcCredentialKeys.Material material=new JdbcCredentialKeys.Material(){public String activeVersion(){return version;}public SecretKey resolve(String v){if(!version.equals(v))throw new IllegalStateException("Key unavailable");return key;}};
-        return new JdbcCredentialKeys("hich_erp_test",purpose,material,purpose==CredentialBinding.Purpose.RUNTIME?runtime:migration);
+        return new JdbcCredentialKeys("hich_erp_test",purpose,material,source);
     }
     static TenantId tenant(int index){return TenantId.parse("00000000-0000-0000-0000-000000000d"+String.format(Locale.ROOT,"%02d",index));}
     Job approve(TenantId tenant,CredentialBinding.Purpose purpose)throws SQLException{
@@ -108,7 +118,7 @@ final class TenantCredentialDatabaseFixture implements AutoCloseable {
     }
     JdbcTenantConnectionAdmission admission(int central,int workers,int count)throws SQLException{
         UUID random=UUID.randomUUID();UUID instance=UUID.fromString("02d00000-"+random.toString().substring(9));
-        HikariDataSource source=source(required("TEST_DB_RUNTIME_USER"),required("TEST_DB_RUNTIME_PASSWORD"),"hich-credential-control-"+instance);controls.add(source);instances.add(instance);
+        HikariDataSource source=source(required("TEST_DB_RUNTIME_USER"),required("TEST_DB_RUNTIME_PASSWORD"),"hich-credential-control-"+instance);source.setMaximumPoolSize(count);controls.add(source);instances.add(instance);
         return new JdbcTenantConnectionAdmission(source,instance,central,workers,count);
     }
     BoundedTenantConnectionProvider provider(JdbcTenantConnectionAdmission admission){
@@ -120,14 +130,18 @@ final class TenantCredentialDatabaseFixture implements AutoCloseable {
         var authority=new FencedRuntimeCredentialAuthority(fence,repository,runtimeCipher);
         var factory=new HikariTenantRuntimePoolFactory(runtimeCipher,(binding,password)->{
             Connection c=DriverManager.getConnection(url,binding.login(),new String(password));try{verify(c);return c;}catch(SQLException failure){c.close();throw failure;}
-        });
+        },companyPhysicalLimit());
         var provider=new BoundedTenantConnectionProvider(authority,admission,factory);providers.add(provider);return provider;
     }
     static Connection borrow(BoundedTenantConnectionProvider provider,TenantId tenant)throws SQLException{try(var scope=TenantContextHolder.bind(new TenantContext(tenant))){return provider.getConnection(tenant.toString());}}
     void cleanup()throws Exception{
         principalCurrent.set(true);
-        for(Job job:jobs){var state=control.state(job.id());if(state!=JdbcTenantCredentialControl.State.APPROVED&&state!=JdbcTenantCredentialControl.State.REVOKED)control.revoke(job.id());}
+        // Stop pool adders before NOLOGIN: otherwise an in-flight creation could
+        // reserve capacity and then fail login, leaving an ambiguous unbound token.
         for(var provider:providers)provider.close();
+        long drainDeadline=System.nanoTime()+Duration.ofSeconds(5).toNanos();
+        while(providers.stream().anyMatch(p->!p.isLocallyDrained())&&System.nanoTime()<drainDeadline)Thread.sleep(10);
+        for(Job job:jobs){var state=control.state(job.id());if(state!=JdbcTenantCredentialControl.State.APPROVED&&state!=JdbcTenantCredentialControl.State.REVOKED)control.revoke(job.id());}
         for(var source:controls)source.close();
         for(UUID instance:instances)try(var c=harness.getConnection();var q=c.prepareStatement("SELECT tenant_admission.test_cleanup_instance(?)")){q.setObject(1,instance);q.execute();}
         jobs.clear();providers.clear();controls.clear();instances.clear();

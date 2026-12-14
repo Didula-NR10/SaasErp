@@ -193,8 +193,22 @@ jobs:
             psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --file ../infrastructure/postgres/06_configure_credential_lifecycle.sql
             psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --file ../infrastructure/postgres/07_configure_tenant_initialization.sql
             psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --file ../infrastructure/postgres/08_configure_tenant_initialization_bridge.sql
+            psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --file ../infrastructure/postgres/09_configure_tenant_provisioning.sql
+            psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --file ../infrastructure/postgres/11_configure_provisioning_backend_attestation.sql
+            psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --file ../infrastructure/postgres/13_configure_provisioning_inspection.sql
+            psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --file ../infrastructure/postgres/15_configure_provisioning_execution_fence.sql
+            psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --file ../infrastructure/postgres/17_correct_provisioning_history_fence.sql
+            psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --file ../infrastructure/postgres/18_allow_exact_flyway_history_key.sql
+            psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --file ../infrastructure/postgres/19_allow_issuer_billing_finalization.sql
+            suffix=dev
+            if [ "$database" = hich_erp_test ]; then suffix=test; fi
+            psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --command "GRANT EXECUTE ON FUNCTION platform.start_tenant_migration_step(uuid,integer) TO hich_issuer_$suffix"
           done
           bash ../infrastructure/postgres/tests/setup_tenant_credential_fixtures.sh
+          psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d hich_erp_test --file ../infrastructure/postgres/tests/10_configure_provisioning_test_controls.sql
+          psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d hich_erp_test --file ../infrastructure/postgres/tests/12_configure_provisioning_workload_fixture.sql
+          psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d hich_erp_test --file ../infrastructure/postgres/tests/14_reconcile_provisioning_fixture_cleanup.sql
+          psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d hich_erp_test --file ../infrastructure/postgres/tests/16_reconcile_provisioning_fixture_acl.sql
 
       - name: Generate ephemeral administrator authenticator test certificates
         run: |
@@ -212,6 +226,25 @@ jobs:
           bash ../.github/scripts/prepare-redis-security-fixtures.sh
           printf 'REDIS_RUNTIME_DIRECTORY=%s/runtime\nREDIS_CA_FILE=%s/tls/ca.crt\nSESSION_KEYRING_FILE=%s/runtime/session-keyring.properties\n' \
             "$HICH_REDIS_FIXTURE_DIRECTORY" "$HICH_REDIS_FIXTURE_DIRECTORY" "$HICH_REDIS_FIXTURE_DIRECTORY" >> "$GITHUB_ENV"
+
+      - name: Verify memory before installing approved Phase 07 physical policy
+        env:
+          PGPASSWORD: ${{ secrets.CI_POSTGRES_ADMIN_PASSWORD }}
+          HICH_PHASE07_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          set +x
+          source "$RUNNER_TEMP/hich-migration.env"
+          export HICH_TENANT_TEST_DIRECTORY="$RUNNER_TEMP/hich-tenant-fixture"
+          export HICH_REDIS_FIXTURE_DIRECTORY="$RUNNER_TEMP/hich-redis-fixture"
+          psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d hich_erp_test --file ../infrastructure/postgres/tests/20_reconcile_provisioned_fixture_cleanup.sql
+          python3 ../infrastructure/phase07/isolated/memory.py --ci
+          python3 ../infrastructure/phase07/isolated/release_digest.py "$RUNNER_TEMP/phase07-memory/memory-report.json"
+          cp ../infrastructure/phase07/pending/V49__bounded_physical_capacity.sql src/main/resources/db/migration/platform/V49__bounded_physical_capacity.sql
+          for database in hich_erp hich_erp_test; do
+            bash ../scripts/run-central-migrations.sh "$database"
+            psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --file ../infrastructure/postgres/21_configure_tenant_resource_policy.sql
+          done
 
       - name: Build and run tests
         timeout-minutes: 20
@@ -246,7 +279,7 @@ jobs:
           mkdir -p Backend/target/site/node
           # Native-child environment guards run uninstrumented in Security CI.
           # V8 coverage injects NODE_V8_COVERAGE into native-child fixtures.
-          node --test --experimental-test-coverage --test-reporter=tap --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=Backend/target/site/node/lcov.info .github/scripts/provision-ci-tools.test.mjs .github/scripts/provision-gitleaks.test.mjs .github/scripts/devsecops-foundation.test.mjs .github/scripts/tenant-authority.test.mjs .github/scripts/tenant-credential-pools.test.mjs .github/scripts/tenant-initialization.test.mjs
+          node --test --experimental-test-coverage --test-reporter=tap --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=Backend/target/site/node/lcov.info .github/scripts/provision-ci-tools.test.mjs .github/scripts/provision-gitleaks.test.mjs .github/scripts/devsecops-foundation.test.mjs .github/scripts/tenant-authority.test.mjs .github/scripts/tenant-credential-pools.test.mjs .github/scripts/tenant-initialization.test.mjs .github/scripts/tenant-provisioning.test.mjs
           test -s Backend/target/site/node/lcov.info
 
       - name: Determine supported SonarCloud Free-plan analysis scope

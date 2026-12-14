@@ -100,6 +100,9 @@ BEGIN
     EXECUTE pg_catalog.format('CREATE SCHEMA %I AUTHORIZATION %I', tenant_schema, owner_role);
     EXECUTE pg_catalog.format('REVOKE ALL ON SCHEMA %I FROM PUBLIC', tenant_schema);
     EXECUTE pg_catalog.format('GRANT USAGE ON SCHEMA %I TO %I', tenant_schema, runtime_role);
+    -- Serialize database-wide ACL updates; PostgreSQL stores CONNECT grants on one pg_database row.
+    PERFORM pg_catalog.pg_advisory_xact_lock(
+        pg_catalog.hashtextextended('TENANT_DATABASE_ACL|' || current_database(), 0));
     EXECUTE pg_catalog.format('GRANT CONNECT ON DATABASE %I TO %I, %I', current_database(), runtime_role, migration_role);
     EXECUTE pg_catalog.format('GRANT %I TO %I WITH ADMIN FALSE, INHERIT FALSE, SET TRUE', owner_role, migration_role);
     FOREACH role_name IN ARRAY ARRAY['TABLES', 'SEQUENCES', 'FUNCTIONS', 'TYPES'] LOOP

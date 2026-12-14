@@ -1,0 +1,415 @@
+{
+  "schema": "phase07.launch_scope_closure.v1",
+  "updated_utc": "2026-12-14T03:28:56.429Z",
+  "status": "PASS",
+  "scope": {
+    "concurrent_users_globally": 20,
+    "max_staff_accounts_per_company": 10,
+    "unchanged_slos": {
+      "read_p95_ms": 500,
+      "write_p95_ms": 1000,
+      "overall_p99_ms": 2000,
+      "error_fraction": 0.005
+    },
+    "operations_per_user_per_second": 1,
+    "read_write_mix": "80/20",
+    "warmup_seconds": 120,
+    "measurement_seconds": 600
+  },
+  "gates": {
+    "launch_two_companies_ten_staff_each": {
+      "status": "PASS",
+      "result": {
+        "status": "PASS",
+        "companies": "2",
+        "users": "20",
+        "warmup_seconds": "120",
+        "sustained_seconds": "600",
+        "mix": "80% reads (8 inventory rows),20% atomic inventory updates",
+        "cadence": "1 operation/user/second; no retries; admission rejections counted",
+        "samples": "12000",
+        "scheduled_throughput": "20.0",
+        "dispatched_operations": "14400",
+        "missed_scheduled_ticks": "0",
+        "errors": "0",
+        "error_rate": "0.0",
+        "warmup_errors": "0",
+        "read_p95_ms": "45.013737",
+        "write_p95_ms": "45.264074",
+        "overall_p99_ms": "209.111603",
+        "leakage_or_corruption": "0",
+        "deadlocks": "0",
+        "successful_writes": "2880",
+        "observed_writes": "2880",
+        "peak_connections": "9",
+        "peak_physical": "4",
+        "peak_generations": "2",
+        "peak_queue": "16",
+        "peak_company_physical": "2",
+        "peak_redis_memory": "2036208",
+        "peak_cgroup_memory": "2430414848",
+        "successful_ops_per_second": "20.0",
+        "admission_errors": "0",
+        "pool_errors": "0",
+        "database_errors": "0",
+        "authority_errors": "0",
+        "database_or_authority_errors": "0",
+        "measured_missed_ticks": "0",
+        "min_host_available": "1454608384",
+        "resource_safety_stop": "false",
+        "db_observation_seconds": "720.261758802",
+        "db_transactions_per_second": "641.1849502716062",
+        "db_rollback_delta": "0",
+        "db_blocks_read_delta": "2",
+        "db_blocks_hit_delta": "4995923",
+        "db_rows_updated_delta": "17525",
+        "db_temp_bytes_delta": "0"
+      },
+      "fixture_cleanup": "PASS"
+    },
+    "launch_twenty_companies_one_staff_each": {
+      "status": "PASS",
+      "result": {
+        "status": "PASS",
+        "companies": "20",
+        "users": "20",
+        "warmup_seconds": "120",
+        "sustained_seconds": "600",
+        "mix": "80% reads (8 inventory rows),20% atomic inventory updates",
+        "cadence": "1 operation/user/second; no retries; admission rejections counted",
+        "samples": "12000",
+        "scheduled_throughput": "20.0",
+        "dispatched_operations": "14400",
+        "missed_scheduled_ticks": "0",
+        "errors": "0",
+        "error_rate": "0.0",
+        "warmup_errors": "0",
+        "read_p95_ms": "40.78885",
+        "write_p95_ms": "40.961782",
+        "overall_p99_ms": "61.796036",
+        "leakage_or_corruption": "0",
+        "deadlocks": "0",
+        "successful_writes": "2880",
+        "observed_writes": "2880",
+        "peak_connections": "25",
+        "peak_physical": "20",
+        "peak_generations": "20",
+        "peak_queue": "7",
+        "peak_company_physical": "1",
+        "peak_redis_memory": "1268056",
+        "peak_cgroup_memory": "2198654976",
+        "successful_ops_per_second": "20.0",
+        "admission_errors": "0",
+        "pool_errors": "0",
+        "database_errors": "0",
+        "authority_errors": "0",
+        "database_or_authority_errors": "0",
+        "measured_missed_ticks": "0",
+        "min_host_available": "1825038336",
+        "resource_safety_stop": "false",
+        "db_observation_seconds": "720.018094949",
+        "db_transactions_per_second": "661.2194934263731",
+        "db_rollback_delta": "0",
+        "db_blocks_read_delta": "129",
+        "db_blocks_hit_delta": "9242581",
+        "db_rows_updated_delta": "17915",
+        "db_temp_bytes_delta": "0"
+      },
+      "fixture_cleanup": "PASS"
+    },
+    "verified_distributed_forty": {
+      "status": "PASS_REUSED",
+      "evidence": "../phase07-local-capacity/report.json",
+      "source_report_sha256": "29c59beb7fecc2c8d190969af022c386a92579ccce1051492486a44c408b7619"
+    },
+    "focused_native_security": {
+      "status": "PASS",
+      "tests": 37,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "runtime_policy_unit": {
+      "status": "PASS",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "ci_security_guards": {
+      "status": "PASS",
+      "tests": 106,
+      "final_changed_suite_tests": 11,
+      "detail": "106 affected guard tests passed; the changed harness/credential guard suite subsequently passed 11/11."
+    },
+    "migration_sources": {
+      "status": "PASS",
+      "detail": "Pinned applied sources unchanged; V48 and staged V49 match original capacity evidence."
+    },
+    "migration_history": {
+      "status": "PASS",
+      "detail": "Both databases remain platform48/billing35 with byte-identical before/after history digest receipts."
+    },
+    "evidence_preservation": {
+      "status": "PASS",
+      "files": 85
+    },
+    "final_integrated_maven": {
+      "status": "PASS",
+      "tests": 840,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": 93,
+      "covered_source_test_classes": 84,
+      "expected_source_test_classes": 85,
+      "deferred_only": "com.saaserp.erp.shared.tenant.infrastructure.credential.TenantIdleReclamationPostgresTest",
+      "other_exclusions": [],
+      "offline": true,
+      "clean_build": true,
+      "fresh_test_authenticator_certificates": true,
+      "command": "mvn -o -B -ntp -DexcludedGroups=phase07-expansion verify"
+    },
+    "final_execution_boundary": {
+      "status": "PASS",
+      "assertions_unchanged": true,
+      "artifact_unchanged": true,
+      "observation": "Initial restricted-web startup failed; its standard harness removed detailed startup logs. A single diagnostic rerun differing only in private failure-log retention passed every original assertion without application/configuration/resource changes. Initial cause was not reproduced; both outcomes retained."
+    },
+    "final_fixture_state": {
+      "status": "PASS",
+      "counts": {
+        "fixture_schemas": "0",
+        "fixture_staff_accounts": "0",
+        "remaining_operation_contexts": "0",
+        "fixture_companies": "0",
+        "generations": "0",
+        "physical": "0",
+        "queues": "0",
+        "budgets": "0",
+        "published_plans": "0",
+        "enabled_products": "0",
+        "fixture_owner_accounts": "0",
+        "fixture_memberships": "0",
+        "fixture_roles": "0",
+        "live_worker_backends": "0",
+        "worker_budget_reservations": "0",
+        "fixture_provisioning_attempts": "0",
+        "fixture_work_claims": "0"
+      },
+      "historical_worker_registry": "Identity metadata is retained by existing design; no worker backends, budget reservations or owned fixture work remain. No registry rows were deleted to satisfy the audit."
+    },
+    "secret_scan": {
+      "status": "PASS",
+      "tool": "gitleaks 8.30.1",
+      "feature_manifest_files": 212,
+      "leaks": 0
+    },
+    "tracked_diff_whitespace": {
+      "status": "PASS"
+    },
+    "interrupted_fixture_cleanup": {
+      "status": "PASS",
+      "detail": "One exact dead-runtime TEST instance reconciled using existing server quiescence guard; existing company cleanup then returned all synthetic state and catalog counts to zero."
+    },
+    "redis_tls_acl_readiness": {
+      "status": "PASS",
+      "detail": "After container restart lost volatile TLS/ACL state, reused the existing guarded fixture restorer. Restricted TLS auth/monitor identities, pinned scripts and 256 MiB/noeviction verified; preserved secret-file hashes unchanged."
+    },
+    "final_artifact": {
+      "status": "PASS",
+      "sha256": "8e7b659103876e76a75348d9ebf882989a5da0e3bea93744feb2f6cb08b8a6ca",
+      "migration_files_byte_verified": 85,
+      "inactive_V49_absent": true,
+      "test_only_material_absent": true
+    },
+    "final_source_and_evidence": {
+      "status": "PASS",
+      "source_files": 494,
+      "original_capacity_evidence_files": 85
+    },
+    "final_secret_scan": {
+      "status": "PASS",
+      "tool": "gitleaks 8.30.1",
+      "feature_manifest_files": 212,
+      "leaks": 0
+    }
+  },
+  "requirements": {
+    "BR-LAUNCH-STAFF-10": {
+      "status": "NOT_IMPLEMENTED_SEPARATELY_TRACKED",
+      "classification": "PRODUCTION_REQUIREMENT",
+      "detail": "Capacity operating assumption, not an enforced account quota. Define owner/pending/suspended/invitation counting and enforce atomically across membership entry paths before relying on a hard production guarantee."
+    }
+  },
+  "expansion": {
+    "status": "OPEN_MANDATORY",
+    "concurrent_users": 100,
+    "capacity_acceptance_pass": false,
+    "physical_policy_installed": false,
+    "pending_policy": "8/company,56 global tenant,2 runtime control,1 worker control",
+    "remaining": [
+      "Memory safety approval and controlled additive installation",
+      "V49-only cross-process idle reclamation native regression",
+      "Original 100-user 1/10/25-company acceptance matrix"
+    ],
+    "deferred_native_test": {
+      "name": "TenantIdleReclamationPostgresTest",
+      "status": "DEFERRED_BY_EXPLICIT_OWNER_APPROVAL",
+      "assertions": "UNCHANGED",
+      "expansion_ci_execution": "MANDATORY_UNCHANGED"
+    }
+  },
+  "production_gates": [
+    "Ten-staff quota enforcement and counting definition",
+    "Existing hosted CI/SonarCloud and independent security review",
+    "Production TLS/security/deployment configuration validation"
+  ],
+  "owner_actions": [],
+  "git_mutations": false,
+  "phase08_work": false,
+  "source_manifest_records": 494,
+  "owner_approval": {
+    "date_utc": "2026-12-14",
+    "deferred_test_only": "TenantIdleReclamationPostgresTest",
+    "scope": "Local launch Maven verification only; assertions and mandatory V49 expansion CI execution preserved; no other exclusions authorized."
+  },
+  "infrastructure_events": [
+    {
+      "event": "Interrupted old workload",
+      "result": "Owned runtime metadata reconciled through existing server closure checks; exact fixture/catalog counts all zero."
+    },
+    {
+      "event": "Redis TLS unavailable before resumed measurement",
+      "result": "No capacity measurement produced; normal teardown returned all fixture counts to zero. Failure preserved separately. Existing volatile security configuration restored and preflighted before retry."
+    }
+  ],
+  "local_acceptance_scope": "Phase07 revised local launch: 20 globally concurrent users, tested staff workload up to 10/company; fixed launch company distributions 2 and 20, plus prior sustained40/10 evidence",
+  "launch_cases": [
+    {
+      "companies": 2,
+      "staff_per_company": 10,
+      "status": "PASS",
+      "result": {
+        "status": "PASS",
+        "companies": "2",
+        "users": "20",
+        "warmup_seconds": "120",
+        "sustained_seconds": "600",
+        "mix": "80% reads (8 inventory rows),20% atomic inventory updates",
+        "cadence": "1 operation/user/second; no retries; admission rejections counted",
+        "samples": "12000",
+        "scheduled_throughput": "20.0",
+        "dispatched_operations": "14400",
+        "missed_scheduled_ticks": "0",
+        "errors": "0",
+        "error_rate": "0.0",
+        "warmup_errors": "0",
+        "read_p95_ms": "45.013737",
+        "write_p95_ms": "45.264074",
+        "overall_p99_ms": "209.111603",
+        "leakage_or_corruption": "0",
+        "deadlocks": "0",
+        "successful_writes": "2880",
+        "observed_writes": "2880",
+        "peak_connections": "9",
+        "peak_physical": "4",
+        "peak_generations": "2",
+        "peak_queue": "16",
+        "peak_company_physical": "2",
+        "peak_redis_memory": "2036208",
+        "peak_cgroup_memory": "2430414848",
+        "successful_ops_per_second": "20.0",
+        "admission_errors": "0",
+        "pool_errors": "0",
+        "database_errors": "0",
+        "authority_errors": "0",
+        "database_or_authority_errors": "0",
+        "measured_missed_ticks": "0",
+        "min_host_available": "1454608384",
+        "resource_safety_stop": "false",
+        "db_observation_seconds": "720.261758802",
+        "db_transactions_per_second": "641.1849502716062",
+        "db_rollback_delta": "0",
+        "db_blocks_read_delta": "2",
+        "db_blocks_hit_delta": "4995923",
+        "db_rows_updated_delta": "17525",
+        "db_temp_bytes_delta": "0"
+      }
+    },
+    {
+      "companies": 20,
+      "staff_per_company": 1,
+      "status": "PASS",
+      "result": {
+        "status": "PASS",
+        "companies": "20",
+        "users": "20",
+        "warmup_seconds": "120",
+        "sustained_seconds": "600",
+        "mix": "80% reads (8 inventory rows),20% atomic inventory updates",
+        "cadence": "1 operation/user/second; no retries; admission rejections counted",
+        "samples": "12000",
+        "scheduled_throughput": "20.0",
+        "dispatched_operations": "14400",
+        "missed_scheduled_ticks": "0",
+        "errors": "0",
+        "error_rate": "0.0",
+        "warmup_errors": "0",
+        "read_p95_ms": "40.78885",
+        "write_p95_ms": "40.961782",
+        "overall_p99_ms": "61.796036",
+        "leakage_or_corruption": "0",
+        "deadlocks": "0",
+        "successful_writes": "2880",
+        "observed_writes": "2880",
+        "peak_connections": "25",
+        "peak_physical": "20",
+        "peak_generations": "20",
+        "peak_queue": "7",
+        "peak_company_physical": "1",
+        "peak_redis_memory": "1268056",
+        "peak_cgroup_memory": "2198654976",
+        "successful_ops_per_second": "20.0",
+        "admission_errors": "0",
+        "pool_errors": "0",
+        "database_errors": "0",
+        "authority_errors": "0",
+        "database_or_authority_errors": "0",
+        "measured_missed_ticks": "0",
+        "min_host_available": "1825038336",
+        "resource_safety_stop": "false",
+        "db_observation_seconds": "720.018094949",
+        "db_transactions_per_second": "661.2194934263731",
+        "db_rollback_delta": "0",
+        "db_blocks_read_delta": "129",
+        "db_blocks_hit_delta": "9242581",
+        "db_rows_updated_delta": "17915",
+        "db_temp_bytes_delta": "0"
+      }
+    }
+  ],
+  "installed_policy": {
+    "platform_version": 48,
+    "company_physical": 2,
+    "global_tenant_physical": 24,
+    "runtime_control": 1,
+    "worker_control": 1,
+    "in_flight_per_company": 12,
+    "generations": 25,
+    "queue": 64,
+    "acquisition_deadline_seconds": 2
+  },
+  "source_changes_in_this_closure": [
+    "Backend/src/main/java/com/saaserp/erp/config/TenantRuntimeConfig.java",
+    "Backend/src/test/java/com/saaserp/erp/config/TenantRuntimePolicyTest.java",
+    "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/TenantCredentialDatabaseFixture.java",
+    "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/TenantCredentialPostgresTest.java",
+    "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/TenantIdleReclamationPostgresTest.java",
+    "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/Phase07Capacity.java",
+    ".github/scripts/tenant-credential-pools.test.mjs",
+    "docs/tenant/phase07-stage01-security-design.md",
+    "docs/tenant/evidence/phase07-launch-closure/"
+  ],
+  "completed_utc": "2026-12-14T03:31:13.787Z"
+}

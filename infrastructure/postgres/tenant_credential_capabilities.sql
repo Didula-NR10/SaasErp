@@ -85,6 +85,8 @@ BEGIN
    WHEN query_canceled THEN RAISE EXCEPTION USING ERRCODE='57014',MESSAGE='Credential verifier installation canceled';
    WHEN OTHERS THEN RAISE EXCEPTION USING ERRCODE=SQLSTATE,MESSAGE='Credential verifier installation rejected';
   END;
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+   pg_catalog.hashtextextended('TENANT_DATABASE_ACL|'||current_database(),0));
   EXECUTE format('GRANT CONNECT ON DATABASE %I TO %I',current_database(),target_role);
   IF job.purpose='RUNTIME' THEN
    INSERT INTO platform.tenant_runtime_credentials VALUES(job.company_id,job.generation,job.expires_at,p_key_version,p_nonce,p_ciphertext,'STAGED');
@@ -122,6 +124,8 @@ BEGIN
     EXECUTE format('GRANT USAGE ON SEQUENCE %I.%I TO %I',tenant_schema,object_name,target_role);
    END LOOP;
    EXECUTE format('REVOKE %I FROM %I GRANTED BY %I',owner_role,current_user,current_user);
+   PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('TENANT_ADMISSION_ACL|'||current_database(),0));
    EXECUTE format('GRANT USAGE ON SCHEMA tenant_admission TO %I',target_role);
    EXECUTE format('GRANT EXECUTE ON FUNCTION tenant_admission.bind_runtime_connection(uuid) TO %I',target_role);
    UPDATE platform.tenant_runtime_credentials SET state='ACTIVE' WHERE company=job.company_id AND generation=job.generation;
@@ -156,8 +160,12 @@ BEGIN
   EXECUTE format('REVOKE ALL ON SCHEMA %I FROM %I',tenant_schema,target_role);
   EXECUTE format('REVOKE %I FROM %I GRANTED BY %I',owner_role,current_user,current_user);
   IF job.purpose='MIGRATION' THEN EXECUTE format('REVOKE %I FROM %I GRANTED BY %I',owner_role,target_role,current_user);END IF;
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+   pg_catalog.hashtextextended('TENANT_DATABASE_ACL|'||current_database(),0));
   EXECUTE format('REVOKE ALL ON DATABASE %I FROM %I',current_database(),target_role);
   IF job.purpose='RUNTIME' THEN
+   PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('TENANT_ADMISSION_ACL|'||current_database(),0));
    EXECUTE format('REVOKE USAGE ON SCHEMA tenant_admission FROM %I',target_role);
    EXECUTE format('REVOKE EXECUTE ON FUNCTION tenant_admission.bind_runtime_connection(uuid) FROM %I',target_role);
    UPDATE platform.tenant_runtime_credentials SET state='REVOKED' WHERE company=job.company_id AND generation=job.generation;

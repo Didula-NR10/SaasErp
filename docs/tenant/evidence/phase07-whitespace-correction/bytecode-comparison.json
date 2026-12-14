@@ -1,0 +1,21 @@
+{
+  "status": "PASS",
+  "classes": [
+    {
+      "path": "com/saaserp/erp/shared/tenant/infrastructure/credential/Phase07Capacity$User.class",
+      "sha256": "71198b4d5504e4ce7aa18248165d54135591fe849c1ffbeac79b211816349dc9"
+    },
+    {
+      "path": "com/saaserp/erp/shared/tenant/infrastructure/credential/Phase07Capacity.class",
+      "sha256": "0d8e42110c7ca7c06e0539ca4ec8a36fd17ddb19820a763db1a2e2cda36ec6ff"
+    },
+    {
+      "path": "com/saaserp/erp/shared/tenant/infrastructure/credential/Phase07Capacity$RedisMonitor.class",
+      "sha256": "d76e084cf125d5f3ad05e6aa940ca24bff7329d8e6c2405420fe7a897700cafa"
+    },
+    {
+      "path": "com/saaserp/erp/shared/tenant/infrastructure/credential/Phase07Capacity$Sample.class",
+      "sha256": "ef939fcf9e03b8714d7fb135942c4942a83b31d3eb3f90a1b9315c087b742210"
+    }
+  ]
+}

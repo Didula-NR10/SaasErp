@@ -10,6 +10,7 @@ public final class ScopedPaidCompanyFixture implements AutoCloseable {
     private final JdbcTemplate jdbc;
     private final UUID order=UUID.randomUUID(),attempt=UUID.randomUUID(),evidence=UUID.randomUUID(),transaction=UUID.randomUUID();
     private UUID subscription,event,token;
+    private final boolean ownsSubscription;
     public ScopedPaidCompanyFixture(JdbcTemplate jdbc,UUID account,UUID company) {
         this(jdbc,account,company,true);
     }
@@ -17,6 +18,15 @@ public final class ScopedPaidCompanyFixture implements AutoCloseable {
         this(jdbc,account,company,activate,"mobile_shop");
     }
     public ScopedPaidCompanyFixture(JdbcTemplate jdbc,UUID account,UUID company,boolean activate,String product) {
+        this(jdbc,account,company,activate,product,true);
+    }
+    public ScopedPaidCompanyFixture(JdbcTemplate jdbc,UUID account,UUID company,boolean activate,String product,boolean claim) {
+        this(jdbc,account,company,activate,product,claim,true);
+    }
+    public ScopedPaidCompanyFixture(JdbcTemplate jdbc,UUID account,UUID company,boolean activate,String product,boolean claim,boolean ownsSubscription) {
+        if(!ownsSubscription && (activate||claim))throw new IllegalArgumentException("Renewal fixture must reuse the accepted event");
+        this.ownsSubscription=ownsSubscription;
+        if(activate && !claim)throw new IllegalArgumentException("Activation needs a claimed fixture");
         if(!java.util.List.of("mobile_shop","salon").contains(product))throw new IllegalArgumentException("Unsupported synthetic product");
         this.jdbc=jdbc;
         if(!"hich_erp_test".equals(jdbc.queryForObject("SELECT current_database()",String.class))
@@ -48,7 +58,7 @@ public final class ScopedPaidCompanyFixture implements AutoCloseable {
         jdbc.update("UPDATE billing.orders SET state='PAYMENT_VERIFIED',version=version+1 WHERE id=?",order);
         subscription=jdbc.queryForObject("SELECT subscription_id FROM billing.subscription_periods WHERE order_id=?",UUID.class,order);
         event=jdbc.queryForObject("SELECT id FROM billing.provisioning_outbox WHERE subscription_id=?",UUID.class,subscription);
-        token=jdbc.queryForObject("SELECT billing.claim_provisioning_event(?)",UUID.class,event);
+        if(claim)token=jdbc.queryForObject("SELECT billing.claim_provisioning_event(?)",UUID.class,event);
         if(activate) {
             jdbc.queryForObject("SELECT billing.record_provisioning_readiness(?,?,true,?,lpad(?,64,'0'),lpad(?,64,'0'),?)",
                 String.class,event,token,UUID.randomUUID(),"a","b",UUID.randomUUID());
@@ -67,10 +77,10 @@ public final class ScopedPaidCompanyFixture implements AutoCloseable {
             jdbc.execute("ALTER TABLE billing.provisioning_readiness_evidence DISABLE TRIGGER billing_readiness_evidence_immutable");
             try {
                 jdbc.update("DELETE FROM billing.financial_audit_details WHERE order_id=?",order);
-                jdbc.update("DELETE FROM billing.provisioning_readiness_evidence WHERE subscription_id=?",subscription);
-                jdbc.update("DELETE FROM billing.provisioning_outbox WHERE subscription_id=?",subscription);
+                if(ownsSubscription){jdbc.update("DELETE FROM billing.provisioning_readiness_evidence WHERE subscription_id=?",subscription);
+                jdbc.update("DELETE FROM billing.provisioning_outbox WHERE subscription_id=?",subscription);}
                 jdbc.update("DELETE FROM billing.subscription_periods WHERE order_id=?",order);
-                jdbc.update("DELETE FROM billing.subscriptions WHERE id=?",subscription);
+                if(ownsSubscription)jdbc.update("DELETE FROM billing.subscriptions WHERE id=?",subscription);
                 jdbc.update("DELETE FROM billing.payment_transactions WHERE id=?",transaction);
                 jdbc.update("DELETE FROM billing.payhere_retrieval_evidence WHERE id=?",evidence);
                 jdbc.update("DELETE FROM billing.payment_attempts WHERE id=?",attempt);

@@ -15,9 +15,9 @@ import static org.mockito.Mockito.*;
 class FencedRuntimeCredentialAuthorityTest {
  static final Instant NOW=Instant.parse("2026-12-01T00:00:00Z");
  static final class Fence implements TenantOperationFence {
-  final AtomicInteger closed=new AtomicInteger();volatile boolean valid=true;
+  final AtomicInteger closed=new AtomicInteger(),checks=new AtomicInteger();volatile boolean valid=true;
   public Preparation prepare(TenantContext context){return remaining->acquire(context,remaining);}
-  public Lease acquire(TenantContext context,Duration remaining){return new Lease(){boolean done;public boolean current(){return valid&&!done;}public void close(){if(!done){done=true;closed.incrementAndGet();}}};}
+  public Lease acquire(TenantContext context,Duration remaining){return new Lease(){boolean done;public boolean current(){checks.incrementAndGet();return valid&&!done;}public void close(){if(!done){done=true;closed.incrementAndGet();}}};}
  }
  static final class Repository implements RuntimeCredentialRepository {
   EncryptedCredential stored;volatile boolean active=true,draining;final AtomicInteger reads=new AtomicInteger();
@@ -52,6 +52,15 @@ class FencedRuntimeCredentialAuthorityTest {
   try(var lease=authority.authorize(new TenantContext(tenant),Duration.ofSeconds(2))){
    var valid=repository.stored;byte[] changed=valid.ciphertext();changed[0]^=1;repository.stored=new EncryptedCredential(valid.binding(),valid.keyVersion(),valid.nonce(),changed);
    assertFalse(lease.current());assertFalse(lease.active());
+  }
+ }
+ @Test void combinedBorrowValidationChecksOneFreshFenceAndRejectsDrain()throws Exception{
+  var keys=new TenantCredentialCipherTest.Keys("hich_erp_test",CredentialBinding.Purpose.RUNTIME);var cipher=new TenantCredentialCipher(keys,Clock.fixed(NOW,ZoneOffset.UTC));var fence=new Fence();var repository=new Repository();var tenant=new TenantId(UUID.randomUUID());repository.stored=issue(cipher,tenant);
+  var authority=new FencedRuntimeCredentialAuthority(fence,repository,cipher);
+  try(var lease=authority.authorize(new TenantContext(tenant),Duration.ofSeconds(2))){
+   int before=fence.checks.get();assertTrue(lease.activeAndCurrent());assertEquals(before+1,fence.checks.get());
+   repository.active=false;repository.draining=true;assertFalse(lease.activeAndCurrent());assertTrue(lease.current());
+   repository.active=true;fence.valid=false;assertFalse(lease.activeAndCurrent());
   }
  }
  @Test void runtimeAssemblyRejectsMigrationKeyAuthority()throws Exception{

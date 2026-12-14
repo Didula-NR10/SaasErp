@@ -1,5 +1,431 @@
 # Phase 07 — accepted security design and Stage 02A register
 
+## Current handoff - revised local launch acceptance
+
+Updated 2026-12-14 UTC. **PASS - revised local launch acceptance.** Final secret scan of
+the exact 212-file feature staging manifest PASS, zero findings; scanner rules
+and allowlists unchanged. This owner-approved acceptance is for
+**20 concurrent users globally**, within the operating assumption of **at most
+ten staff/company**. It does not accept 100-user capacity, install V49, enforce
+the staff quota, authorize production deployment or start Phase 08.
+
+| Launch cohort | Sustained evidence | Successful ops/s | Errors / missed ticks | Read / write p95 | Overall p99 |
+| --- | --- | --- | --- | --- | --- |
+| 2 companies x 10 active staff | 120s warmup + 600s measure; 12,000 measured operations | 20 | 0 / 0 | 45.01 / 45.26 ms | 209.11 ms |
+| 20 companies x 1 active staff | 120s warmup + 600s measure; 12,000 measured operations | 20 | 0 / 0 | 40.79 / 40.96 ms | 61.80 ms |
+
+Both cases had zero warmup errors, leakage/corruption or deadlocks. Each
+reconciled all 2,880 successful writes including warmup and closed its fixtures.
+The concentrated case used four physical reservations; maximum fanout used
+20/24 physical and 20/25 generations, one physical/company. The earlier
+40-user/10-company sustained PASS and 20-user/10-company short PASS are reused.
+This covers the realistic fixed-cohort launch distribution extremes without
+reopening discovery; operating at 20 leaves 50% throughput/concurrency headroom
+below the verified40 cohort. Original rate (one operation/user/second), 80/20
+read/write mix, read p95<=500 ms, write p95<=1000 ms, overall p99<=2000 ms and
+error fraction<=0.005 remain unchanged.
+
+**Final integrated Maven: 840 tests PASS, zero failures/errors/skips, 93 suites.**
+Independent source/report audit covers all 84 required source test classes.
+The sole remaining source test class, **TenantIdleReclamationPostgresTest**,
+was explicitly deferred by the owner on 2026-12-14 to the mandatory V49
+expansion gate. The local command used only its uniquely checked tag; no other
+exclusions were authorized or applied. Assertions are intact, and expansion CI
+still runs it without exclusion. All test source, including this class, compiled.
+One clean offline integrated verify ran with freshly generated authenticator
+test certificates and existing caches. Earlier closure focused checks 37/37
+and new policy checks 6/6 PASS are retained; affected guards 106/106 PASS, with
+the final changed harness/credential guard suite 11/11 PASS.
+
+**Artifact execution boundary PASS:** separate UID, restricted web startup,
+privileged file denial, invalid/conflicting mode rejection, no web migrations,
+closed environment and credential-log checks. The initial restricted startup
+failed; its standard cleanup discarded detailed startup logs. One diagnostic
+recheck, differing only by private failure-log retention, passed every original
+assertion against the unchanged artifact without application, security or
+resource changes. The initial cause was not reproduced; both outcomes and
+assertion-equivalence proof are retained rather than hidden.
+
+**Integrity and cleanup PASS:** both databases retain identical before/after
+platform V48 / billing V35 history digests. Original applied source pins match;
+all 85 packaged migration files match source byte-for-byte. The artifact has
+no V49 migration or test-only helpers/private test key. Final source (494 files)
+and all 85 original capacity-evidence files are unchanged through verification.
+Final audits show zero owned schemas, staff/owner accounts, memberships, roles,
+operation contexts, companies, generations, physical reservations, queues,
+budgets, live worker backends or remaining owned work. Existing historical
+worker identity metadata is retained by design; it carries no live budget or
+owned fixture state and was not deleted to satisfy the audit.
+
+Installed policy remains **2 physical/company, 24 global tenant physical, one
+runtime control and one worker control**, with 12 in-flight/company, 25
+generations, queue64 and two-second acquisition deadline; PG max100/reserved3
+unchanged. Runtime assembly now defaults to that installed V48 policy. The
+prepared 8/company/two-runtime-control graph needs explicit
+`app.tenant-runtime.expansion-approved=true` and the installed expansion
+migration; otherwise it fails closed. Source-level fair reclamation and central
+checkout improvements are preserved. No applied migration or installed limit
+was changed. The harness company bound was corrected to min(users,25) solely
+to permit the twenty-company launch check within the existing generation cap.
+
+The external interruption left exact synthetic runtime reservations. Existing
+server quiescence guards were used to reconcile one dead-owned instance before
+normal company/catalog cleanup; all counts returned to zero. The service restart
+also lost volatile Redis TLS/ACL setup: the subsequent startup-only INCOMPLETE
+result had no capacity measurement and was preserved separately. Existing
+approved restoration reused all credential/key files; their hashes remain
+unchanged. Restricted TLS identities, pinned scripts and 256 MiB/noeviction
+readiness were confirmed before the completed launch measurement. No blind
+recovery, database reset, new resource or Windows diagnostic was used.
+
+**Outstanding expansion gates - mandatory, NOT PASS:** memory safety approval,
+controlled V49/role-policy installation (8/company, 56 tenant physical, runtime
+control2 + worker1), actual V49 cross-process reclamation native regression and
+the original 100-user 1/10/25-company capacity matrix with its original rates,
+durations and SLOs. No 100-user capacity test was run or accepted in this closure.
+
+**BR-LAUNCH-STAFF-10 - separately tracked production requirement, NOT IMPLEMENTED.**
+Membership creation/invitation acceptance and reactivation do not impose a
+ten-staff quota. Listing counts are pagination and OWNER counts protect the
+last owner; neither enforces this business limit. Define owner, pending,
+suspended and invitation slot counting and enforce it atomically across all
+membership entry paths before relying on a hard production guarantee. Local
+capacity acceptance assumes the approved population; it does not waive or
+falsely certify quota enforcement. Existing hosted CI/SonarCloud, independent
+security review and production TLS/configuration gates also remain outstanding.
+
+Changed closure files: V48/default runtime assembly, fail-closed policy tests,
+matched baseline/expansion native fixtures, sole expansion test tag, capacity
+harness bound, affected strict guard and this evidence. Earlier Phase07
+implementation/preparation is preserved. Exact feature staging scope is recorded
+in [owner-stage-paths.txt](evidence/phase07-launch-closure/owner-stage-paths.txt).
+Detailed results: [launch report](evidence/phase07-launch-closure/report.json),
+[test-class audit](evidence/phase07-launch-closure/integrated-test-scope-audit.json)
+and original [capacity report](evidence/phase07-local-capacity/report.json).
+All code remains unstaged/uncommitted. No Git mutations, production deployment,
+paid infrastructure or Phase 08 work occurred. Owner-only staging/commit/feature-push commands are prepared and syntax-checked
+in the evidence directory. The report status is PASS; Codex has not executed
+those commands.
+
+### Owner commit whitespace correction (2026-12-14 UTC)
+
+The owner-staged commit check reported 176 whitespace issues across six paths.
+Two mutable defects are corrected in the working tree only: spaces on one empty
+capacity-harness line, and one extra LF outside the SQL helper's final dollar
+terminator. The applied billing V34 migration is **byte-unchanged** (SHA-256
+188fcb7d27ea87a6b29894146484b0e89d111881dc2ee78ac9d121d6a5758b5c).
+Exact-path attributes allow only its existing end-of-line blanks and those of
+two archived measured-source snapshots. Their independently pinned hashes are
+checked by CI. EOF/indentation checks remain active; no global whitespace
+setting or blanket evidence whitespace exception is introduced.
+
+The existing PowerShell file has 170 ASCII CRLF lines, not actual trailing
+spaces. Its bytes are unchanged: exact-path `-text whitespace=cr-at-eol`
+preserves the verified CRLF bytes and recognizes CR only. Spaces before CR
+still fail. Both historical evidence directories also use `-text` to prevent
+automatic checkout/staging newline conversion; other whitespace checks remain.
+No immutable migration/evidence file was rewritten or hidden by a binary diff
+attribute.
+
+Affected existing CI guard suite **17/17 PASS** (including six new exact-scope,
+hash and real-Git positive/negative checks; the existing Backend CI already runs
+this suite). Four freshly compiled capacity-harness class files match the
+840-test build byte-for-byte. All 85 migration files, 85 local-capacity evidence
+files, 32 launch evidence files and the accepted artifact remain unchanged.
+The historical source-fingerprint manifests retain their original verification
+point; they are not rewritten to pretend the formatting patch did not occur.
+The new [formatting receipt](evidence/phase07-whitespace-correction/report.json)
+records before/after hashes and behavior equivalence. SQL/function bodies are
+unchanged, no SQL was executed, and neither full Maven nor capacity was rerun.
+The 840-test and launch PASS evidence, BR-LAUNCH-STAFF-10 and mandatory100
+expansion statuses remain as recorded above.
+
+The staged index is still the owner's original 212-file staging: Codex made no
+Git mutation. The prospective working-tree check passes; the cached check still
+sees the two old mutable defects until the owner refreshes them. Use the new
+[owner refresh commands](evidence/phase07-whitespace-correction/owner-refresh.sh),
+not the archived initial-staging script that requires an empty index. These
+refresh only the formatting/guard/policy/documentation additions, validate the
+staged immutable byte hashes and run the normal cached whitespace check.
+
+## Prior local capacity discovery - expansion remains inactive
+
+Updated 2026-12-13 UTC. Owner selected the existing Windows Docker development
+machine, with no external infrastructure, production-policy change or Git mutation.
+This entry supersedes the execution direction in the preparation entry below;
+all prior valid source/security evidence and the original expansion gates remain.
+
+**Maximum verified distributed workload: 40 concurrent users, across ten companies.**
+The sustained confirmation used 120 seconds of warmup and 600 seconds of
+measurement, 24000 scheduled operations, 40.0 successful operations/s,
+0 measured errors (0.000%), read p95 100.21 ms, write p95
+101.13 ms, and overall p99 648.68 ms. Measured missed ticks:
+0; total warmup/measurement missed ticks: 0.
+Successful writes 5760 = reconciled writes 5760; zero leakage/corruption
+and deadlocks. Cleanup completed, and postflight independently confirms no
+synthetic companies, generations, physical reservations, queues or budgets remain.
+
+**Recommended launch operating capacity: 20 concurrent users.** The exact 20-user
+distributed short profile passed at 20 operations/s with no errors or missed
+ticks. It is 50% below the sustained verified concurrency, leaving room for
+host variability and ingress work absent from the native harness. This supports
+the 20-user launch capacity target within the tested native workload; it does
+not replace full web/production acceptance or certify arbitrary tenant skew.
+There are at most ten distinct staff accounts/company in the distributed tests.
+Ten companies are held constant from ten users upward; five users use five.
+
+| Distributed users | Measurement seconds | Successful ops/s | Errors | Read p95 ms | Write p95 ms | Overall p99 ms | Result |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 5 | 30 | 5.00 | 0/150 | 69.17 | 60.66 | 99.57 | PASS |
+| 10 | 30 | 10.00 | 0/300 | 53.92 | 52.37 | 61.63 | PASS |
+| 15 | 30 | 15.00 | 0/450 | 46.81 | 48.40 | 55.84 | PASS |
+| 20 | 30 | 20.00 | 0/600 | 39.21 | 39.45 | 46.52 | PASS |
+| 25 | 30 | 25.00 | 0/750 | 275.65 | 254.78 | 754.99 | PASS |
+| 30 | 30 | 30.00 | 0/900 | 95.75 | 90.55 | 160.45 | PASS |
+| 40 | 30 | 40.00 | 0/1200 | 110.60 | 111.81 | 397.90 | PASS |
+| 50 | 30 | 50.00 | 0/1500 | 165.64 | 174.80 | 371.96 | PASS |
+| 75 | 30 | 55.50 | 585/2250 | 2104.02 | 2076.84 | 2345.81 | FAIL |
+| 40 sustained | 600 | 40.00 | 0/24000 | 100.21 | 101.13 | 648.68 | PASS |
+| 50 sustained | 600 | 49.70 | 183/30000 | 1228.32 | 1240.81 | 1864.51 | FAIL |
+
+The 50-user short PASS did not sustain: the 600-second run had 183 missed
+scheduled operations (0.61%), read p95 1,228.32 ms and write p95 1,240.81 ms.
+There were no measured admission, pool or database errors in that run.
+75 users also failed its 60-second confirmation: 1117/4500 errors
+(24.82%), 56.38 successful operations/s, read/write p95
+2063.32/2065.10 ms, p99 2296.53 ms. Its measured failures separate
+into 779 admission rejections and 338 missed measured schedule ticks; pool and
+database/authority operation errors were zero. Total missed ticks 405 includes warmup.
+Escalation stopped; **100 users was not run**, as explicitly instructed.
+
+Single-company results remain separate overload evidence: 5/10 users passed
+short tests; higher single-company cohorts exceed the clarified ten-staff
+company maximum. The 50-user overload was inconsistent (30-second FAIL and
+60-second marginal PASS); 75 failed both short and confirmation runs. No
+sustained single-company rerun was performed after the distributed priority
+clarification. These results do not reduce the distributed capacity conclusion.
+
+Installed TEST policy remains **V48, 2 physical/company, 24 global tenant
+physical, one runtime control and one worker control**, with 12 in-flight/company,
+25 generations, queue64 and two-second acquisition deadline. Read-only policy
+attestation and migration version are archived. V49 and role expansion remain
+staged outside active Flyway; their memory gate is still OPEN. No security,
+workload rate, 80/20 mix, SLO, role or applied migration was changed.
+
+Measured bottleneck: at failing distributed75, the instrumented central control
+checkouts consumed at least 95.5% of the single control connection; this excludes
+one additional identity check/operation. Control checkout waits averaged
+38-45 ms, physical holding averaged 275.75 ms, and Hikari acquisition
+averaged 58.56 ms. There were 20/24 global physical reservations and
+24 queued pool requests at peak. At most eight staff/company means the
+12/company admission cap cannot cause these distributed rejections; backlog
+reaches the global bounded outstanding admission. Aggregate engine CPU averaged
+17.8% across twelve reported processors, so aggregate CPU exhaustion was
+not observed. Reserved connections are not identical to active connections:
+restricted monitoring hides backend states. At the passing sustained tier,
+Little's law estimates 1.10 average actively held tenant connections from
+27.47 ms mean holding, compared with 20 peak reservations; this is an
+estimate, not an observed active/idle split. Fair reclamation and control
+optimizations prepared previously are preserved without further application changes.
+
+Sustained resources: peak workspace cgroup 2346.2 MiB, Redis
+1.9 MiB with zero evictions, minimum Docker-VM MemAvailable
+1548.3 MiB (required reserve 512 MiB). Host observation records
+5 swap-out pages, 474 swap-in pages, pre-existing
+swap 787.5 MiB; workspace OOM and OOM-kill deltas zero.
+Gross PostgreSQL transaction rate 1280.81 transactions/s includes control
+checks and warmup, not just business operations; rollback delta 0,
+physical blocks read 10, temp bytes 0. Redis INFO CPU
+indicates approximately 0.43% of one CPU core. Direct PostgreSQL/Redis
+container CPU/RSS and backend private/shared memory were unavailable without
+Docker access or extra privileges. These discovery observations do not approve
+the inactive expansion memory gate.
+
+Future sizing is **estimated, not verified or authorization to change limits**.
+At unchanged one-operation/user/second intensity:
+
+| Users | Minimum companies | Linear engine busy cores | Cores at 70% utilization | Tenant connection planning floor | Control connection planning floor | RAM planning allowance |
+| --- | --- | --- | --- | --- | --- | --- |
+| 100 | 10 | 2.85 | 5 | 4 | 2 | 8 GiB |
+| 1000 | 100 | 28.50 | 41 | 40 | 19 | 16-32 GiB |
+
+Connection floors use mean holding/control service divided by 70% utilization;
+control demand is a lower bound because identity and some maintenance checkouts
+were not timed. They omit burst and tenant-retention effects. RAM values are
+unverified budgeting allowances, not measured minimum requirements: backend
+incremental memory and production working sets remain unknown. At 1,000 users,
+at least 100 companies are needed, exceeding the installed 25 resident-generation
+ceiling; faster hardware alone cannot establish acceptance under unchanged
+policy. No hardware purchase or external hosting is proposed for current launch.
+
+Only test-harness discovery parameterization/observability changed in this task:
+`Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/Phase07Capacity.java`.
+Original 100-user acceptance modes retain their rate, durations, SLOs and thresholds.
+Observational class copies were compiled into a disposable test classpath;
+production source remained unchanged. Their exact observation patch, source
+snapshots/hashes and runner files are archived for review. Java compilation PASS;
+affected credential/pool harness guards **10/10 PASS**. Earlier unaffected
+23 focused and 101 guard PASS evidence is reused. No Maven suite was rerun.
+
+Evidence: [machine-readable report](evidence/phase07-local-capacity/report.json),
+raw per-case results/CSVs and cleanup markers in that directory, policy/preflight/
+postflight attestation, host observations and test-only instrumentation manifest.
+**Local discovery is complete; overall Phase 07 acceptance remains OPEN.**
+The original 100-user 1/10/25-company acceptance, inactive expansion memory gate
+and final integrated verification remain future expansion gates. No Phase 08
+work or Git mutations occurred; owner Git commands remain withheld until the
+original local acceptance gate passes.
+
+## Previous handoff — source release prepared, memory installation gate still open
+
+Updated 2026-12-13 UTC. This section supersedes earlier preparation/status notes;
+retain the sections below as historical evidence. **Source preparation is now
+complete. No increased policy has been committed to either existing database.**
+No local memory workload, Windows retry, production operation or Git mutation
+was run during this completion. Overall Phase 07 acceptance remains **OPEN**.
+
+| Current prepared policy | Bound |
+| --- | --- |
+| Physical/company, across processes and generations | 8 |
+| Tenant physical/deployment database | 56 |
+| Runtime control / dedicated worker control | 2 / 1 |
+| Central / worker connection budgets | 8 / 4 |
+| Application total / maintenance / superuser reserved at PG max 100 | 71 / 12 / 3; 14 further slots |
+| In-flight/company / generations / queue / acquisition deadline | 12 / 25 / 64 / 2 seconds |
+
+Implementation now includes FIFO demand bounded to 64 requests, one outstanding
+request/company, and owner rotation across candidate pools. Normal checkout
+cannot bypass an older requesting company. Owners exclude in-progress/new
+acquisitions, take only a connection Hikari returns as idle, and preserve other
+active borrowers from the same pool. Each eviction first claims an existing
+server-bound physical UUID over the central control identity. A serialized
+claim counter preserves two retained slots/company even across concurrent
+owners. Claims never expire into free capacity: their FK disappears only with
+the physical reservation, whose existing server-side backend-death check must
+succeed. No new tenant SQL privilege, client-supplied PID binding, backend
+termination authority or credential bypass was introduced. Actor crashes and
+uncertain closure remain charged and fail closed.
+
+The combined fresh ACTIVE/current check removes one repeated fence/key/envelope
+validation at each borrow boundary; post-commit current checks, server bind and
+commit fences, key authentication, role validation and connection-state resets
+remain. No throughput/SLO improvement is claimed until the gated smoke runs.
+
+The complete staged migration is
+`infrastructure/phase07/pending/V49__bounded_physical_capacity.sql`, intentionally
+outside Flyway until memory PASS. Additive administrator installation
+`infrastructure/postgres/21_configure_tenant_resource_policy.sql` fingerprints
+the predecessor, changes runtime role issuance to eight, and raises only
+attested already-issued runtime roles from two to eight. Missing/altered roles
+reject installation; LOGIN, passwords, expiry, migration role limit one,
+function ownership, ACL and security settings remain unchanged.
+Existing applied migration source bytes, including V39/V48, were not edited.
+Runtime assembly, TEST assemblies, physical bounds and native/CI guards match
+the prepared policy. Only attested TEST memory mode selects the old two-slot
+pool/one-slot runtime control before installation; no production flag raises
+limits or disables a security control.
+
+Locally verified source evidence:
+- Authority suite **9/9 PASS**, pool suite **14/14 PASS**, including active-only,
+  mixed active/idle and checkout/reclaim races: **23/23 focused tests PASS**.
+  All native probes compile with the ordinary test compilation. Final log:
+  `/tmp/phase07-resource-final-assembly.log`. The capacity fixture now routes
+  credential/key reads through the same bounded control pool as production.
+  Test teardown stops pool adders before role revocation to avoid creating
+  ambiguous unbound reservations during cleanup; final native-probe compilation
+  is recorded in `/tmp/phase07-resource-memory-cohort-compile.log`.
+- Four affected CI/security guard suites: **23/23 PASS**; final log
+  `/tmp/phase07-resource-source-ready-guards.log`.
+- Additional Backend-workflow foundation guard: **78/78 PASS**;
+  `/tmp/phase07-resource-workflow-guards.log`. Total affected local Node guards:
+  **101/101 PASS**. Its historical Git-proof checks use the existing full local
+  history; this valid result is reused rather than transferring Git state or
+  rerunning those unchanged proofs on the source-only isolated archive.
+- Pure memory-budget boundary checks PASS (71-slot budget, exact 512 MiB boundary,
+  one-byte deficit, PG cgroup cap, swap/OOM, missing plateaus, reconciliation,
+  and flat/unmeasurable growth). Source digest calculation PASS.
+- PostgreSQL compiled the staged SQL and exercised FIFO blocking, bounded
+  admission, duplicate physical-claim rejection, the retained floor and
+  runtime bypass denial in a private TEST transaction. The administrator
+  installer rejected the restricted migrator. **The transaction was rolled
+  back and absence of the new objects was confirmed; this was source checking,
+  not installation or capacity evidence.**
+- Every Linux shell helper and extracted CI bootstrap body passed syntax checks;
+  Python AST/LF checks and cgroup helper execution passed. This workspace has
+  neither Docker nor the full Python JSON standard library, so Docker build/
+  Compose startup and full host orchestration remain unexecuted. The host and
+  image preflights require/test full Python before creating the environment.
+
+The single deployment/execution command, from the transferred source root on
+an isolated Linux host, is:
+
+```bash
+bash infrastructure/phase07/isolated/deploy.sh
+```
+
+Exact starting requirements: native Linux x86_64, **8 vCPU, 16 GiB RAM, at least
+40 GiB free SSD space for source/Docker/cache**, cgroup v2 with enforced memory
+limits, local Unix-socket Docker Engine and Compose v2, full Python 3 standard
+library and OpenSSL. No Windows/Desktop/remote Docker transport is used. Prefer
+an existing host; no paid resource has been requested or created. Containers
+are bounded to runner 8 GiB, PostgreSQL 4 GiB and Redis 384 MiB, with container
+swap allowances disabled. Redis data remains capped at 256 MiB/noeviction.
+The earlier 32 GiB suggestion is not a required or measured minimum.
+
+Use the source archive/transfer procedure in the historical Linux preparation
+entry, preserving all unstaged/untracked source and excluding secrets, .git,
+existing state/volumes and generated target directories. No production data or
+existing credentials are transferred. Fresh synthetic credentials, purpose
+keys, PostgreSQL capabilities and Redis TLS/ACLs are created automatically.
+The isolated DEV database exists only for bootstrap/cross-database denial tests;
+there is one active TEST application deployment during capacity verification.
+
+`deploy.sh` refuses an existing isolated project/state/volume and records image
+IDs and original migration hashes. It bootstraps through V48, creates synthetic
+security fixtures and runs exactly one host-coordinated memory gate. SQL-derived
+bound/live/creating connection counts are atomically timestamped by the harness;
+the collector uses cgroup charges and real host MemAvailable, **not smaps or
+other processes' cmdline**. Memory mode alone establishes two and then 24
+connections using ordinary fenced, read-only runtime operations before its
+timed 100-user workload; this avoids relying on a failing baseline cold start
+to populate the required cohorts. Smoke/matrix cold-start behavior is unchanged. It correlates two- and at-least-20-backend plateaus,
+requires all 24 baseline reservations to be reached, doubles incremental
+aggregate growth, and budgets up to all 71 application slots. It requires
+512 MiB remaining in both host and PG cgroup, no swap growth/OOM and confirmed
+fixture closure. Reports include actual PG settings and required host/PG bytes
+when a real deficit is measured. Execution/missing-measurement failures are
+separate from memory insufficiency. The PASS is tied to source/policy SHA-256;
+changed source cannot be installed under stale approval.
+
+On memory PASS the **same command** activates V49 in the disposable source copy,
+installs matching role issuance, runs focused unit/native reclamation, isolation,
+noisy-tenant and resource regressions plus guards, and then runs one-company
+and 25-company smoke. Only smoke PASS enables the full original 100-user
+1/10/25-company matrix (120-second warmup + 600-second measurement/case), final
+integrated Maven verify, restricted web execution boundary and migration hash
+check. Original 80/20 workload, scheduled 100 operations/s, latency/error limits,
+overload, security and reconciliation requirements are unchanged.
+
+Reports/logs are under `infrastructure/phase07/isolated/state/`:
+`deployment-result.json`, `memory-report.json`, per-stage logs,
+`acceptance/companies-{1,10,25}.txt` and CSVs, and
+`acceptance-result.json`. Any failed command stops the chain. A private, fsynced
+TEST catalog before-state journal supports scoped cleanup only after its
+recorded process has ended; missing/failed cleanup cannot produce memory PASS.
+No existing containers, volumes or database backups are removed/restored.
+The same staged memory/role policy setup is wired into Backend CI before tests.
+
+Remaining executable acceptance gates: actual Linux container build/bootstrap,
+memory PASS, positive administrator install, native separate-JVM mixed-pool
+reclamation and live-close denial, smoke, full matrix, integrated Maven and
+execution boundary. They are automated, not passed or waived. Existing valid
+unaffected evidence is reused. Hosted CI, independent adversarial review and
+production-equivalent certification remain production gates; no Phase 08 work
+or production deployment is authorized. Owner Git commands remain withheld
+until local acceptance PASS, as instructed.
+
+---
+
 Date: 2026-12-04 UTC. Canonical Stage 02A design/handoff.
 
 **Status: conditionally approved architecture; Stage 02A documentation complete for owner review.**
@@ -412,7 +838,7 @@ do not multiply 38 by process count without explicit budget review. Startup/admi
 must reject incompatible capacity; local limits and approximate role connection
 limits alone do not establish a deployment-wide bound.
 
-Proposed tenant pools: 12 live/draining generations, maximum 2 each, minimum idle
+Proposed tenant pools: 25 live/draining generations, maximum 2 each, minimum idle
 0, at most 2 connections/company across generations; lazy construction, idle-only
 eviction and confirmed physical closure before capacity reuse. Queue at most 64
 operations with an initial 2-second admission deadline. No shared fallback or
@@ -1440,7 +1866,7 @@ The existing legacy provider/fixtures remain regression controls; a separate run
 purpose provider implements the new generation-aware Hibernate contract, with no
 shared credential fallback. Existing central authentication/billing routes stay intact.
 Limits are exactly the provisional design ceilings: 24 physical tenant connections,
-12 live/draining generations, 2 physical/company across generations, max 2/pool,
+25 live/draining generations, 2 physical/company across generations, max 2/pool,
 minimum idle 0, bounded queue 64 and total admission deadline 2 seconds. Global
 admission must use a deployment coordinator, including active/draining/creating
 sessions. Reservations are not silently reclaimed on TTL/connection loss before
@@ -1530,7 +1956,7 @@ and session user are obtained server-side. Deployment instance claims enforce
 aggregate central/worker/control ceilings 8/4/2 and PostgreSQL capacity for 38 plus
 12 maintenance/headroom connections in addition to reserved server connections.
 Physical reservations include creating/active/draining sessions: 24 deployment-
-wide, two/company across generations; generation budget is 12 live/draining pairs,
+wide, two/company across generations; generation budget is 25 live/draining pairs,
 with at most two generations/company. Admission queue is 64 and caller deadline
 is two seconds. Pool creation is single-flight; eviction is idle-only. Separate
 processes must use the same coordinator database, never local counters alone.
@@ -2716,3 +3142,1356 @@ git diff --cached --check
 git commit -m "feat(tenant): add registry and safe resource initialization"
 git push origin HEAD:refs/heads/feat/tenant-provisioning
 ```
+
+## Stage 04–06 execution register — 2026-12-12
+
+**BLOCKED — implementation present; native integrated acceptance incomplete.**
+This supersedes the earlier protocol-only implementation checkpoint. Stage 03
+hosted CI is owner-confirmed green; no new hosted run is claimed. No production
+activation, Git mutation or Phase 08 work has occurred.
+
+### Implemented execution and authorization
+
+The standalone UID-10003 worker now uses `JdbcTenantProvisioningStore`, persistent
+PostgreSQL claim/attempt/generation records, the accepted credential authorities,
+actual scoped Flyway execution, committed disable/quiescence, strict native schema
+inspection, bounded retry, durable quarantine and immutable activation receipts.
+The consumer and issuer each use one bounded connection. No central migrator
+credential is accepted by this worker. Its launcher scrubs inherited environment;
+purpose/database-bound private key files require exact ownership and permissions.
+
+Atomic finalization composes current billing eligibility, completed migration
+inspection, fixed tenant-owned grants, runtime activation, exact hostname
+publication, resource readiness, existing outbox acknowledgement, audit and the
+original exact 720-hour allocation in one PostgreSQL transaction. A suspended
+purchaser follows the existing REVIEW contract. Verified renewals use the existing
+financial event and rotate runtime credentials through fixed capabilities.
+
+The runtime service binds a trusted server session, current membership,
+permission, MFA, paid period, product readiness and credential generation on the
+actual tenant connection. Authority locks, a deferred commit check and server
+transaction timeout fence revocation/expiry. Dynamic host publication retains
+exact HTTPS Host/Origin validation. This graph is opt-in; production activation
+remains disabled. The tenant Hibernate provider is kept inside the resource
+service, preserving the existing central persistence unit.
+
+The explicit tenant bundle contains immutable V1 plus V2 only; its independent
+SHA-256 is `befc2cfa91b5a051222e9ae279ce500291d8264440785d7ff4c6ec505f61d051`.
+No clean/repair, recursive tenant root, automatic nontransactional migration,
+customer-schema adoption or self-approved recovery path was added.
+
+### Actual service and migration state
+
+The owner reported PASS for the original Stage0406 installation, backend
+attestation correction and strict-inspection/TOAST correction. Restricted local
+migrators subsequently applied additive platform V41–V47 and billing V33–V35 in
+both preserved databases and passed their compatibility checks. All these applied
+migration bytes are now immutable. Original migration contents remain unchanged.
+
+The preserved PostgreSQL verification cluster is
+`sonar-6276bd6cbde1477fadc6df7bd80546c3`, endpoint `172.18.0.5`, PostgreSQL 17.12,
+max_connections 100. Local native PostgreSQL uses the accepted explicitly pinned
+isolated test transport; production connectors require verify-full TLS. The
+accepted Redis service remains TLS-only for these fixtures, 256 MiB/noeviction,
+with existing scoped credentials, namespaces and private CA. No Redis update was
+performed in this continuation.
+
+The latest native run failed **before provisioning acceptance**: the corrected
+cleanup reached `DROP ROLE` and PostgreSQL returned SQLSTATE `2BP01` because the
+second retained runtime role still had `CONNECT` on `hich_erp_test`. The
+read-only inventory identified the exact grantor as
+`hich_security_owner_test`. It covered both retained fixture IDs
+`04a00000-09bc-43bf-9637-65b44dd7c5ff` and
+`04a00000-465d-474d-b7e8-c5a87edcad73`, their six disabled/quiescent roles,
+database and object ACL grantors, six `hich_dev`-granted memberships, four
+global owner default-ACL dependencies, tenant-schema dependencies, and the
+`tenant_admission` dependencies of both migration roles. The only fixture
+database ACL was `CONNECT` for the second runtime role, granted by
+`hich_security_owner_test`.
+
+The unapplied test-only script 16 now revokes that exact database privilege
+inside a private SECURITY DEFINER helper running as its actual grantor, before
+any fixture role is dropped. It checks for unexpected database ACLs, memberships,
+default ACLs and role dependencies; validates the roles are disabled and
+quiescent; and retains only a narrowly preflighted `DROP OWNED ... RESTRICT` for
+the two verified global default-ACL objects. It does not use broad `DROP OWNED`
+or unrestricted `CASCADE`. The earlier record-alias error is corrected. The
+helper's EXECUTE privilege is not granted to test-control, API, issuer,
+consumer or PUBLIC identities. Applied migrations, scripts 10/14, script 15,
+execution capabilities and `hich_erp` remain unchanged.
+
+### Partial execution-fence installation and scoped resume — pending
+
+Script 15 installs the remaining registered-tenant downstream DDL/history fence.
+The protected functions validate actual login/PID/backend-start, current claim,
+generation and a non-renewable server deadline. History guards reject arbitrary
+mutation; strict inspection accepts only their exact function/types/names.
+V47 starts the 15-second budget before credential and connection acquisition;
+Java propagates that same absolute budget. The separate raw job-login test does
+not use the Java migration watchdog.
+
+Owner execution of the original wrapper partially succeeded. Read-only native
+inspection of both databases confirmed:
+
+| Database | Actual installed state |
+| --- | --- |
+| `hich_erp` | Both event triggers enabled; trigger functions owned by `hich_security_owner_dev`, event triggers owned by `hich_dev`; strict execution inspector installed. This committed installation is preserved. |
+| `hich_erp_test` | Neither event trigger nor event-trigger function installed; previous inspector and script-14 cleanup still installed. Both retained synthetic QUARANTINED fixtures remain. Test validation rolled back. |
+
+Both databases retain platform V41–V47 and billing V33–V35 with matching applied
+checksums. Actual function-body SHA-256 evidence:
+
+- Committed development inspector:
+  `861930112a1dca504f0392d71d968f04e3c21fbbe093c8b7aee1171997cc2112`.
+- Committed DDL/history event functions:
+  `40aadf67aa02a8eefbb74ef0b31fb79112ef9d349bec00642b0df08a3c526930`,
+  `70a70134270f638d12239956f20b6588bbcfe165717cd6c70e3f6cd9fdfe3e7d`.
+- Unfinished test inspector:
+  `6be1bb659c0eab7a82d87bcbb98e161a8d8eead089bf275aa7ab3a3f5e653c2d`;
+  previous test cleanup:
+  `8abcc8ca673692bf24f3d8486c1b31d152a1a70edf4ce93a7d65c125985867e1`.
+
+The unsupported operation was reproduced directly on PostgreSQL 17.12 inside a
+rolled-back transaction:
+
+```sql
+REVOKE USAGE ON SCHEMA tenant_admission
+FROM hich_t_m_04a0000009bc43bf963765b44dd7c5ff_g1
+GRANTED BY hich_security_owner_test;
+-- SQLSTATE 0A000: grantor must be current user
+```
+
+Object ACL revocation cannot impersonate a different grantor with this clause.
+The failed cleanup was running as `hich_dev`; the grants were issued by
+`hich_security_owner_test`. The correction executes fixed revocations as the
+issuing owner through the private helper, without SET ROLE, arbitrary SQL,
+additional external grants or weakened fixture scope. Only unapplied script 16
+was corrected; no applied migration or committed capability was edited.
+
+The consolidated owner-only `/tmp/phase07-stage0406/Recover-ExecutionFence.ps1`
+pins the corrected script 16
+(`d9ecbfb59e244c1abf3e75be7e3974eb4ff1bff4d1ae28767782cc773c66d247`), the
+complete install candidate
+(`f02dc0791512dcfa56a90732610691842dec1f6cb93487da15f40dd1f3f2fded`), and the
+rollback candidate
+(`1a1215e4fb2093fa8d37a522c32ef73df258969229c0129e252e7253cbf41b68`), as well
+as the unchanged applied script 15 and execution-capability bytes. Its read-only
+preflight checks both fixture role/ACL/grantor/membership/default-ACL/dependency
+inventories together. It validates the preserved container, volume, workspace
+and cluster; checks `hich_erp` read-only; verifies the exact test-database
+predecessor and fixture scope; then runs the full installation and both fixture
+cleanups inside one bounded transaction ending in `ROLLBACK`. It verifies the
+predecessor, retained fixture inventory and credential fingerprint were restored
+before installing only the unfinished test-database corrections. Read-only
+postconditions check the private helper ACLs, both event triggers and all ten
+applied migration checksums. The wrapper SHA-256 is
+`949b08ab02736d5fade44d423457e11ebe4acb5fe81e4421e70ac95fea70dfca`.
+
+Do not run the earlier `Resume-ExecutionFence.ps1` or other incremental
+installer. The updated focused provisioning guard passed **4/4**. This session
+cannot access the preserved verification Docker container (`docker` is
+unavailable); its available JDBC settings point to a different test database
+with no retained fixture roles. Therefore the target database state and the
+corrected privileged rollback transaction were not revalidated here, and no
+installation was attempted. The target's exact post-failure transaction state
+must be checked by the owner wrapper before it proceeds. Privileged rollback
+validation and the test-only installation remain owner-only and pending:
+
+```powershell
+& ([scriptblock]::Create(((docker exec --user vscode saas2-workspace-1 cat /tmp/phase07-stage0406/Recover-ExecutionFence.ps1) -join "`n")))
+```
+
+**Do not rerun the original wrapper or repeat the committed development setup.**
+The administrator credential is intentionally outside this container; no approval
+control was bypassed. After owner PASS, continue affected native regressions,
+capacity scenarios and the planned final integrated acceptance; none is waived.
+
+### Verification evidence and remaining acceptance
+
+- Focused worker/key/manifest tests: **35/35 PASS**, no failures/errors/skips.
+- Current architecture guards plus the new durable-quarantine regression:
+  **25/25 PASS**, no failures/errors/skips. Together these are 60 distinct focused
+  Java tests; they are not native integrated acceptance.
+- Affected CI/bootstrap/security/process guards: **58/58 PASS**, no skips.
+  The revised provisioning subset subsequently passed **4/4**, including one new
+  exact-grantor/helper-privacy guard (three existing cases reused).
+- All current main/test sources compile on Java 21 using cached offline Maven and
+  Linux-native storage. Applied V41–V46/V33–V35 hash preservation passed; V47 was
+  subsequently pinned after its successful application. Whitespace check passed.
+- Historical full regression retained: **807/807 Java, 115/115 Node PASS**;
+  JaCoCo **92.39% lines, 73.28% branches**. These figures precede the current
+  adapter changes and must not be reported as current integrated coverage.
+- Current native suite: **FAIL**, latest attempted run 1 test/1 cleanup error.
+  The expanded native suite is compiled but **not executed** while its cleanup
+  prerequisite and event-trigger install remain pending. No successful native
+  provisioning/activation result is claimed.
+- Current final clean integrated verification, current JaCoCo, complete source
+  secret scan, and approved capacity measurements: **NOT RUN**.
+
+Compiled native cases cover atomic activation rollback, forged principals,
+qualified cross-tenant SQL, revoked membership, commit/revocation locking, exact
+host/origin/reassignment negatives, purchaser REVIEW, expiry rollback and billing
+access, renewal, concurrent durable workers, duplicate polling, restricted-UID
+execution, noisy-tenant overload and paused raw migration-session recovery.
+Compilation is not acceptance of these cases. Further in-scope failures must be
+fixed after the administrator install; no criterion is waived.
+
+| Criteria | Evidence disposition |
+| --- | --- |
+| AC-01–04 | Accepted Stage 02 identity/privilege evidence retained; new transaction/worker native cases pending. |
+| AC-05–09 | Durable adapter, closed bundle, reconciliation/quarantine and downstream fence implemented; new native concurrency/crash/deadline/recovery acceptance pending. |
+| AC-10–12 | Atomic finalizer, current authorization and renewal integrated; rollback/race/expiry/720-hour native cases pending. |
+| AC-13–15 | Exact publication/routing, scoped pool/Redis foundations and audit bindings retained/extended; new native acceptance pending. |
+| AC-16 | Owner SLO below; no measurements executed. |
+| AC-17 | 25 affected Java architecture/new-case checks and 58 CI/security guards passed; final clean integrated run pending. |
+
+### Owner-approved AC-16 capacity contract
+
+Run **100 concurrent authenticated users**, evenly distributed across **1, 10,
+25 companies**, with **120-second warm-up plus 600-second sustained workload per
+scenario**. Read p95 <=500 ms; write p95 <=1000 ms; overall p99 <=2000 ms;
+unexpected errors <=0.5%, counting normal admission rejections as failures.
+Deliberate overload is separate. Require zero leakage, corruption, deadlocks or
+limit violations; preserve existing pool/queue/cache/Redis limits. Record hardware,
+workload mix, throughput, latency, errors and resource peaks.
+
+The explicit test-only `Phase07Capacity` harness uses actual authenticated tenant
+transactions, 80% inventory reads/20% atomic writes at one operation/user/second,
+no retries, independent company markers, write reconciliation, PostgreSQL resource
+sampling, actual Redis TLS monitor identity and memory/policy sampling. It is
+outside the bounded default Maven suite. Planned commands after native stability:
+`bash /tmp/phase07-stage0406/capacity.sh smoke`, then one full
+`bash /tmp/phase07-stage0406/capacity.sh acceptance` (36 minutes). Neither command
+has been executed. Local measurements will remain provisional; production-
+equivalent capacity validation remains a release gate.
+
+### Preservation and independent gates
+
+All ten original findings remain OPEN pending independent review. Production
+DNS/TLS/ingress/direct-backend posture, key custody/delivery/recovery, named
+approvers and recovery permission assignments remain explicit gates. Automated
+tests cannot substitute for human approval. No new recovery permission was
+inferred. The documented retained-ref/full-history Gitleaks limitation remains;
+a scoped source scan must never be substituted for historical PASS.
+
+The accepted 34 fingerprints/30 reviewed findings/48 historical proof objects
+remain the existing evidence baseline. No history/staging/remote mutation was
+performed. Read-only inspection still shows all three original stashes:
+`56e385d0c360953d80128f9e90d400fdc662a3a5`,
+`1685b8b2a1fb2347a60da981f993a785cfe2558d`,
+`c5f1093ae0227569b674898dc4c7afd0549ffa7a`.
+Synthetic test catalog state is restored to each fixture's captured entry values;
+earlier failed fixture cleanup changed isolated test publication timestamps, so
+byte-exact recovery of those original test timestamps is not claimed. Production
+catalog/customer data was not modified by these fixture operations.
+
+### Exact changed paths and owner Git handoff
+
+All implementation changes remain unstaged/uncommitted. The following inventory
+is the current review scope; commit/push are **not recommended while acceptance
+is blocked**. After engineering acceptance and owner review, the owner can run
+this complete PowerShell command from the repository root on the existing feature
+branch. It refuses a different branch and checks each Git result.
+
+```powershell
+& {
+    if ((git branch --show-current) -ne 'feat/tenant-provisioning') { throw 'Expected feature branch' }
+    $paths = @(
+        '.github/scripts/tenant-provisioning.test.mjs',
+        'Backend/src/main/java/com/saaserp/erp/config/TenantProvisioningCommand.java',
+        'Backend/src/main/java/com/saaserp/erp/config/TenantRuntimeConfig.java',
+        'Backend/src/main/java/com/saaserp/erp/platform/identity/application/PublishedTenantHosts.java',
+        'Backend/src/main/java/com/saaserp/erp/platform/tenancy/api/TenantResourceController.java',
+        'Backend/src/main/java/com/saaserp/erp/platform/tenancy/application/TenantProvisioningStore.java',
+        'Backend/src/main/java/com/saaserp/erp/platform/tenancy/application/TenantProvisioningWorker.java',
+        'Backend/src/main/java/com/saaserp/erp/platform/tenancy/application/TenantResourceQueries.java',
+        'Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcPublishedTenantHosts.java',
+        'Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantOperationFence.java',
+        'Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantProvisioningStore.java',
+        'Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantResourceQueries.java',
+        'Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/TenantMigrationExecutor.java',
+        'Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/TenantProvisioningManifest.java',
+        'Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/credential/FileCredentialMaterial.java',
+        'Backend/src/main/resources/db/migration/billing/V33__atomic_tenant_activation.sql',
+        'Backend/src/main/resources/db/migration/billing/V34__attested_worker_backend_identity.sql',
+        'Backend/src/main/resources/db/migration/billing/V35__bind_activation_evidence_to_execution_uuid.sql',
+        'Backend/src/main/resources/db/migration/platform/V41__durable_provisioning_and_activation_metadata.sql',
+        'Backend/src/main/resources/db/migration/platform/V42__tenant_transaction_authority_and_routes.sql',
+        'Backend/src/main/resources/db/migration/platform/V43__current_tenant_context_and_renewal_locks.sql',
+        'Backend/src/main/resources/db/migration/platform/V44__tenant_assurance_commit_fence.sql',
+        'Backend/src/main/resources/db/migration/platform/V45__release_ephemeral_tenant_contexts.sql',
+        'Backend/src/main/resources/db/migration/platform/V46__downstream_migration_execution_fence.sql',
+        'Backend/src/main/resources/db/migration/platform/V47__absolute_migration_step_budget.sql',
+        'Backend/src/main/resources/db/tenant-migration/foundation/V2__tenant_activation_contract.sql',
+        'Backend/src/test/java/com/saaserp/erp/platform/tenancy/application/TenantProvisioningWorkerTest.java',
+        'Backend/src/test/java/com/saaserp/erp/platform/tenancy/infrastructure/FileCredentialMaterialTest.java',
+        'Backend/src/test/java/com/saaserp/erp/platform/tenancy/infrastructure/TenantProvisioningManifestTest.java',
+        'Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/Phase07Capacity.java',
+        'Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/Phase07ProvisioningFixture.java',
+        'Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/Phase07ProvisioningPostgresTest.java',
+        'Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/Phase07WorkerProcess.java',
+        'infrastructure/postgres/09_configure_tenant_provisioning.sql',
+        'infrastructure/postgres/11_configure_provisioning_backend_attestation.sql',
+        'infrastructure/postgres/13_configure_provisioning_inspection.sql',
+        'infrastructure/postgres/15_configure_provisioning_execution_fence.sql',
+        'infrastructure/postgres/tenant_provisioning_capabilities.sql',
+        'infrastructure/postgres/tenant_provisioning_execution_capabilities.sql',
+        'infrastructure/postgres/tenant_provisioning_inspection_capabilities.sql',
+        'infrastructure/postgres/tenant_provisioning_recovery_capabilities.sql',
+        'infrastructure/postgres/tests/10_configure_provisioning_test_controls.sql',
+        'infrastructure/postgres/tests/12_configure_provisioning_workload_fixture.sql',
+        'infrastructure/postgres/tests/14_reconcile_provisioning_fixture_cleanup.sql',
+        'infrastructure/postgres/tests/16_reconcile_provisioning_fixture_acl.sql',
+        'scripts/run-tenant-provisioner.sh',
+        '.github/scripts/tenant-initialization.test.mjs',
+        '.github/workflows/backend-ci.yml',
+        'Backend/src/main/java/com/saaserp/erp/config/AuthenticationConfig.java',
+        'Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/HostPolicy.java',
+        'Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/credential/JdbcTenantCredentialControl.java',
+        'Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/ScopedPaidCompanyFixture.java',
+        'docs/tenant/phase07-stage01-security-design.md'
+    )
+    git add -- @paths
+    if ($LASTEXITCODE -ne 0) { throw 'Staging failed' }
+    git commit -m "Complete Phase 07 tenant provisioning and activation" `
+        -m "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
+    if ($LASTEXITCODE -ne 0) { throw 'Commit failed' }
+    git push origin HEAD:feat/tenant-provisioning
+    if ($LASTEXITCODE -ne 0) { throw 'Push failed' }
+}
+```
+
+    ### Continuation update — owner execution and native cleanup repair
+
+    The owner ran `Recover-ExecutionFence.ps1` and supplied a PASS transcript. Its
+    complete corrected installation/fixture-cleanup transaction rolled back
+    successfully; the script then installed only the unfinished execution fence in
+    `hich_erp_test`. It verified the committed `hich_erp` state unchanged. This
+    supersedes the preceding section's pending execution-fence installation state.
+
+    The subsequent native suite did **not** pass: all 14 cases errored during setup,
+    execution or cleanup, so no provisioning acceptance is claimed. In the retained
+    test fixtures, cleanup also needs to handle exact synthetic companies that have
+    no registry row and no owner role. Script 16 now authorizes its private
+    grantor-specific ACL helper against the exact fixture profile plus matching
+    synthetic hostname, rather than requiring a registry row. It preserves exact
+    grantor revocations, quiescence checks, scoped role cleanup, and the narrowly
+    preflighted `DROP OWNED ... RESTRICT`; it adds no broad cascade or grants.
+
+    The consolidated owner-only candidate
+    `/tmp/phase07-stage0406/Repair-Phase07-NativeCleanup.ps1` pins:
+
+    - Script 16 source: `820beb9e14276b92db1963a53d5ece8b2eb5b8fc40bbdac81f9ae094c201145a`.
+    - Rollback validation: `313e395c4d4627e8108e3f852b2290370de05594dd1e5f473996c64392e467de`.
+    - Test-only install: `739a1ce1de31f4a4fbc64d79e8ace16ad2e10d0056f2984c48e97172ef6008a9`.
+    - PowerShell wrapper: `66b7a8dff9d9c00ee811e4f347127b6bbc46379deabdfb9a0d2eebe3c2d89897`.
+
+    The wrapper verifies the preserved container/workspace/volume identity, checks
+    `hich_erp` read-only, pins the exact currently installed test predecessors,
+    validates cleanup of all scoped synthetic fixtures in a transaction ending in
+    `ROLLBACK`, checks fixture/credential fingerprints and predecessor restoration,
+    then installs only the two corrected test cleanup functions. It verifies
+    post-install function ownership/private ACLs, fixture/credential fingerprints,
+    and applied migration checksums. This new rollback transaction and installation
+    have **not** yet been run; the target container is unavailable from this
+    continuation. The updated focused provisioning guards passed **5/5** and
+    `git diff --check` passed.
+
+    Run the following only from the owner's PowerShell session to validate and
+    install this isolated test-database repair:
+
+    ```powershell
+    & {
+        $repair = & docker exec --user vscode saas2-workspace-1 cat /tmp/phase07-stage0406/Repair-Phase07-NativeCleanup.ps1
+        if ($LASTEXITCODE -ne 0) { throw 'Cannot read cleanup repair script' }
+        & ([scriptblock]::Create(($repair -join "`n")))
+    }
+    ```
+
+    Wait for its PASS before rerunning the native suite. Stages 04–06 remain
+    **BLOCKED** pending owner repair, native acceptance, approved capacity runs and
+    final integrated verification. No Git mutation, applied migration edit,
+    production activation, or Phase 08 work occurred.
+
+### Continuation update — verified installed cleanup predecessor
+
+The previous repair command failed before its rollback transaction. Read-only
+inspection of both preserved databases found the exact cause: its helper-body
+predicate expected `2c4586c5...` but the installed helper has
+`e6ecd8c6...`, and its trigger-absence predicate rejected the two enabled
+execution-fence triggers. `e6ecd8c6...` is the exact predecessor pinned in
+the successful `Recover-ExecutionFence.ps1` postcondition; the installed
+function owners, ACLs, security-definer settings, fence bodies and trigger
+targets match that committed state. The corrected wrapper requires those exact
+hashes, owners, private ACLs and enabled trigger targets in both databases.
+
+The proposed cleanup also needed column-level `SELECT` on exactly
+`platform.company_profiles(company_id,business_name)` for the NOLOGIN private
+test helper, and its dependency guard needed to recognize the migration role's
+existing `CONNECT` dependency on **only** `hich_erp_test`. No table-wide read,
+other-database dependency, broad grant or cascade is authorized. Read-only
+evaluation of the exact pending dependency guards passed for 17 retained
+synthetic fixtures. The corrected predecessor and applied-migration guards
+passed read-only in both databases; the affected independent provisioning
+guards passed 5/5; `git diff --check` passed. Full cleanup rollback and native
+acceptance remain **unverified** until the owner runs the protected command.
+
+The replacement owner-only wrapper is
+`/tmp/phase07-stage0406/Repair-Phase07-NativeCleanup-VerifiedState.ps1`
+(SHA-256 `526933b0ebc87690e4f91bff52586218650619c1cd93f46bde1ac9fe9c992725`).
+It pins script 16 `e07f84899ef0a8fdfec10aec59bc5fa8176c2475eea1c658b307fab4771aa282`,
+rollback SQL `bb52abb6cef6aff0b96547a649d2532c1fa829e250e0425ff50ab85f180983d4`,
+and install SQL `bd85a9bd1ee9e5352e7afffd24709b9841b4240fd538f094e338119cd55341e5`.
+It first runs complete scoped cleanup in a transaction ending in `ROLLBACK`,
+checks fixture and credential fingerprints and predecessor restoration, then
+installs only the two corrected isolated-test cleanup functions and the narrow
+column grant. The earlier wrapper is superseded. No protected database edit
+has been made by this continuation.
+
+### Continuation update — fingerprint attestation correction
+
+The owner ran the verified-state wrapper. Both database predecessor and
+applied-migration checks passed, but the command stopped at the pre-repair
+fingerprint, before rollback validation or installation: PostgreSQL rejected
+`text || "char"` for `pg_default_acl.defaclobjtype`. The corrected wrapper
+explicitly casts that field and every other catalog, enum and boolean
+fingerprint operand to `text`. The fixture fingerprint executed read-only
+against the preserved test database and returned a 64-digit digest. The
+credential fingerprint parsed and typechecked read-only; its `pg_authid`
+execution is restricted to the external administrator. The prior predecessor
+and migration guards had already passed; no repair was committed.
+
+The corrected wrapper is
+`/tmp/phase07-stage0406/Repair-Phase07-NativeCleanup-ValidatedFingerprints.ps1`
+(SHA-256 `7a7c0f5818cf8e60a499ec912f30c4f1cc92911f76d42e17d778710ceac3143f`).
+It pins the same script 16, rollback SQL and install SQL hashes above and
+retains complete scoped rollback validation before the test-only install.
+Native acceptance, capacity evidence and final integrated verification remain
+pending the protected repair.
+
+### Continuation update — native migration fence diagnosis
+
+The owner confirmed the corrected cleanup wrapper PASS. A focused native run
+then reached live delivery but exposed retained synthetic fixtures older than
+the provisioner key-file timestamp. The fixture recovery now selects only the
+exact `04a00000-` synthetic company ID, `Phase07 native fixture` profile and
+matching hostname, while excluding live worker claims. The first native case
+then revealed that evicting an active Hikari issuer connection before its
+network-timeout reset masked the database error. The issuer now marks its
+single connection for eviction on normal close. The next run reached Flyway.
+
+Flyway baseline hit SQLSTATE `42501`: the installed migration-history event
+trigger's security-definer function called `to_regclass` on a tenant schema
+before acquiring its scoped owner role. The additive, unapplied
+`17_correct_provisioning_history_fence.sql` compares the DDL event object OID
+against `pg_class`/`pg_namespace` instead. The first owner rollback validation
+rejected an ambiguous `IF` expression with SQLSTATE `42601`; no correction was
+installed. Both databases still have predecessor body
+`70a70134270f638d12239956f20b6588bbcfe165717cd6c70e3f6cd9fdfe3e7d`,
+the exact private owners/ACLs, and enabled history triggers. The corrected
+predecessor and postcondition assertion blocks and function body parsed
+read-only in both databases. The updated CI policy guards passed **9/9**.
+The hash-pinned owner correction remains pending; native acceptance, capacity
+and integrated verification are **not** claimed.
+
+### Continuation update — exact Flyway history key
+
+The owner reported PASS for the corrected history-fence installation in both
+preserved databases. The next focused native migration reached Flyway's
+generated history-table script and failed at its line 14 with SQLSTATE
+`42501`, `Unapproved tenant migration command`. Inspection of the cached
+Flyway PostgreSQL 12.11.0 class identified that statement as the single
+`ALTER TABLE ... ADD CONSTRAINT "flyway_schema_history_pk" PRIMARY KEY
+("installed_rank")` statement. The existing DDL start fence rejects every
+`ALTER TABLE` tag. Additive, unapplied
+`18_allow_exact_flyway_history_key.sql` permits only the exact generated
+statement for the already fenced tenant migration session, preserving denial
+of all other ALTER TABLE commands. Its strict predecessor and postcondition
+blocks and trigger body parsed read-only in both databases; affected CI
+guards passed **9/9**. The owner-only rollback-then-install wrapper is
+`/tmp/phase07-stage0406/Correct-Phase07-HistoryKey.ps1` (SHA-256
+`0fa036081ff4cc3701183ac5d461c8eccaf7bf724f6e78d24d73d5e13e0052b2`),
+pinning the script at
+`1a45f8b537051d4606936bd59e2ecb8fe47a159851f5f471dc69607e279b7ba8`.
+Its owner execution is pending. No native acceptance or capacity PASS is
+claimed.
+
+### Phase 07 final-acceptance continuation — 2026-12-13 UTC
+
+This update supersedes the earlier pending-install notes above: the owner
+reports the latest administrator repairs passed. Native fixture
+corrections now restore the exact synthetic hostname before cleanup, select the
+second purchased product before its activation, attest ingress only after
+registry reservation, and hold both worker paths at migration until external
+ingress attestation completes. The dedicated-UID child now uses only
+world-readable temporary copies of dependency jars; `/home/vscode` is not
+traversable by UID 10003. Its focused native test passes **1/1**.
+
+The latest complete native run reports **14 tests, 1 failure and 1 error**.
+The host-reassignment teardown and overlapping-product cases pass. The
+remaining concurrent-worker case exposed an actual PostgreSQL race, not a
+fixture-only failure: two independent tenant preparations concurrently issue
+`GRANT CONNECT` against the same `pg_database` ACL and one fails with
+`tuple concurrently updated`. `infrastructure/postgres/tenant_security_capabilities.sql`
+now serializes that database-wide ACL update with a transaction-scoped,
+database-keyed advisory lock. The preserved `hich_erp_test` installation still
+has the old function body; no owner/admin installer was available here to
+apply the updated capability. Do not retry native acceptance until the owner
+applies that function update to TEST. No applied migration was changed.
+
+Affected Node CI guards pass **9/9**; workspace `mvn -o -B -ntp
+-DskipTests test-compile` passes. The approved 100-user
+capacity scenarios and final integrated Maven verification remain BLOCKED
+until the native concurrent-worker acceptance passes. Prior 34/30/48 evidence,
+three stash records, applied migration checksums, and database recovery state
+were not modified or re-collected.
+
+### Phase 07 continuation — second shared-ACL race identified
+
+The owner reported PASS for `Install-Phase07-DatabaseAclLock.ps1`. Independent
+read-only inspection of `hich_erp_test` verified
+`prepare_tenant_authority(uuid)` at body SHA-256
+`f96545dbb2a82ba50d198f0b9598bad07f85ba191e521e99cca7db8b45eeed65`;
+its owner, `SECURITY DEFINER`, `proconfig`, exact ACL and effective privileges
+remain unchanged. After this install, native acceptance ran **14 tests: 13
+passed, 1 failed, 0 errors**. The remaining concurrent-worker assertion
+returned `BLOCKED` during activation.
+
+A bounded reproduction captured the underlying PostgreSQL error:
+SQLSTATE `XX000`, `tuple concurrently updated`, while granting `USAGE` on the
+shared `tenant_admission` schema to a per-tenant runtime role inside
+`manage_tenant_credential`. This is a second genuine shared-catalog ACL race,
+not a fixture failure. The capability sources now use transaction-scoped
+advisory locks for database ACL mutations and shared `tenant_admission`
+schema/function ACL mutations, including credential staging, migration
+configuration, runtime activation and revocation. No ACL grants were expanded.
+
+Fresh hosted CI already installs these sources through administrator scripts
+06 and 09 for both databases. The independent initialization guard now checks
+those includes and the shared-lock placement; the affected Node guard suite
+passes **9/9** and `git diff --check` passes. Corrected source hashes are
+`tenant_credential_capabilities.sql`:
+`a76b87c7606c3721e2fa5357aedaa9e68f10ed8ee6acf99ff85ffe26b09303b6`, and
+`tenant_provisioning_capabilities.sql`:
+`df28c1e3f9d4bd80cbbccc2e52ff20fc290a8d8d232322f90ca45fd2c7737ba2`.
+
+The TEST-only rollback-then-install wrapper is
+`/tmp/phase07-stage0406/Install-Phase07-SharedAclLocks.ps1` (SHA-256
+`91f5a7ce6f114ffcdcdaad477a3740a4ae68ed85420ef65969eef5a802cb9e34`).
+It pins the actual installed predecessor body hashes, corrected source/body
+hashes, function owner/security/configuration/ACL and effective grants. It
+validates replacement and rollback before committing only the three corrected
+functions in TEST. At this checkpoint, owner execution is pending:
+
+```powershell
+$path='/tmp/phase07-stage0406/Install-Phase07-SharedAclLocks.ps1'; if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -cne '91f5a7ce6f114ffcdcdaad477a3740a4ae68ed85420ef65969eef5a802cb9e34') { throw 'Installer SHA-256 mismatch; refusing to run.' }; & $path
+```
+
+At this checkpoint, native 14/14 acceptance, capacity smoke, approved 100-user
+scenarios and final integrated Maven verification remain **BLOCKED** pending
+this owner-only install. See the latest continuation below for subsequent
+results. Applied migrations, database recovery, the prior 34/30/48 evidence and
+three stash records remain untouched; no Git operation was performed.
+
+### Phase 07 continuation — native pass; Redis prerequisite blocks capacity
+
+The owner reported PASS for the hash-pinned shared-ACL installer. An independent
+read-only connection to the preserved TEST database verified all four installed
+capabilities at their pinned body hashes: `prepare_tenant_authority`,
+`manage_tenant_credential`, `configure_migration_step`, and
+`activate_tenant_attempt`. All retain the expected owner,
+`SECURITY DEFINER`, `proconfig`, exact ACLs and effective EXECUTE privileges;
+verification passed **4/4**.
+
+Native acceptance then passed **14/14** (0 failures, 0 errors). The required
+one-company capacity smoke did not produce an SLO result: after database fixture
+setup, its Redis monitor failed to connect to `redis:6380` (resolved address
+`172.18.0.2`, connection refused). No Redis process is running in this workspace,
+and Docker CLI is unavailable here, so no service restart or container change
+was attempted. The smoke report was not created. The approved 100-user scenarios
+and final integrated Maven verification were not run because the required smoke
+prerequisite is unavailable.
+
+No migration, privilege, or Git state was changed. Resume capacity acceptance
+only after the existing TLS Redis monitor endpoint is restored and reachable;
+then require smoke PASS before running the approved 1/10/25-company scenarios
+and one final integrated Maven verification.
+
+### Phase 07 continuation — Redis restored; capacity gate fails
+
+The owner reported PASS for the hash-pinned `Resume-Stage02FG.ps1` recovery
+wrapper (SHA-256
+`3304da5ef19317988626c22308ce6d9be0371d73e4f89cb1908d72ee7ca494c3`). The
+preserved Redis service and volume were reused. The accepted Redis recovery
+utility reapplied TLS/ACL runtime settings from the preserved credentials;
+TLS login as the restricted identity passed, and the required credential/TLS
+file manifest still matches **10/10**. The capacity monitor connected over TLS
+and verified its ACL, 256 MiB `noeviction` policy and runtime memory limit.
+No data flush, container recreation or TLS disablement occurred.
+
+Native Phase 07 acceptance remains **14/14 PASS**. The post-recovery capacity
+smoke completed 1,000 samples but **failed** its error-rate SLO: 626 rejected
+operations (**62.6%**); read p95 127 ms, write p95 121 ms, overall p99 163 ms.
+There was no observed data leakage/corruption or deadlock; successful and
+observed writes both equaled 83. This is a workload SLO failure, not a Redis
+connectivity failure.
+
+The approved 100-user scenarios were attempted:
+
+| Companies | Samples | Errors / rate | Read p95 | Write p95 | Overall p99 | Integrity |
+| ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| 1 | 60,000 | 34,754 / 57.92% | 105 ms | 105 ms | 135 ms | No leaks/deadlocks; writes matched |
+| 10 | 60,001 | 30,339 / 50.56% | 1,053 ms | 1,055 ms | 1,263 ms | No leaks/deadlocks; writes matched |
+| 25 | No completed report | PostgreSQL read timeout, followed by rejected post-run verification | — | — | — | Acceptance incomplete |
+
+The 25-company run encountered SQLSTATE `08006` / `SocketTimeoutException`
+while reserving a tenant connection, then `AccessDeniedException` during final
+write verification; it produced no SLO report. Do not treat this as fixture-only
+or a pass.
+
+That failed run left one synthetic `Phase07 native fixture` company with its
+test-mutated hostname and two modified catalog plans. A guarded cleanup restored
+the exact hostname, removed only that synthetic fixture using the existing
+fixture cleanup, and restored the V14 catalog baseline. Post-cleanup read-only
+verification found zero Phase07 fixture companies, four available products with
+provisioning disabled, eight draft plan versions and zero published versions.
+No migration or implementation files were changed.
+
+After fixture restoration and generation of the required TEST-only authenticator
+certificates, the final integrated `mvn -o -B -ntp verify` passed: **830 tests,
+zero failures, zero errors, zero skips; BUILD SUCCESS**. The earlier attempts
+without fixture cleanup/generated test resources are superseded by this result.
+
+**Overall Phase 07 acceptance: FAIL** because the smoke and 1/10-company SLOs
+failed and the 25-company scenario has no completed result. The final Maven and
+native acceptance pass do not override the capacity gate. No Git operation was
+performed.
+
+
+### Phase 07 final capacity diagnosis — 2026-12-13 (policy decision pending)
+
+**Status: BLOCKED on owner resource-policy decision; local capacity acceptance remains FAIL.**
+The accepted 14/14 native and 830/830 integrated results precede any capacity
+correction and remain unchanged. No production code, applied migration, resource
+limit, database privilege, Redis setting, or Git state was changed in this
+continuation. Diagnostic instrumentation existed only in the disposable
+`/tmp/phase07-stage0406/work/Backend` build and is not a source correction.
+
+The baseline one-company smoke had 626/1,000 errors (62.6%), 2 tenant physical
+connections, 1 generation, and a peak deployment queue of 4. The 600-second
+one-company run had 34,754/60,000 errors (57.92%) with the same physical and
+generation peaks. The ten-company run had 30,339/60,001 errors (50.56%), 20
+physical connections, 10 generations, and a peak queue of 24. Redis memory stayed
+below 1.3 MiB in these reports; zero evictions were reported. The captured
+process CPU load averaged 2.2% for the long one- and ten-company runs; peak
+cgroup memory was 2.75 GiB and 2.69 GiB, respectively. These data do not show
+PostgreSQL server capacity, Redis memory, or JVM CPU exhaustion as the cause of
+the one-company admission failures. They do not establish complete PostgreSQL
+query-plan or lock telemetry for the unfinished 25-company run.
+
+Four independent 12-second one-company diagnostics, using the identical
+100-user/one-operation-per-second mix and unchanged production limits, recorded
+measurement-window errors of 551, 544, 556, and 540 out of 1,000 samples. In the
+three classified runs **every observed rejection including warm-up** was the local
+per-company in-flight guard: 677/677, 695/695, and 671/671; global guard,
+provider, authority binding, SQL work, and commit failure counters were zero. Counts differ
+from measurement-window errors because the classifier includes warm-up. The
+instrumented successful-path mean across 530 operations was 63.29 ms for
+provider acquisition, 4.28 ms for authority binding, 0.43 ms for SQL work,
+3.25 ms for commit and 12.91 ms for release. Provider components included
+27.08 ms authorization, 17.09 ms validation, and 14.75 ms pool acquisition;
+release included an 8.70 ms current-authority check. These are elapsed means
+under contention, not standalone database query times or p95 values. The security
+checks and reset were retained. At roughly 84 ms total slot occupancy, four
+in-flight slots can complete at most about 48 operations/second for one company,
+while the approved workload sends 100/second. A mean below 40 ms would be
+required even before scheduling variation; the observed one-company error rate
+follows from the local admission policy. The workload did not serialize or retry.
+
+The 25-company case has an independent structural limit: both
+`BoundedTenantConnectionProvider.MAX_GENERATIONS` and the applied V39
+`platform.reserve_tenant_pool` function cap simultaneously live/draining
+generations at 12, while the approved scenario concurrently operates 25
+companies. Idle eviction permits churn but cannot provide 25 simultaneously
+active generations. Its prior `08006` read timeout and failed post-run
+reconciliation remain unresolved; the exact 25-company error distribution is
+unmeasured. No 25-company PASS or complete integrity claim is made.
+
+A bounded policy candidate for owner review is 12 local in-flight operations per
+company and 25 deployment-wide generations, preserving 2 physical
+connections/company, 24 physical deployment-wide, 64 queued acquisitions, and
+the 2-second deadline. Twelve local slots provide measured mean concurrency
+headroom for the one-company rate; 25 generations is the mathematical minimum
+for 25 active companies. These are **proposed ceilings, not approved changes or
+a predicted PASS**. The 25-generation correction requires an additive platform
+migration and a matching Java constant; applied V39 must remain byte-identical.
+After owner approval, implement the bounded changes, run focused regression and
+a short smoke, and diagnose any remaining control-pool or database bottleneck
+before repeating each failed capacity scenario. The separate overload test and
+all security/tenant isolation assertions remain required. No owner-only Git
+commands are recommended until the complete local capacity and final integrated
+acceptance pass.
+
+
+### Owner-approved bounded capacity policy — 2026-12-13
+
+The owner approved raising local per-company in-flight operations from 4 to 12
+and deployment-wide live/draining generations from 12 to 25. The approved
+physical limits remain 2/company and 24 globally, with 64 queued acquisitions
+and the 2-second acquisition deadline. The runtime and V48 additive platform
+migration implement the new ceilings; applied V39 remains unchanged. Earlier
+12-generation statements in the historical baseline describe the prior policy.
+The approved SLOs, independent 25-company timeout/reconciliation investigation,
+and complete capacity matrix remain acceptance gates.
+
+
+### Bounded policy implementation and verification — 2026-12-13 (capacity FAIL)
+
+The approved 12/25 change is implemented in `JdbcTenantResourceQueries`,
+`BoundedTenantConnectionProvider`, additive platform V48, the capacity monitor,
+and exact CI/unit guards. V48 replaced only `platform.reserve_tenant_pool` with
+its prior role, login, guard-lock and two-generation/company checks intact and
+its global generation threshold changed to 25. The restricted existing Flyway
+migrator applied V48 to TEST and DEV; both validated platform 49 migrations and
+billing 36 migrations. Applied V39 bytes and the 2/company, 24/global physical,
+64 queue, and 2-second limits remain unchanged. The affected pool unit suite
+passed 11/11 and the credential-pool CI guard passed 8/8. Its independent pinned
+SHA assertion now reflects the already present three-line database ACL
+serialization fix; the original 05 bootstrap hash assertion remains unchanged.
+
+The first short post-policy one-company smoke **FAILED** with 558/1,000 errors
+(55.8%), read p95 308.84 ms, write p95 328.95 ms and overall p99 456.24 ms;
+peak tenant physical=2, generations=1 and queue=12. An instrumented disposable
+build with the same 12/25 policy independently classified **680/680** failures
+including warm-up as the local in-flight guard (554/1,000 measurement errors).
+No provider, tenant SQL, commit, or global-admission failures were recorded in
+that diagnostic. With 521 successful operations, mean physical-pool checkout
+wait was 189.79 ms. Physical acquisition itself spent 3.20 ms in reset and
+about 2.12 ms in connection verification/path setup; release spent 3.22 ms in
+reset. The previously measured post-checkout current-authority validation
+(~18.6 ms), bind (~4.3 ms), commit (~3.4 ms), release current-authority check
+(~9.3 ms) and reset (~4.2 ms) occupy the two physical connections for roughly
+40 ms/operation before business work. At the observed processing path, two
+connections can complete only about 50 operations/second, versus 100/second
+required. The 12-slot local limit therefore still rejects normal workload; a
+higher local admission limit alone cannot increase physical throughput.
+No further physical or queue policy change was made.
+
+The independent short 25-company diagnostic provisioned all 25 synthetic
+tenants, then reproduced SQLSTATE `08006` / socket read timeout in
+`JdbcTenantConnectionAdmission.call` while reserving a physical connection.
+A subsequent runtime-mediated write reconciliation was rejected, producing an
+`INCOMPLETE` report. The 25-generation increase therefore did not resolve the
+prior transport failure. The global physical budget is 24 while there are 25
+active company pools; each pool can retain an idle physical connection and the
+current pool manager does not evict a different company's idle physical session
+on a new company's reservation. The 25-company test cannot establish its SLO
+with that allocation behavior. This is a measured allocation conflict, not a
+claim that PostgreSQL has exhausted its 100 server connections. The read-only
+post-diagnostic check found zero synthetic companies, generations, physical
+reservations, queue rows, budget claims, published plans or provisioning-enabled
+products. Full V14 catalogue row equality remains to be rechecked.
+
+The capacity harness now has a separate 25-company short diagnostic mode and
+writes an explicit `INCOMPLETE` report on failure. Its final reconciliation uses
+a new, short-lived, purpose-scoped TEST tenant login after closing runtime pools,
+then checks all 128 owned marker rows and quantity/version equality. It does not
+use runtime admission or retry workload requests. The first inspector attempt
+using `SET ROLE` failed as expected because the migrator is not permitted to
+assume the tenant owner; that attempt made no privilege change. The revised
+restricted-login inspector succeeded in the subsequent one-company smoke:
+70 successful writes matched 70 independently observed writes, with zero
+leakage/corruption and deadlocks, but the smoke still **FAILED** at 613/1,000
+errors (61.3%). This is a measurement of the unchanged physical throughput
+limit, not capacity acceptance.
+
+**Acceptance disposition:** local capacity **FAIL**; full 1/10/25-company
+matrix and final integrated Maven verification on this source **NOT RUN** because
+the required smoke did not pass. Prior 14/14 native and 830/830 integrated
+results remain historical evidence only. Further policy change is expressly
+outside the current owner approval. Any correction that relaxes approved
+physical ceilings or security-check timing requires a separate owner decision;
+no such change is inferred. Hosted CI, independent security review and
+production-equivalent capacity validation remain external gates. No Git
+mutation was performed. No owner staging/commit/push command is recommended
+while acceptance is failing.
+
+
+### Final short diagnostic correction and gate — 2026-12-13
+
+The first 25-company diagnostic after independent-login reconciliation completed
+with 63/63 write reconciliation, but the harness counted 1,042 samples in a
+10-second measurement window because delayed warm-up requests were assigned by
+actual execution time. The harness now assigns every tick to its scheduled
+window, counts missed one-second ticks as explicit failures, and does not
+launch catch-up requests for missed ticks. It records both scheduled rate and
+dispatched operations; the read/write mix sequence is unchanged. This was a
+test-harness correction, not a reduced workload or an altered SLO.
+
+The one necessary short 25-company check after that correction produced exactly
+**1,000 scheduled samples at 100/second**, with **172 missed ticks**, 669 errors
+(66.9%), read p95 2,199.43 ms, write p95 2,137.31 ms and overall p99
+2,449.31 ms. Successful and independently observed writes both equaled 75;
+no leakage, corruption or deadlock was detected. Peaks were 25 generations,
+24 physical reservations, 2 physical/company, 24 queued acquisitions and 29
+PostgreSQL connections. The same physical reservation path produced SQLSTATE
+`08006` in the two prior short 25-company diagnostics; this corrected check did
+not log another socket timeout, but saturating 24 physical reservations and
+missing 172 ticks still fails acceptance. Its complete report is retained at
+`/tmp/phase07-stage0406/capacity-policy-diagnostic25/companies-25.txt` and
+its execution log at `/tmp/phase07-stage0406/capacity-scheduler-diagnostic25.log`.
+These are short diagnostics, not the approved 600-second scenario.
+
+Affected native tenant isolation/deliberate overload tests passed **2/2** on
+current source. Four affected tenant CI guard suites passed **21/21**.
+Read-only installed-state verification in both databases confirmed V48 recorded
+once, 25-generation enforcement and unchanged 24-global/2-company physical
+checks. After the final checks, read-only inspection found zero synthetic companies,
+physical reservations, generations, queue rows and budget claims; the TEST
+catalogue retained four products, eight draft plans, zero published plans and
+zero provisioning-enabled products. The final corrected one-company smoke
+**FAILED** at 588/1,000 errors (58.8%), with exactly 1,000 scheduled samples,
+no missed ticks, read p95 336.50 ms, write p95 308.67 ms, overall p99 398.70 ms,
+peak 2 physical/1 generation/12 queued, and 97/97 independent write
+reconciliation. Its report is `/tmp/phase07-stage0406/capacity-policy-smoke/companies-1.txt`
+and execution log is `/tmp/phase07-stage0406/capacity-final-smoke.log`. The full capacity
+matrix and final integrated Maven run remain gated behind smoke PASS.
+
+Files modified by this bounded-policy continuation: `.github/scripts/tenant-credential-pools.test.mjs`,
+`Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantResourceQueries.java`,
+`Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/pool/BoundedTenantConnectionProvider.java`,
+`Backend/src/main/resources/db/migration/platform/V48__bounded_tenant_generation_capacity.sql`,
+`Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/Phase07Capacity.java`,
+`Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/Phase07ProvisioningFixture.java`,
+`Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/pool/BoundedTenantConnectionProviderTest.java`,
+and this canonical handoff. All remain unstaged and uncommitted. The wider
+pre-existing Phase 07 worktree remains intact.
+
+
+**Final local status: FAIL / BLOCKED by the owner-preserved physical resource
+policy and current security-check cost.** The 12/25 correction is installed,
+but the measured physical service rate remains below the approved one-company
+100-operation/second workload. The 25-company diagnostic saturates all 24
+physical reservations, with 25 active generations, and fails despite completed
+independent write reconciliation. No additional resource-policy change was
+authorized; no physical-cap increase, queue increase, deadline extension,
+security-check removal, workload reduction, or SLO change was made. Capacity
+smoke never passed, so the approved 600-second 1/10/25 matrix and final
+integrated Maven verification were correctly not run. The prior 830/830 Maven
+and 14/14 native results predate this bounded-policy source; current focused
+regressions are 11/11 pool unit, 2/2 native isolation/overload, and 21/21
+affected CI guards. Final `git diff --check` passed. Owner review of a new
+bounded throughput design or resource-policy decision is required before local
+capacity acceptance can resume. No owner Git commands are supplied while local
+acceptance is failing. Hosted CI, independent security review, and production
+capacity certification remain unverified production gates.
+
+
+### Physical resource architecture diagnosis — 2026-12-13 (policy proposal only)
+
+**Status remains FAIL.** V48 and the accepted 12-in-flight/25-generation
+correction are unchanged. This continuation made no production code, migration,
+database policy, credential, container, or Git mutation. Timing/failure
+instrumentation ran only from the disposable `/tmp/phase07-stage0406/work`
+build. A trial SQL activity-state metric was removed from the permanent
+capacity harness because the restricted inspector cannot see other sessions'
+states; Hikari's own counters supplied the checked-out/idle evidence instead.
+The permanent harness still compiled. Existing 11/11 focused pool tests, 2/2
+native security/overload checks, and 21/21 affected CI guards are reused,
+not misreported as newly run.
+
+#### Exact short-run failure distribution and workload fidelity
+
+| Diagnostic | Scheduled measurement samples | Measurement errors | All failures including warm-up | Classified causes across all 1,200 scheduled ticks |
+| --- | ---: | ---: | ---: | --- |
+| 1 company, 100 users | 1,000 | 559 (55.9%) | 684 | 684 local per-company in-flight rejection; zero other classified failures. |
+| 25 companies, 100 users | 1,000 | 673 (67.3%) | 766 | 216 global in-flight admission rejection; 391 bounded-provider rejection; 159 missed one-second ticks. |
+
+Both diagnostics scheduled exactly 100 operations/second for 2 seconds warm-up
+plus 10 seconds measurement, with unchanged 80/20 read/write mix and no workload
+retry. The one-company run dispatched all 1,200 ticks. The 25-company run
+dispatched 1,041 and counted the remaining 159 missed ticks as errors rather
+than sending late catch-up bursts. The 25-company provider's internal stage
+counters recorded 47 caller acquisition timeouts, 37 transient Hikari checkouts,
+9 post-checkout validation failures and 1 other pool-acquire SQL failure;
+these internal counters can overlap a caller timeout and are **not** added to
+the exact top-level distribution. Earlier short runs reproduced SQLSTATE
+`08006` during `reserve_tenant_physical`; this instrumented run did not log a
+new transport timeout. One-company writes reconciled 94/94; 25-company writes
+reconciled 80/80 independently. Leakage/corruption and deadlock counters were
+zero. Exact synthetic cleanup after both runs was read-only verified: zero
+Phase07 companies, generations, physical reservations, queue rows, budget
+claims, published plans or provisioning-enabled products.
+
+#### Physical holding and idle capacity
+
+The one-company run measured **516 completed physical holds**, mean **46.30 ms**,
+p50 **45.55 ms**, p95 **60.30 ms**, p99 **72.56 ms**. Mean Hikari checkout wait
+was **188.28 ms** with both per-company physical slots occupied. Post-checkout
+client validation averaged 18.70 ms and post-commit current-authority check
+9.65 ms; acquire/release session reset averaged 3.16/3.23 ms. Business SQL work
+in the earlier phase profile averaged under 0.5 ms; the dominant time is
+security/control and waiting, not the eight-row read or single-row update.
+Little's law at the required 100 operations/second gives **4.63 concurrently
+held physical connections on average** (100 x 0.04630), so at least **5** are
+needed even with perfectly even arrivals. Applying the observed p95 hold to the
+same rate gives 6.03, or **7** slots before burst and rotation margin. Two
+physical slots cannot deliver the approved one-company rate with the measured
+required path. Even eliminating both ~3.2 ms session resets would leave about
+40 ms average hold, still above the 20 ms/operation ceiling imposed by two
+physical slots. Session reset was not weakened.
+
+For 25 companies, all **24** global physical reservations and all 25 generation
+slots were reached. Across 11 one-second samples with the physical cap full,
+Hikari reported **9–19 idle** and **5–15 checked-out** connections, with up to
+11 callers awaiting a pool connection. The 434 completed physical holds averaged
+**291.86 ms** (p50 273.01, p95 495.62, p99 615.90 ms) under central contention.
+At that observed mean, 100 operations/second needs ~29.2 simultaneously held
+connections, already beyond 24, even before idle reservations. The maximum
+PostgreSQL connection count sampled was 29 against configured 100; server
+connection exhaustion was not observed. The current Hikari pool has minimum
+idle zero but no explicit idle timeout; the cached HikariCP 7.1.0 bytecode sets
+a **10-minute** default. An active 25-company workload revisits each company
+far more often than 10 seconds, so simply using Hikari's 10-second minimum idle
+timeout would not reclaim those continuously reused idle reservations. Reclaiming
+an idle reservation also requires confirmed physical closure under the existing
+admission protocol; closing a borrowed or ambiguous session is not allowed.
+
+#### Central control and other resources
+
+One completed one-company operation made approximately **16 bounded central
+control checkouts**: 8 operation-fence, 6 credential and 2 admission calls.
+Across 516 completions, measured mean checkout waits were 2.54, 3.37 and
+4.39 ms, respectively, on the single runtime control connection. In the
+25-company run, provider authorization averaged 230.44 ms, post-checkout
+validation 167.73 ms and release current-authority check 103.25 ms. This is
+central control contention in addition to physical capacity pressure; a
+physical-only increase is **not predicted to pass**. PostgreSQL plan/lock
+telemetry for individual protected functions and PostgreSQL container RSS
+remain unverified with the available restricted identity. Redis memory stayed
+near 2 MiB, and the 25-company process CPU load averaged ~5%; neither was the
+observed bottleneck. The measured application cgroup peak was ~2.55 GiB, but
+`memory.max=max` and that cgroup does not establish PostgreSQL container
+memory headroom. A read-only attempt to query `pg_backend_memory_contexts`
+was denied; no privilege was expanded.
+
+No production optimization was applied under the existing resource policy.
+Shortening the existing session reset cannot bridge the one-company physical
+hold gap. Removing or moving client authority checks without a reviewed
+replacement would change their revocation timing, even though server bind and
+commit fences remain; that was not treated as a safe automatic edit. Idle-only
+on-demand eviction across local pools or replicas needs fair cross-process
+coordination and confirmation of physical closure; unconditional eviction would
+create repeated connection/login churn and is not a proven throughput fix.
+
+#### One consolidated owner-review proposal (conditionally approved, not installed)
+
+1. **Physical ceilings:** 8 connections/company across live/draining
+generations, 56 physical connections deployment-wide. Eight provides one slot
+above the 7-slot p95-rate estimate for the one-company case. Fifty-six covers
+one hot company at 8 plus 24 other companies at their current 2 each; the
+25-company case can retain two/company without exceeding the ceiling. Keep
+25 generations, 12 in-flight/company, 64 queued acquisitions and the 2-second
+acquisition deadline. Match the tenant role connection limit, Hikari pool,
+Java guard and additive PostgreSQL functions; preserve V39/V48 bytes.
+2. **Central control:** bound runtime control at 2 connections and reserve one
+worker/control connection, raising the deployment-wide control ceiling from 2
+to 3. Coalesce repeated client current/credential reads only through an
+explicitly reviewed server-authority contract that preserves fresh bind and
+commit checks. The 16 calls/operation and measured wait prove that physical
+capacity alone is insufficient; neither a 2-connection control pool nor
+coalescing is claimed to guarantee the SLO before focused smoke evidence.
+3. **PostgreSQL and memory:** retain `max_connections=100`, shared buffers
+128 MiB and work_mem 4 MiB. Worst reviewed ceilings are 56 tenant + 8 central
+web + 4 worker + 3 control = 71 application connections. With 3 reserved server
+slots and 12 maintenance slots, **14 further slots** remain. The physical
+increase permits up to 32 more PostgreSQL backends than today. Require an
+owner-supplied PostgreSQL container memory limit/peak RSS and observed
+per-backend growth before installing the higher ceiling; do not infer memory
+safety from the application cgroup or the 4 MiB work_mem setting.
+4. **Fairness and recovery:** preserve company isolation, no shared tenant
+login, immutable credential/transaction fencing and confirmed server-side
+physical closure before capacity reuse. Admit new companies fairly; reclaim
+only verified idle reservations from pools above their guaranteed floor before
+rejecting a new company, including across replicas. Never evict active/draining
+work, expand the queue or silently retry workload operations. Test cold pools,
+rotation, overload, orphan recovery and 1/10/25-company workloads before
+acceptance.
+
+The project owner conditionally approved this complete policy on 2026-12-13:
+8 physical/company, 56 physical globally, 2 runtime control connections and
+1 dedicated worker control connection, retaining 12 in-flight/company,
+25 generations, queue 64, deadline 2 seconds and the approved SLOs. Installation
+requires verified PostgreSQL/container memory headroom. The workspace has no
+Docker executable or host socket and exposes only its own cgroup; the restricted
+database role cannot read backend memory contexts. The PostgreSQL container
+limit, current usage, peak usage and per-backend growth are therefore **unknown**.
+The owner was asked for read-only container memory data. No migration, runtime
+limit, role limit, configuration or test change has been installed under this
+conditional approval.
+
+Subsequent owner read-only evidence: PostgreSQL container has no individual
+memory cap (`memory.max=max`), cgroup current 175,161,344 bytes, peak
+320,184,320 bytes, swap current 8,634,368 bytes and zero OOM kills. Docker
+engine RAM is 3,962,327,040 bytes; Docker stats reported 68.01 MiB for the
+verification PostgreSQL, 34.18 MiB for the default PostgreSQL and 19.42 MiB
+for Redis. Workspace was reported at 1.604 GiB; this workspace's later cgroup
+read was 2,298,712,064 bytes. Using the higher workspace reading, the engine
+has at most approximately 1,287,226,982 bytes left after the PostgreSQL peak,
+default PostgreSQL and Redis snapshots. This is only a snapshot subtraction:
+other Docker consumers and backend growth are not measured, so it cannot be
+treated as allocatable headroom. Dividing it across 32 possible additional
+backends gives only a 40,225,843-byte gross ceiling per backend before any
+other workload or safety reserve.
+
+A pinned, read-only SQL probe of the verification database confirmed
+`max_connections=100`, 3 superuser reserved slots, 0 other reserved slots,
+`shared_buffers=128MB`, `work_mem=4MB`, `maintenance_work_mem=64MB`,
+`temp_buffers=8MB`, 8 worker processes, 8 parallel workers and 2 parallel
+workers per gather. `autovacuum_work_mem=-1` inherits maintenance memory.
+`pg_backend_memory_contexts` was denied with SQLSTATE 42501 for the restricted
+runtime role. A per-backend RSS measurement and contemporaneous all-container
+Docker memory snapshot have been requested from the owner. The memory gate
+remains open until those measurements establish a safe margin under the
+approved 32-backend increase; no installation or capacity run is authorized
+by the current measurements alone.
+
+At the owner's direction, one bounded, pre-policy TEST diagnostic ran with
+25 companies, 2 seconds warmup and 45 seconds at 100 scheduled operations/s.
+It reached 29 TEST database connections, all 24 existing tenant physical
+reservations and 25 generations; the workspace cgroup peaked at 2,559,647,744
+bytes. Its 4,500 measured operations had 3,915 errors (87%), including 1,277
+missed scheduled ticks. The 127 successful writes reconciled exactly; no
+leakage/corruption or deadlock was reported. This is diagnostic evidence, not
+acceptance or memory approval. The PostgreSQL host's simultaneous private and
+shared backend memory measurements were requested while the workload was
+active; they remain pending. The current limits were retained and the full
+capacity matrix/integrated verification remain gated.
+
+A second, shorter 25-company TEST workload was started while the owner-side
+Docker monitor was reported running. It measured 1,000 operations over 10
+seconds, 29 peak database connections, 24 peak physical reservations and
+2,494,525,440 bytes peak workspace cgroup memory. Its 24 successful writes
+reconciled, with no leakage or deadlock; SLO failed under current limits.
+The owner reported that the Docker monitor captured **no active backend
+samples**; PostgreSQL stayed near 152 MiB with a historical 305 MiB peak.
+Therefore neither workload run supplies incremental backend private memory,
+shared memory or contemporaneous PostgreSQL cgroup growth. No inference from
+idle or historical container memory is accepted as proof of the 32-backend
+increase. Further disconnected workload reruns are stopped.
+
+**Consolidated infrastructure recommendation:** run one host-driven,
+automated measurement in the same Docker execution context as the PostgreSQL
+container and TEST workload. The host runner must start the existing bounded
+TEST diagnostic, wait for its explicit `MEMORY_DIAGNOSTIC_ACTIVE` marker,
+then sample at least once per second while backend count is at its peak:
+`pg_stat_activity` backend count, each PostgreSQL backend's
+`/proc/<pid>/smaps_rollup` Private_Clean+Private_Dirty, Shared_Clean+Shared_Dirty
+and Pss, PostgreSQL cgroup `memory.current`/`memory.peak`, all-container
+`docker stats` and engine/host available memory. Collect baseline and active
+samples in that **same run** and require at least two samples with 24 bound
+tenant backends before assessing growth. Use measured private-memory growth
+for the 32 additional backends, count shared memory once, and retain at least
+512 MiB engine headroom plus the 12 maintenance/14 general PostgreSQL slots.
+If the existing machine cannot produce these correlated readings, move this
+single diagnostic to an instrumented, production-equivalent Docker host;
+select its memory size from the measured private-backend growth and reserve,
+not from an arbitrary connection-limit increase. The conditionally approved
+policy stays uninstalled until this gate passes. This is an owner-only Docker
+host orchestration requirement; the workspace has neither Docker executable
+nor socket, and the restricted database identity cannot read other backends'
+memory contexts.
+
+The owner-authorized coordinated runner is now implemented in
+`infrastructure/postgres/tests/phase07-memory-gate.ps1`, with its bounded
+workspace workload wrapper `phase07-memory-workload.sh`. The existing native
+TEST capacity harness emits an active marker and confirms fixture closure; a
+TEST-only cleanup entry point runs only after external timeout. The host
+runner samples PostgreSQL `smaps_rollup` private/shared/PSS/RSS, cgroup memory,
+swap and OOM counters, all Docker containers, workspace cgroup and Windows
+free memory in one run. It writes `.phase07-memory-gate/report.json` with
+correlated active samples and an explicit PASS/FAIL, reserving 512 MiB after
+projecting 32 additional backends. The shell wrapper passed `bash -n` and
+the modified Java harness compiled; PowerShell execution requires the owner
+Docker host. No resource policy change has been installed pending a PASS
+report. No further disconnected diagnostic was run.
+
+The first owner execution of the host runner returned FAIL before workload
+start (0.26 seconds elapsed): `Pinned verification PostgreSQL is not running`.
+Its report has zero samples, null engine total and null summary. Consequently
+it contains **no measured backend private/shared memory, PostgreSQL growth,
+Docker headroom or 512 MiB reserve calculation**; this is a runner defect,
+not evidence of memory insufficiency. Windows PowerShell 5.1 collapsed a
+single-line Docker result to a scalar string, and indexing `[0]` read `t`
+from `true`. The runner now returns a stable array from `Invoke-Docker` and
+uses whole-result joins for every scalar Docker response. The full script
+remains ASCII/CRLF and all Docker calls resolve explicitly to `docker.exe`.
+No workload or recovery operation was triggered by the failed execution;
+the corrected coordinated runner is the single next measurement action.
+
+The next owner execution also failed before workload start, after 2.15 seconds,
+with zero samples and null summary: POSIX `sh` rejected a CRLF PowerShell
+here-string piped through `docker exec -i` (`sh: set: line 1: illegal option -`).
+This is again runner transport failure, not memory insufficiency. The runner
+now copies a validated LF/ASCII `phase07-memory-probe.sh` into PostgreSQL and
+executes that file; workspace status uses a separate LF/ASCII POSIX helper,
+and the workload remains an LF/ASCII Bash script. All inline `bash -lc`/
+`sh -c` calls were removed. A unique run ID prevents stale marker reuse.
+The workspace status helper passed its preflight, the workload wrapper passed
+its no-workload preflight including Java compilation, and the PostgreSQL probe
+passed local POSIX `sh -n` and execution in the accessible workspace shell.
+The owner runner additionally runs `sh -n` on the copied probe **inside the
+PostgreSQL container before starting the workload**, and fails without
+starting capacity work if target-container preflight fails. No capacity or
+Maven test was run during this correction; the memory gate remains open.
+
+The latest owner report (`.phase07-memory-gate/report.json`, 2026-12-13
+12:47 UTC) failed before workload start with
+`awk: /proc/1/smaps_rollup: Permission denied`. It has zero samples and a null
+summary. Syntax/transport preflight had passed, but PostgreSQL container
+procfs permissions deny reading another process's memory map. This is an
+**observability permission failure**, not proof that either the current or
+approved physical policy exceeds available RAM. No active backend private or
+shared memory, PostgreSQL growth, Docker headroom or 512 MiB reserve was
+measured. Stop owner-side runner iterations; preserve all prior acceptance
+evidence. No resource-policy change has been installed.
+
+**One isolated verification route:** use an isolated Linux Docker host with
+at least 12 vCPU and 32 GiB physical RAM, with a 16 GiB Docker allocation
+if hosted under a VM/Desktop layer. Bound the workspace to 8 GiB,
+verification PostgreSQL to 4 GiB and Redis to 256 MiB; retain the other
+service allocations and leave at least 512 MiB of uncommitted Docker headroom.
+These are verification-environment allocations, not a change to tenant
+connection policy or a claim of measured minimum backend memory. Clone only
+the authorized TEST fixture/bootstrap, preserving restricted identities,
+TLS/ACLs and V48. Collect backend private/shared/PSS memory from a read-only
+host-root `/proc/<hostpid>/smaps_rollup` collector scoped to the verification
+PostgreSQL container, plus cgroup memory/swap/OOM and all-container usage.
+The collector must launch and bracket the existing bounded 25-company TEST
+workload itself, require correlated active samples at the current 24 physical
+cap, and verify exact fixture cleanup. Host-side collection avoids changing
+the PostgreSQL container's capabilities or security configuration.
+
+Pass the memory gate only when the measured maximum private/backend and
+PostgreSQL cgroup growth, counted with shared pages once, can cover 32
+additional backends while retaining at least 512 MiB Docker headroom, no
+new swap/OOM and adequate Windows/Linux host free memory. If it fails, size
+the isolated host from the measured deficit and repeat there, not on the
+current machine. The connection arithmetic remains 56 tenant + 8 central +
+4 worker + 2 runtime control + 1 worker control = 71 application slots;
+with PostgreSQL 100 connections, 3 reserved and 12 maintenance slots,
+14 general slots remain. After a memory PASS, install the already approved
+8/company, 56/global and 2+1 control ceilings with additive V49 migration,
+matched runtime role and pool limits, fresh-bootstrap/CI guards and no change
+to V48. Implement cross-process fair idle-only reclamation with confirmed
+physical closure before capacity reuse, and reduce the measured 16 central
+checkouts/operation by coalescing redundant round trips while retaining fresh
+server bind/commit authority and credential fences. Run affected regressions
+and short 1/25-company smoke first; only after smoke PASS run the approved
+100-user 1/10/25-company, 120-second warmup and 600-second measured matrix,
+overload/reconciliation checks and final integrated Maven verification once.
+The 100 operations/second mix, deadlines, queue, isolation and SLOs stay
+unchanged. This is a sequenced acceptance plan, not a waiver or PASS claim.
+
+The connection budget is bounded at 71 application connections (56 tenant +
+8 central + 4 worker + 2 runtime control + 1 worker control). PostgreSQL has
+`max_connections=100`, `superuser_reserved_connections=3` and
+`reserved_connections=0`; after 12 explicit maintenance slots, 14 general
+slots remain (100 - 3 - 12 - 71). Increasing tenant physical capacity from
+24 to 56 can add 32 live PostgreSQL backends. The existing runtime role limit
+is 2 in V48's `reserve_tenant_pool` validation; an additive migration and role
+provisioning update are required to align it with 8. No memory-safety
+conclusion follows from connection-count arithmetic alone.
+
+Capacity
+smoke remains FAIL, so the full matrix and final integrated Maven verification
+remain correctly gated. Hosted CI, independent adversarial review and
+production-equivalent capacity remain external gates. No Git operation occurred;
+no staging/commit/push commands are recommended while local acceptance fails.
+
+
+#### Existing-host cgroup verification alternative (prepared, not yet measured)
+
+The owner's latest instruction supersedes the requirement for `smaps_rollup`:
+use aggregate cgroup accounting and controlled backend-count increases first.
+A new 32 GiB host is not a measured necessity and is not required at this point.
+The bounded runner now uses one-company and 25-company native TEST stages
+(2-second warmup, 10-second measurement each, unchanged 100 users and cadence),
+within current physical limits. It requires two correlated samples with two
+tenant backends and two with at least 20 tenant backends. No applied migration
+or resource policy changes are part of this measurement.
+
+The POSIX probe reads cgroup memory.current, memory.peak, anon/file/shmem/kernel,
+swap and OOM counters, and engine MemAvailable; it no longer opens smaps_rollup.
+Aggregate charged memory includes shared pages once and is explicitly not
+reported as private backend memory. The gate takes the larger incremental
+per-backend growth from baseline-to-high and low-to-high samples, doubles it,
+and applies a 4 MiB/backend minimum estimate. It projects 33 additional
+backends (32 tenant plus one runtime control), then requires 512 MiB remaining
+in both engine and Windows host memory with no PostgreSQL swap growth/OOM.
+Engine headroom uses the smaller of actual MemAvailable and all-container
+accounting corrected with PostgreSQL/workspace cgroup usage. A v2 JSON report
+classifies runner execution, incomplete measurement and memory safety failures
+separately; absent or flat growth fails closed. This is a bounded empirical
+estimate for the approved representative workload, not a guarantee for arbitrary
+SQL or a replacement for final capacity verification.
+
+The changed Java harness compiled through the wrapper's no-workload preflight;
+the cgroup-only probe ran successfully in the accessible workspace shell, and
+POSIX/Bash syntax checks passed. No capacity workload, Maven tests or recovery
+ran for this change. PostgreSQL cgroup collection and Windows PowerShell
+execution remain unavailable to this agent (no Docker binary/socket or Windows
+runtime). The existing report still records the prior smaps permission failure;
+it does not yet validate this alternative. The memory gate and all acceptance
+work dependent on it remain open. Preserve accepted focused/native/CI evidence
+and V48; apply approved 8/56/2+1 policy, fair idle reclamation, checkout reduction,
+focused regressions, smoke and full acceptance only in that order after a valid
+memory PASS. If v2 reports a measured deficit, its minimum engine/host byte
+requirements provide the sizing basis for an isolated deployment rather than
+an arbitrary 32 GiB requirement.
+
+
+#### Final recovery strategy: isolated Linux preparation (2026-12-13)
+
+Windows diagnostic development and all local memory retries are stopped. The
+latest owner report now fails on missing `cleanup.marker`, has two samples
+and null summary. Its private run directory is unreadable to the workspace
+identity; no access permissions or database state were changed to inspect it.
+This is incomplete execution/cleanup evidence, not a memory PASS or hardware
+sizing result. Earlier valid native, isolation, overload and CI evidence remains.
+
+Preparation completed:
+- `TenantRuntimeAuthority.Lease.activeAndCurrent()` defaults to both checks.
+  `FencedRuntimeCredentialAuthority` performs one fresh fence/credential/key
+  validation with ACTIVE required. The provider uses it before and after
+  physical acquisition; release still checks current authority separately.
+  This removes one redundant full validation at each borrow boundary, without
+  caching a revocation decision or changing server bind/commit checks.
+- Focused pool/authority Maven tests passed 19/19. The subsequent new regression
+  specifically proves one fresh fence read and rejection of DRAINING/revoked
+  authority: authority suite 9/9 PASS. Pool 11/11 evidence remains applicable.
+  Independent affected credential/pool guard passed 8/8. No capacity or full
+  Maven verification was run. Logs: `/tmp/phase07-preparation-focused.log`,
+  `/tmp/phase07-combined-authority-test.log`, `/tmp/phase07-preparation-guards.log`.
+- The SQL draft `infrastructure/phase07/pending/V49__bounded_physical_capacity.sql`
+  is outside Flyway. It prepares 56/global, 8/company, 3/global control and
+  83 non-reserved slots minimum (71 application + 12 maintenance), with V48's
+  25-generation logic preserved. It is not a complete policy release: role
+  issuance, Java configuration, fairness coordination and affected native/CI
+  assertions must be prepared together before activation. Applied SQL bytes
+  were not changed and no policy was installed.
+
+Fair reclamation implementation contract for that release:
+1. Keep the existing 64-entry global acquisition queue and 2-second deadline;
+   use a bounded FIFO reclaim request associated with that queue token, not
+   an extra unbounded request queue. One outstanding request per queued token.
+2. Prefer idle reservations held by companies above two physical slots, then
+   oldest idle ownership. Preserve an overall eight/company limit across
+   processes and live/draining generations. Serve cold-company demand before
+   allowing an already served company to reacquire reclaimed surplus.
+3. The owning process rechecks local borrowers/waiters under the same lock
+   used for checkout admission. Reclaim only an idle generation: mark it
+   unavailable before closing its pool. If any borrower or waiter exists,
+   decline the request without touching its connections. Never terminate an
+   active backend, revoke a live credential or grant signaling privileges.
+4. Keep the reservation charged until existing server-side PID/closure checks
+   confirm quiescence. Release/acknowledge then wake the oldest eligible
+   requester. Failed close, owner crash and unbound sessions retain their
+   capacity; no TTL or heartbeat alone permits reuse. Preserve separate-JVM
+   tests for active retention, idle-owner reclamation, FIFO/no starvation,
+   generation draining and all global bounds. Owner polling must be bounded
+   and measured against the central checkout savings.
+
+One isolated environment is prepared under `infrastructure/phase07/isolated/`.
+It uses fresh named volumes and synthetic data, the existing CI bootstrap
+bodies (selected by exact names, no workflow actions), PostgreSQL 17 identities
+and capability SQL through V48, the accepted cleanup correction 20, fresh
+purpose-separated keys, and the existing Redis TLS/ACL installer. Data services
+are on an internal Docker network with no published ports. Only trusted test
+runner tooling has dependency-download egress; it has no Docker socket. The
+host invokes Docker setup and cgroup observation. Production PostgreSQL TLS
+connector code is unchanged; native TEST setup retains its existing explicit
+isolated connector, restricted database identities and fixture host checks.
+The environment is not a production deployment or new repository checkout.
+
+Infrastructure: native Linux x86_64, cgroup v2, Docker Engine + Compose v2,
+Python 3, OpenSSL, 8 vCPU, 16 GiB RAM and at least 100 GiB free SSD. Prefer an
+existing host. The 16 GiB starting allocation is an experiment budget, not a
+claim that memory safety has passed. Containers are bounded to 8 GiB trusted
+runner, 4 GiB PostgreSQL and 384 MiB Redis (Redis data policy remains 256 MiB).
+No swap allowance is added to those limits. No external hosting purchase is
+authorized or performed. For an optional short rental, DigitalOcean's published
+8 dedicated vCPU / 16 GiB CPU-optimized rate is USD 0.25/hour (2026-12-13),
+so allow USD 1-2 for 4-8 hours, excluding tax, provider minimums, transfer and
+retained storage. Reference: https://www.digitalocean.com/pricing/droplets .
+A shared 8 vCPU / 16 GiB instance is listed at USD 0.14286/hour but introduces
+CPU scheduling variability. Record host/image/CPU details with acceptance.
+
+Deployment/transfer procedure (execute only on the disposable host; never point
+at the current Docker project or existing volumes):
+
+```bash
+# In the current workspace: capture current tracked AND untracked source bytes.
+# No Git operation is involved; do not transfer existing secrets or databases.
+tar -C /workspace --exclude='./.git' --exclude='./.env' --exclude='./.env.*' \
+  --exclude='./.codex' --exclude='./.agents' --exclude='./.aws' \
+  --exclude='./.phase07-memory-gate' --exclude='./Backend/target' \
+  --exclude='./infrastructure/phase07/isolated/state' \
+  --exclude='node_modules' --exclude='__pycache__' \
+  -czf /tmp/phase07-source.tgz .
+sha256sum /tmp/phase07-source.tgz
+# Copy /tmp/phase07-source.tgz via authenticated scp to the Linux host.
+# Also retain its SHA-256 and existing evidence logs; never copy production data.
+
+# On the Linux host as its authorized Docker user:
+install -d -m 700 "$HOME/phase07-verification"
+tar -xzf /path/to/phase07-source.tgz -C "$HOME/phase07-verification"
+cd "$HOME/phase07-verification"
+bash infrastructure/phase07/isolated/deploy.sh
+```
+
+`deploy.sh` rejects an existing state directory, an already active V49, or an
+undersized host. It saves the original migration SHA-256 manifest, generates
+fresh ephemeral credentials, starts the isolated project, executes bootstrap,
+creates TLS/ACL fixtures and compiles the harness. Its host-driven `memory.py`
+launches the bounded native TEST memory workload, correlates active markers
+and backend counts with cgroup growth and actual Linux MemAvailable, and
+requires exact fixture-close evidence. It writes `state/memory-report.json`
+with explicit PASS/FAIL. It requires two low/high samples, the current
+24-reservation peak, unchanged 100-user/100-operations/s cadence, successful
+write reconciliation and zero leaks/deadlocks. It projects the larger of 33 additional
+backends and the gap from the smallest proven high-stage tenant count to the
+full 71-slot application budget, with twice the measured aggregate growth
+(4 MiB minimum/backend),
+retaining 512 MiB in both the host and PostgreSQL container. Incomplete
+measurement, timeout, missing cleanup, swap growth or OOM cannot pass.
+Timeout/failure retains all isolated volumes and diagnostics for inspection;
+no automatic database restore, container removal or volume deletion occurs.
+
+After memory PASS and completion of the policy release preparation, one Linux
+command sequences installation and acceptance:
+
+```bash
+bash infrastructure/phase07/isolated/accept.sh
+```
+
+This is explicitly **not ready to execute to acceptance today**: it rejects
+current two-connection Java configuration and missing cross-process reclaim
+regressions rather than installing an inconsistent SQL-only release. After
+preparation is complete it activates V49 only in this disposable source copy,
+uses the restricted central migrator, runs affected native/unit tests and CI
+guards, short one-company and 25-company smoke, the original 1/10/25-company
+matrix (100 users, 120-second warmup, 600-second measurement each), final Maven
+verify and restricted web execution boundary in that order. Every nonzero
+exit stops the chain. Original latency/error/isolation/reconciliation limits
+remain enforced by the existing harness. Final PASS is written only after all
+commands succeed. The pending role-issuer/bootstrap update and fairness tests
+must be included in the prepared release before this command is enabled.
+
+Python and shell syntax checks, all extracted CI bootstrap shell bodies and
+focused Java verification passed locally. Docker image build, Compose startup,
+fresh SQL/bootstrap execution, Linux memory gate and acceptance are **not run**:
+this workspace has no Docker executable/socket or isolated host access. Do not
+claim those checks passed or request a deployment execution as a substitute
+for finishing the policy/fairness preparation. No Windows file was changed in
+this recovery step, no local diagnostic was run and no Git mutation occurred.

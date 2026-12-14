@@ -1,0 +1,4 @@
+hich_erp.platform rows=48 latest=48 sha256=c021d8f5a2c5a5d8fe134d7a2e96bfe61f7d0e34e846aa84cf4e6f828f370b42
+hich_erp.billing rows=35 latest=35 sha256=df8e920e9233d011c38e319af1c51653d3424c4777ec5e97935ed317c61e694e
+hich_erp_test.platform rows=48 latest=48 sha256=c021d8f5a2c5a5d8fe134d7a2e96bfe61f7d0e34e846aa84cf4e6f828f370b42
+hich_erp_test.billing rows=35 latest=35 sha256=df8e920e9233d011c38e319af1c51653d3424c4777ec5e97935ed317c61e694e

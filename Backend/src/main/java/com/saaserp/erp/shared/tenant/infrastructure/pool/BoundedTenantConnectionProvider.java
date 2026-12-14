@@ -15,7 +15,7 @@ import org.hibernate.service.UnknownUnwrapTypeException;
 
 /** Dormant tenant-only persistence unit. No Spring registration or shared-credential constructor. */
 public final class BoundedTenantConnectionProvider implements MultiTenantConnectionProvider<String>, AutoCloseable {
-    public static final int MAX_GENERATIONS=12, MAX_CONNECTIONS_PER_COMPANY=2, MAX_QUEUED=64;
+    public static final int MAX_GENERATIONS=25, MAX_CONNECTIONS_PER_COMPANY=8, MAX_QUEUED=64;
     public static final Duration ACQUISITION=Duration.ofSeconds(2);
     private final Clock clock;
     private final TenantRuntimeAuthority authority;
@@ -27,13 +27,16 @@ public final class BoundedTenantConnectionProvider implements MultiTenantConnect
     private final ThreadPoolExecutor workers=new ThreadPoolExecutor(24,24,0,TimeUnit.SECONDS,
         new ArrayBlockingQueue<>(40),r->{Thread t=new Thread(r,"tenant-admission");t.setDaemon(true);return t;},new ThreadPoolExecutor.AbortPolicy());
     private final AtomicBoolean closed=new AtomicBoolean();
+    private final ScheduledExecutorService reclaimer=Executors.newSingleThreadScheduledExecutor(r->{Thread t=new Thread(r,"tenant-idle-reclaim");t.setDaemon(true);return t;});
     private static final class Entry {
         final CredentialBinding binding;
         final EncryptedCredential credential;
         final CompletableFuture<TenantRuntimePool> pool=new CompletableFuture<>();
         volatile TenantConnectionAdmission.Generation generation;
         volatile boolean retired;
+        boolean reclaiming;
         int borrowers;
+        int acquiring;
         Entry(EncryptedCredential credential){this.binding=credential.binding();this.credential=credential;}
     }
     private record Borrowed(Entry entry,TenantRuntimePool pool,TenantRuntimeAuthority.Lease authority) {}
@@ -42,6 +45,7 @@ public final class BoundedTenantConnectionProvider implements MultiTenantConnect
     }
     public BoundedTenantConnectionProvider(TenantRuntimeAuthority authority,TenantConnectionAdmission admission,TenantRuntimePool.Factory factory,Clock clock){
         this.authority=Objects.requireNonNull(authority);this.admission=Objects.requireNonNull(admission);this.factory=Objects.requireNonNull(factory);this.clock=Objects.requireNonNull(clock);
+        if(admission.supportsIdleReclamation())reclaimer.scheduleWithFixedDelay(this::reclaimIdleReservations,100,100,TimeUnit.MILLISECONDS);
     }
     @Override public Connection getConnection(String identifier)throws SQLException{
         TenantContext context=TenantContextHolder.requireCurrent();TenantId tenant=TenantId.parse(identifier);
@@ -54,18 +58,18 @@ public final class BoundedTenantConnectionProvider implements MultiTenantConnect
         var result=new CompletableFuture<Connection>();
         try{
             workers.execute(()->{
-                Connection connection=null;Entry entry=null;TenantRuntimePool pool=null;TenantRuntimeAuthority.Lease verified=null;boolean transferred=false;boolean counted=false;
+                Connection connection=null;Entry entry=null;TenantRuntimePool pool=null;TenantRuntimeAuthority.Lease verified=null;boolean transferred=false;boolean counted=false;boolean acquiringCounted=false;
                 try(AutoCloseable queued=queue(deadline,result)){
                     verified=authorize(prepared,tenant,deadline);entry=entry(verified.credential(),deadline);pool=entry.pool.get(remaining(deadline).toNanos(),TimeUnit.NANOSECONDS);
-                    synchronized(pools){if(entry.retired||closed.get())throw rejected();entry.borrowers++;counted=true;}
-                    connection=pool.acquire();validate(verified,tenant);remaining(deadline);
+                    synchronized(pools){while(entry.reclaiming)pools.wait(Math.max(1,remaining(deadline).toMillis()));if(entry.retired||closed.get())throw rejected();entry.borrowers++;entry.acquiring++;counted=true;acquiringCounted=true;}
+                    connection=pool.acquire();synchronized(pools){entry.acquiring--;acquiringCounted=false;}validate(verified,tenant);remaining(deadline);
                     synchronized(pools){if(entry.retired||closed.get())throw rejected();}
                     leases.put(connection,new Borrowed(entry,pool,verified));
                     if(!result.complete(connection)){leases.remove(connection);throw rejected();}
                     transferred=true;
                 }catch(Exception failure){result.completeExceptionally(rejected());}
                 finally{
-                    if(!transferred){if(connection!=null&&pool!=null)pool.invalidate(connection);if(entry!=null)synchronized(pools){if(counted)entry.borrowers--;reap();}if(verified!=null)try{verified.close();}catch(Exception ignored){}}
+                    if(!transferred){if(connection!=null&&pool!=null)pool.invalidate(connection);if(entry!=null)synchronized(pools){if(acquiringCounted)entry.acquiring--;if(counted)entry.borrowers--;reap();}if(verified!=null)try{verified.close();}catch(Exception ignored){}}
                     waiting.release();
                 }
             });
@@ -131,6 +135,22 @@ public final class BoundedTenantConnectionProvider implements MultiTenantConnect
         return entry;
     }
     /** Called on trusted generation-state invalidation. Privileged DB revocation is a separate worker authority. */
+    void reclaimIdleReservations(){
+        Entry selected=null;
+        boolean marked=false;
+        try{
+            if(closed.get())return;
+            var request=admission.nextIdleReclaim();if(request.isEmpty())return;
+            synchronized(pools){
+                selected=pools.get(request.get().binding());
+                if(selected==null||selected.retired||selected.reclaiming||selected.acquiring!=0||!selected.pool.isDone()||selected.pool.isCompletedExceptionally())return;
+                selected.reclaiming=true;
+                marked=true;
+            }
+            selected.pool.join().reclaimIdle(Math.min(1,request.get().maximum()));
+        }catch(Exception unavailable){/* Never free admission merely because an owner did not respond. */}
+        finally{if(marked)synchronized(pools){selected.reclaiming=false;pools.notifyAll();}}
+    }
     public void retire(TenantId tenant,long generation){synchronized(pools){for(Entry e:pools.values())if(e.binding.tenant().equals(tenant)&&e.binding.generation()==generation){e.retired=true;if(e.pool.isDone()&&!e.pool.isCompletedExceptionally())e.pool.join().retire();}reap();}}
     private void reap(){
         Iterator<Entry> iterator=pools.values().iterator();
@@ -141,7 +161,7 @@ public final class BoundedTenantConnectionProvider implements MultiTenantConnect
         }
     }
     private void validate(TenantRuntimeAuthority.Lease lease,TenantId tenant)throws SQLException{
-        if(lease==null||lease.credential()==null||!lease.current()||!lease.active()||!clock.instant().isBefore(lease.credential().binding().expiresAt())||lease.credential().binding().purpose()!=CredentialBinding.Purpose.RUNTIME||!tenant.equals(lease.credential().binding().tenant()))throw rejected();
+        if(lease==null||lease.credential()==null||!lease.activeAndCurrent()||!clock.instant().isBefore(lease.credential().binding().expiresAt())||lease.credential().binding().purpose()!=CredentialBinding.Purpose.RUNTIME||!tenant.equals(lease.credential().binding().tenant()))throw rejected();
     }
     private static Duration remaining(long deadline)throws SQLException{long n=deadline-System.nanoTime();if(n<=0)throw rejected();return Duration.ofNanos(n);}
     @Override public void releaseConnection(String identifier,Connection connection)throws SQLException{
@@ -159,6 +179,8 @@ public final class BoundedTenantConnectionProvider implements MultiTenantConnect
     @Override public <T>T unwrap(Class<T> type){if(isUnwrappableAs(type))return type.cast(this);throw new UnknownUnwrapTypeException(type);}
     @Override public void close(){
         if(closed.compareAndSet(false,true))workers.shutdown();
+        reclaimer.shutdownNow();
+        try{reclaimer.awaitTermination(2,TimeUnit.SECONDS);}catch(InterruptedException interrupted){Thread.currentThread().interrupt();}
         List<TenantRuntimePool> closing=new ArrayList<>();
         synchronized(pools){for(Entry entry:pools.values()){entry.retired=true;if(entry.pool.isDone()&&!entry.pool.isCompletedExceptionally())closing.add(entry.pool.join());}}
         for(TenantRuntimePool pool:closing)pool.close();
@@ -174,7 +196,7 @@ public final class BoundedTenantConnectionProvider implements MultiTenantConnect
         synchronized(pools){reap();}
     }
     /** Local lifecycle signal; privileged server-side revocation requires its separate receipt. */
-    public boolean isLocallyDrained(){synchronized(pools){return closed.get()&&workers.isTerminated()&&leases.isEmpty()&&pools.isEmpty();}}
+    public boolean isLocallyDrained(){synchronized(pools){return closed.get()&&workers.isTerminated()&&reclaimer.isTerminated()&&leases.isEmpty()&&pools.isEmpty();}}
 
     private static SQLException rejected(){return new SQLException("Tenant connection admission rejected");}
 }

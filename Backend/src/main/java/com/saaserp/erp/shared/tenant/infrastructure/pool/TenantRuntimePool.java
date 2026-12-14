@@ -11,6 +11,9 @@ public interface TenantRuntimePool extends AutoCloseable {
     void invalidate(Connection connection);
     void retire();
     boolean quiescent();
+    /** Called only with checkout admission excluded and no in-progress acquisitions.
+     * Returns eviction attempts; SQL admission alone acknowledges confirmed physical closure. */
+    default int reclaimIdle(int maximum){return 0;}
     @Override void close();
     interface Factory {
         TenantRuntimePool create(EncryptedCredential credential, TenantConnectionAdmission.Generation admission) throws SQLException;

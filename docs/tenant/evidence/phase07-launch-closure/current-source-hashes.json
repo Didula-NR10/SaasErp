@@ -1,0 +1,1978 @@
+[
+  {
+    "path": "Backend/pom.xml",
+    "sha256": "d356f8be27f20153f7ec905e740bd857b0c3a4f8bd6251538d05e36266edab15"
+  },
+  {
+    "path": "scripts/run-central-migrations.sh",
+    "sha256": "3a915a729d6669ba89dadab6c9f0bfd632e8e711c0f3021c2d9c061eb07351ed"
+  },
+  {
+    "path": "scripts/launch-restricted-web.sh",
+    "sha256": "e49e19b25b1cf46c10c20deed4dc72819ba803e389d207b8459334f49f035187"
+  },
+  {
+    "path": "scripts/run-tenant-provisioner.sh",
+    "sha256": "02e0ea3b1e22c57b1d2c400ad68405729eda2bc2df172b9d798d7c5e5921c535"
+  },
+  {
+    "path": "scripts/verify-execution-boundary.sh",
+    "sha256": "504124d913ea384ac80b17c7e1ef5e626625103cd8523b0a4f2ac43a48321b18"
+  },
+  {
+    "path": "infrastructure/redis/session-security-cutover.sql",
+    "sha256": "f9784512f36266fbc629482cd6d8b738dd0f8165d76b5c1fdd1fd0750e329901"
+  },
+  {
+    "path": "infrastructure/redis/redis-security.conf.example",
+    "sha256": "e83267377b033485ceee57bb49d63b74e419d5abb5b7b8aac05790afff65c48b"
+  },
+  {
+    "path": "infrastructure/redis/users.acl.template",
+    "sha256": "75c646e89e65b65c9b3c6c17ea66d7bf493af0d65f350872b0af4730e5d0c95e"
+  },
+  {
+    "path": "infrastructure/postgres/15_configure_provisioning_execution_fence.sql",
+    "sha256": "78759b36f9178f765e0c372806b0647e5f9d22896f12051863002040c767d739"
+  },
+  {
+    "path": "infrastructure/postgres/13_configure_provisioning_inspection.sql",
+    "sha256": "05a604fbb7ef97ce8c5c53006aeae716bd97b2e5b083ef87a9e38f10dcae7635"
+  },
+  {
+    "path": "infrastructure/postgres/tenant_initialization_capabilities.sql",
+    "sha256": "1f4940e7faabfa213b5f3904ec2361bdb9d494d52456b60514c1770bebbd4a1f"
+  },
+  {
+    "path": "infrastructure/postgres/tenant_credential_capabilities.sql",
+    "sha256": "a76b87c7606c3721e2fa5357aedaa9e68f10ed8ee6acf99ff85ffe26b09303b6"
+  },
+  {
+    "path": "infrastructure/postgres/configure_application_database.sql",
+    "sha256": "8c094ff5680d4fa56d7e9cde0a3ed752468d343d3b68b666640d55799eb6aa28"
+  },
+  {
+    "path": "infrastructure/postgres/21_configure_tenant_resource_policy.sql",
+    "sha256": "e5817bae7cc0f77666850f965ba1f14122cf435088cf8738f2d60be6d0796e34"
+  },
+  {
+    "path": "infrastructure/postgres/19_allow_issuer_billing_finalization.sql",
+    "sha256": "1e9c1054857f0c99683d3baf19d04f0f9884cb9755df2049e049a6170e14472e"
+  },
+  {
+    "path": "infrastructure/postgres/18_allow_exact_flyway_history_key.sql",
+    "sha256": "1a45f8b537051d4606936bd59e2ecb8fe47a159851f5f471dc69607e279b7ba8"
+  },
+  {
+    "path": "infrastructure/postgres/17_correct_provisioning_history_fence.sql",
+    "sha256": "d4614e7a3c978a83ae6b929bb1ae0082c216c82049970429f2020e426dec39a5"
+  },
+  {
+    "path": "infrastructure/postgres/tenant_provisioning_inspection_capabilities.sql",
+    "sha256": "e13dfb66cd5e40484adfccd78fabbda1b6fbd5b92bce9235edfd9b19170240f2"
+  },
+  {
+    "path": "infrastructure/postgres/tenant_provisioning_execution_capabilities.sql",
+    "sha256": "3f6901e751abf030241bc27fbdae4356ca00ecc02b68dcc60e01ed41dade884b"
+  },
+  {
+    "path": "infrastructure/postgres/tenant_provisioning_capabilities.sql",
+    "sha256": "df28c1e3f9d4bd80cbbccc2e52ff20fc290a8d8d232322f90ca45fd2c7737ba2"
+  },
+  {
+    "path": "infrastructure/postgres/tenant_security_capabilities.sql",
+    "sha256": "71991922e96dcecb9bbf11822cfedfcae2107b00b1b3123615159086d400745e"
+  },
+  {
+    "path": "infrastructure/postgres/tenant_provisioning_recovery_capabilities.sql",
+    "sha256": "e0779caf6014998b827c288fd6e93cf4c0ceecb8c7fbeec87d43abc142ee7d1a"
+  },
+  {
+    "path": "infrastructure/postgres/05_configure_tenant_security.sql",
+    "sha256": "c7d2c1fb4c764e3540c350e362090a14032017af82178d2b9049922ab93f0805"
+  },
+  {
+    "path": "infrastructure/postgres/04_create_test_tenant_fixtures.sql",
+    "sha256": "baf142af7f1ee1973796a13910e6aa5e543f66bded8141c4c3cf0c685a032feb"
+  },
+  {
+    "path": "infrastructure/postgres/03_set_ci_credentials.sql",
+    "sha256": "dca13aa0bd60bd13c2c29bd3dbb0bf9e0d9943b1027de8b9555089f267cda779"
+  },
+  {
+    "path": "infrastructure/postgres/02_configure_hich_erp_test.sql",
+    "sha256": "c2f36b7c5adde33e14393449ec91655ebe20d53e44bced66d897c7b40df39753"
+  },
+  {
+    "path": "infrastructure/postgres/01_configure_hich_erp.sql",
+    "sha256": "ddf1574af104e52742a5c3cfb65435b6b2e57e147112ff505d9623d53afdac72"
+  },
+  {
+    "path": "infrastructure/postgres/00_create_roles.sql",
+    "sha256": "033b86e7ed55cbfd312832f5153c0e83635d5723f0aeb61684ed970e49484856"
+  },
+  {
+    "path": "infrastructure/postgres/08_configure_tenant_initialization_bridge.sql",
+    "sha256": "582dc1d8414ff95bbfce091004fce051c5ea3b755296ad330779c6d6268f546a"
+  },
+  {
+    "path": "infrastructure/postgres/07_configure_tenant_initialization.sql",
+    "sha256": "5ff58c919541492e19067b43a501bb441ac865472756bf3c9f96a1806fbf422c"
+  },
+  {
+    "path": "infrastructure/postgres/06_configure_credential_lifecycle.sql",
+    "sha256": "37ceba2780b56d945d1bcaa1bf2cb6cd70e8d4a780787c10b5432697d4f3ab88"
+  },
+  {
+    "path": "infrastructure/postgres/11_configure_provisioning_backend_attestation.sql",
+    "sha256": "e8d0486dd4275d20b877e34d4c374b0ff4eb529ed1535343510448cb3d2816ab"
+  },
+  {
+    "path": "infrastructure/postgres/09_configure_tenant_provisioning.sql",
+    "sha256": "59fef6d7691f27dcc274e6c5f5778a29d51d9a03500f7eb4cea993fe0d666300"
+  },
+  {
+    "path": "infrastructure/phase07/pending/V49__bounded_physical_capacity.sql",
+    "sha256": "0c685bdf20c2a95171ceca69725e3a277ecd150fe80018ba43a57e9004f40f66"
+  },
+  {
+    "path": "infrastructure/postgres/tests/10_configure_provisioning_test_controls.sql",
+    "sha256": "c796caae2176f3cf6e83ee6a1344fe9578b406bf062fa755341f02d8e136a22e"
+  },
+  {
+    "path": "infrastructure/postgres/tests/12_configure_provisioning_workload_fixture.sql",
+    "sha256": "801b7ac2f723e701138060020614e5aa43f7d3c4fb2e5f03a2e9c9c27e07cfbd"
+  },
+  {
+    "path": "infrastructure/postgres/tests/14_reconcile_provisioning_fixture_cleanup.sql",
+    "sha256": "5d9b249734c08d9a32daff51e619ec05a06ca52624d10a8e91da61d22abc4d8f"
+  },
+  {
+    "path": "infrastructure/postgres/tests/16_reconcile_provisioning_fixture_acl.sql",
+    "sha256": "8b6f8825f94614ecf0b94ff46909eb00e54223db79ed4bffa60f512bcd3d6130"
+  },
+  {
+    "path": "infrastructure/postgres/tests/setup_tenant_credential_fixtures.sh",
+    "sha256": "b93ec20166d241423c13677003623fec1c06ae896720c783b3ae6f00467c4792"
+  },
+  {
+    "path": "infrastructure/postgres/tests/phase07-memory-probe.sh",
+    "sha256": "95f7ba2959405198d28353dc0146f5ec66ee944373fc72a1dd9e9f51d2bfee31"
+  },
+  {
+    "path": "infrastructure/postgres/tests/setup_tenant_credential_fixture_helpers.sql",
+    "sha256": "5e663f874f24fb123c285fb1238c55623ef6e57ef652659c2b26bb8e9fb710e1"
+  },
+  {
+    "path": "infrastructure/postgres/tests/phase07-memory-workload.sh",
+    "sha256": "2978e83d8b09c59f565d212560c5d40af6c46303a21af72ab4c23d3d4214cca0"
+  },
+  {
+    "path": "infrastructure/postgres/tests/phase07-memory-status.sh",
+    "sha256": "7f41fe47d5c6ef6580065757d27a57c5bf29cafb5fea8eb4e8f209e720c48e30"
+  },
+  {
+    "path": "infrastructure/postgres/tests/verify_tenant_authority.sh",
+    "sha256": "474a08e105dc2aa7254c830aea496293cfca386bdfa4ed5afd9717f93f25648c"
+  },
+  {
+    "path": "infrastructure/postgres/tests/create_tenant_fixture_keys.mjs",
+    "sha256": "c4dec604627f6fa9a7892136639808b074700be35b4c7b4b658b4231a49b187e"
+  },
+  {
+    "path": "infrastructure/postgres/tests/20_reconcile_provisioned_fixture_cleanup.sql",
+    "sha256": "2935e16e01d17d26d9594ad45651948de6e7f757aed1cdb83ab4944eddca4528"
+  },
+  {
+    "path": "infrastructure/postgres/tests/phase07-memory-gate.ps1",
+    "sha256": "d464be8be7ace337c4d2234e3ac169eb6362c5d1cbc7114f93db6f5d03357ef4"
+  },
+  {
+    "path": "infrastructure/phase07/isolated/exec.sh",
+    "sha256": "7c6a60f91dbdcee8400bb28a40acf8b52de61e04ef9eb3a0ab2d6b1232b4bb34"
+  },
+  {
+    "path": "infrastructure/phase07/isolated/Dockerfile",
+    "sha256": "494f61774018111c7d0202c75d7546f868b0bf188ddf892bb31ddde5af9334ee"
+  },
+  {
+    "path": "infrastructure/phase07/isolated/deploy.sh",
+    "sha256": "a9e235942d531a715ea1771a89b94cf990869f87b0fbde10612356262e843db8"
+  },
+  {
+    "path": "infrastructure/phase07/isolated/compose.yml",
+    "sha256": "883015f1db5dd792bdb1d31f4ef0690b54a36f147a66576d6a1ba394b11573c3"
+  },
+  {
+    "path": "infrastructure/phase07/isolated/check_memory_budget.py",
+    "sha256": "551ef0288286e427e4cf6745c347f12f369e0ccd0294e5f1b3a2c97aa5969347"
+  },
+  {
+    "path": "infrastructure/phase07/isolated/accept.sh",
+    "sha256": "0c36f2fec8526ef5bf124f8ab9c48d1c9d90b907d30a68360c042e48a1544c7f"
+  },
+  {
+    "path": "infrastructure/phase07/isolated/redis-permissions.sh",
+    "sha256": "f9a5faa62d66fe7c8440985e827090d14b9efcf888efddc8522d8683f17b0dca"
+  },
+  {
+    "path": "infrastructure/phase07/isolated/memory_budget.py",
+    "sha256": "ff4b69273773ff72f15c8008bbf971f8096329e0ad771b68164eaffd374b25b5"
+  },
+  {
+    "path": "infrastructure/phase07/isolated/memory.py",
+    "sha256": "7f539da28e4a174829c1de80426ae5fdcf122e8d82da68215b441470a2fd50da"
+  },
+  {
+    "path": "infrastructure/phase07/isolated/release_digest.py",
+    "sha256": "d8fd220a68d34de4b7710f9c96923352a6170305c39fbff61eb3a698db353073"
+  },
+  {
+    "path": "infrastructure/phase07/isolated/step.py",
+    "sha256": "c9fd5a0d90d14eae85a0b6a2d78e364f329bdd900d336f8178a0bedd76ccbb5e"
+  },
+  {
+    "path": ".github/historical-exception-objects.json",
+    "sha256": "b6a2de76685201f221fe7b60d10ca4d49a7070bb9d20817ad5c1a7ea82f033cf"
+  },
+  {
+    "path": ".github/gitleaks-reviewed-findings.json",
+    "sha256": "b21686bc205fe16de8a6358b544065ed3a9da2ddc76f04873c843514c4fb5a1e"
+  },
+  {
+    "path": ".github/dependabot.yml",
+    "sha256": "def10652dceaf9844a89f5aee7e101aa105ee48c0331af91dc23601c978f1c37"
+  },
+  {
+    "path": ".github/workflows/frontend-ci.yml",
+    "sha256": "c3562c3fc124feb367041309cf068bf1a322fcccb64cde240d4ffbeb42a06407"
+  },
+  {
+    "path": ".github/workflows/security-ci.yml",
+    "sha256": "3aac2f34a38e07e1689832ed75eeb4b12e85196e7c039b7dcb0bd3a630e0d969"
+  },
+  {
+    "path": ".github/workflows/backend-ci.yml",
+    "sha256": "8e399662f38a9f867aa930e3dacb3ac13ada3d258c60b3486f6069ee6fb2d9e0"
+  },
+  {
+    "path": ".github/scripts/check-sonar-config.mjs",
+    "sha256": "617048cf835cf36a58aa72241f187a1e4589965225a7f62e438ba5f93e760421"
+  },
+  {
+    "path": ".github/scripts/provision-ci-tools.test.mjs",
+    "sha256": "cea016b984fa1d61941b9505a53015110df2f8f5d34ec81f422ce86cfe60f843"
+  },
+  {
+    "path": ".github/scripts/provision-ci-tools.mjs",
+    "sha256": "60f1c305e51f74177f83d6e030c00b615ec3b37acdafc1e1111b78957aa62ed9"
+  },
+  {
+    "path": ".github/scripts/PrepareBootScan.java",
+    "sha256": "dc56a9bc6f6cfa12fe47e3b8b03e7515319ce2b66d3123b8131f7a33d041703e"
+  },
+  {
+    "path": ".github/scripts/prepare-redis-security-fixtures.sh",
+    "sha256": "2a051120aaa431ab518f484934df5ae9f46802d502105a1e8c2f0d1460d47ba7"
+  },
+  {
+    "path": ".github/scripts/historical-exception-proof.mjs",
+    "sha256": "936f71ce21a66aeeeb75f1a4766a56eba8ffeeae32c9031e4880fdb4e34e92ef"
+  },
+  {
+    "path": ".github/scripts/generate-admin-test-authenticator-certificates.sh",
+    "sha256": "bcc50cb73414406870f4897dae45f92172fc1df28b94c9e36e143f2368195762"
+  },
+  {
+    "path": ".github/scripts/frontend-storage.test.mjs",
+    "sha256": "e50d21bda896315dd0d27bf3abdddd4e900f9d8b4f8f8b2b5b0718e8bd487aa7"
+  },
+  {
+    "path": ".github/scripts/frontend-email-validation.test.mjs",
+    "sha256": "26a8c29bd58ccb1a4142a92eeef27e13790d0637a22335d4fe351679d2f5fb5c"
+  },
+  {
+    "path": ".github/scripts/frontend-auth-coverage.test.mjs",
+    "sha256": "f9c5b63826619852f2b58ce261792472acb536746d27982dbb188b26b4bbe48d"
+  },
+  {
+    "path": ".github/scripts/execution-boundary.test.mjs",
+    "sha256": "7a596918873c84a61a23963212be766885df0f7fdb0a54209e894115eb46b624"
+  },
+  {
+    "path": ".github/scripts/devsecops-foundation.test.mjs",
+    "sha256": "76274df10c4087bd12f5daa26e26f1b040333dfa64d7bb7e72cc976e5e67aa2d"
+  },
+  {
+    "path": ".github/scripts/scan-boot-jar.mjs",
+    "sha256": "cb4abc4b6eb4dec462ed66ba9874eb3cb6b5ef82880161e0feb35f67c8924815"
+  },
+  {
+    "path": ".github/scripts/resolve-maven-dependencies.mjs",
+    "sha256": "393912ca8a942b7c25b4d53ffe588f7a6faccc42a8c98cbfc17989a7607e59dd"
+  },
+  {
+    "path": ".github/scripts/redis-session-security.test.mjs",
+    "sha256": "2d92c78a5eabe31489d16655e7a525d8633e36454992f0c8566c1ba244684ed5"
+  },
+  {
+    "path": ".github/scripts/provision-maven.mjs",
+    "sha256": "185b5df8c6ee042b0e7e34b1e2faaed16c5796520d8aa4c8a42d73d76493b0d5"
+  },
+  {
+    "path": ".github/scripts/provision-gitleaks.test.mjs",
+    "sha256": "7e7b24be2e2d297c9eb15f3b6966ba342a3c82c2a2aa25c0b79f61d37c289dd7"
+  },
+  {
+    "path": ".github/scripts/provision-gitleaks.mjs",
+    "sha256": "4f775b12392182970a1ea084fd242d6292ec18eaaf031744c51aa102f8b18c7d"
+  },
+  {
+    "path": ".github/scripts/tenant-credential-pools.test.mjs",
+    "sha256": "2395ea5be2a687c85b0e3645dabe8b2634ee6cae675cda0073a8d2c72b7d66ae"
+  },
+  {
+    "path": ".github/scripts/tenant-authority.test.mjs",
+    "sha256": "d783658371e9529efa24f133e2cfe52157344b41816bbbeb4112618444ad3483"
+  },
+  {
+    "path": ".github/scripts/security-ci.test.mjs",
+    "sha256": "5b137582b67fd833b40ede233bd63a2dc7bff5babe910eed1bc7839d8dee6728"
+  },
+  {
+    "path": ".github/scripts/tenant-initialization.test.mjs",
+    "sha256": "eecce48e9d873dfc29fccbee9455886d98392f7b8164979e860f9afcd610f42d"
+  },
+  {
+    "path": ".github/scripts/tenant-provisioning.test.mjs",
+    "sha256": "5b52279e1164ceeaf3d13750aecff384b1c610b5e6ab827544cda5054f08d382"
+  },
+  {
+    "path": "Backend/src/main/resources/application.properties",
+    "sha256": "2c5d3b2f30ede9029a3a50b981dca8cb4c304afdf5d3a70c6c8d05ed51856e7d"
+  },
+  {
+    "path": "Backend/src/test/resources/application-test.properties",
+    "sha256": "b8e84c8cfa4063a39d3da7b1e27e11458876f9e21eac0bec26fc19479b1c6b81"
+  },
+  {
+    "path": "Backend/src/test/java/architecturefixtures/ArchitectureViolations.java",
+    "sha256": "592b9614db1c3014f5bc8c0c5885cde6b5e511d4ee3543ca87d6b3749bcd5d9a"
+  },
+  {
+    "path": "Backend/src/test/resources/db/security-test/V1__runtime_privilege_fixture.sql",
+    "sha256": "cd92f05f4b6042bb6df93f6a55e52775434d8eb8548dd2037954d75afebfe074"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/ErpApplicationTests.java",
+    "sha256": "dde017cd475f393171c4e51ca72f085e142c741a28e1e051ef2c5ef9358a42dc"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/DatabaseMigrationIntegrationTest.java",
+    "sha256": "56a4d518e569b391cf69f231833a7f14c4633878d7114b54a6b7505ed7f6636f"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/ErpApplication.java",
+    "sha256": "da8ce5f1a801f76430699687276b2c695a03ab7903cae595cf85eae9e3fb9b1e"
+  },
+  {
+    "path": "Backend/src/main/resources/db/tenant-migration/foundation/V2__tenant_activation_contract.sql",
+    "sha256": "07c12eb265d171a3f832d5355e3c633aa56ef97afab06caa56f51c515c0e6b3b"
+  },
+  {
+    "path": "Backend/src/main/resources/db/tenant-migration/foundation/V1__tenant_resource_manifest.sql",
+    "sha256": "7d80baded653c7e1a15fc58c252f73733fd74d81fadeb65de87a1551a94472fd"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V9__fix_payment_event_claim_ordering.sql",
+    "sha256": "b1547a4045ba2dd76217e8d1a8d509491e602108483715656b78ce6f70f73e16"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V8__simulated_payment_attempts_and_event_inbox.sql",
+    "sha256": "93f6f0f4590b3b6d43fa34bda6228f9ec5f5116ffa6bd8af3d450fcc8d935107"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V7__fix_create_order_feature_snapshot_coalesce.sql",
+    "sha256": "18b655cf932e34b6a2a3b7c460bcc3ecc5776717abd52ac081825596535dc957"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V6__cast_order_read_results_to_text.sql",
+    "sha256": "fcc0e9ab4b779d89f7b9266702472d242046c26fd92454b5e25116698bec6564"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V5__allow_locked_authorization_in_order_reads.sql",
+    "sha256": "908f8b20b2a8611718fb8c187bada5e80135bec8274830276b0bbc31431f694d"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V4__commit_expired_order_cancellation_outcomes.sql",
+    "sha256": "03f754f534f7e7a1005b95b799d279df6906484a78f7ebc7064dd8a1ba468890"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V3__billing_order_idempotency_reservation.sql",
+    "sha256": "d4b5cebd4ba890b2703abca70a9b148541d5a4fbe51d25382fb0ca7493b4f881"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V35__bind_activation_evidence_to_execution_uuid.sql",
+    "sha256": "b3300babcf926bf8df48b4af76b3635ec5df3c148f5800279fbfe4de0a6f53a1"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V34__attested_worker_backend_identity.sql",
+    "sha256": "188fcb7d27ea87a6b29894146484b0e89d111881dc2ee78ac9d121d6a5758b5c"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V33__atomic_tenant_activation.sql",
+    "sha256": "3dab868a73e7f38b98ee5d05661eaf301915df440fc539df5140fff7e55e4542"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V32__billing_review_period_readiness_selection.sql",
+    "sha256": "342e4af4ca689bc45707dcf3888d601ba7af3d5ec56ca653e7c2ddf2f0ad0682"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V31__billing_readiness_claim_and_lock_fence.sql",
+    "sha256": "e77ad35fbad83bda0209de903931ed3567d5420c17b1e89f376721110f349e71"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V30__billing_readiness_row_alias_correction.sql",
+    "sha256": "06060fc7fa9c99007818e66a1d9b401f313f935e16cccd9e9647120e1a6e1e65"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V2__billing_orders_and_idempotency.sql",
+    "sha256": "5ae30cc960162e82c64eb661d8766879390d42d99430d617f5efe92ea6111edf"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V29__billing_readiness_profile_alias_correction.sql",
+    "sha256": "db274deb182ba42fdd7580f112c220ddbdcbaccb09e6681edb56f39682306296"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V28__billing_readiness_failure_fence.sql",
+    "sha256": "5a75e6f00ff643f1fd86dbc82ab6668fec57b9b3cf2f0ed13ccedfb2438645d4"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V27__billing_readiness_generation_fence.sql",
+    "sha256": "364af68267d892c7b9708ab4ed0a5198e1762f488bd94f64680c177422950284"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V26__billing_readiness_evidence_and_activation_fence.sql",
+    "sha256": "1cc207f5735db7fb5b6d5a80d659d574790e62e1a576de1e095f4a30d3270761"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V25__central_runtime_compatibility.sql",
+    "sha256": "d800ba9fe6c9800951dbadbc3f24f9ca5b9ae12503091f63213c847cf6bd61eb"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V24__evidence_bound_case_resolution.sql",
+    "sha256": "d1c08c2caaaf2b36fc2b129be2af7bdc749db82b8834ffb2333ad1ca46332c55"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V23__investigate_verified_capture_reconciliation.sql",
+    "sha256": "2ec25de6cb69b4369ec3e542e6918c1939741c8dd8ea63ae38bf755e8e0c43d1"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V22__preserve_refund_observations.sql",
+    "sha256": "25411c76581a6d532ea2c14633a7d60007a0154797973305c691e425c539af95"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V21__administration_audit_and_refund_conflict_checks.sql",
+    "sha256": "4bbe4336ac0f34b316d5503e15126eea96ce189005bf0028920bb755da342694"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V20__billing_administration_and_refunds.sql",
+    "sha256": "651c0c6d5456d420dc932f40064204b825c0258afddf242fff1c5eb870208ff2"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V1__create_billing_schema.sql",
+    "sha256": "d660164935f6c1f19f8595cdb72198a5a9480b71e8534617c6d8ed3111906eab"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V19__current_provisioning_eligibility.sql",
+    "sha256": "4484951c6f56806cbb43ab6f183ff8027e7f191cdd59225bd7ee1b4a5d4ac7c1"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V18__catalogue_limit_entitlement_decisions.sql",
+    "sha256": "ab9747a0ab21864f4ad75f197f15a3d968a8e93a8e6c673a03eecff2500a44db"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V17__durable_verified_payment_eligibility.sql",
+    "sha256": "9d8dbe0c32727206cf9cd52c080b8113ad8cd0ab7bcf7488b0535b3b84423847"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V16__subscriptions_periods_and_provisioning_contract.sql",
+    "sha256": "d74316808ffb148e52343439505c2f9ca7ba7b2ce08dcacf016065d7aa14ceb7"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V15__revalidate_payhere_discovery_clock_and_leases.sql",
+    "sha256": "723da21563198a4d8eed559d6cd0fbdf179d30e2180b3f9682502e792a84db51"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V14__payhere_retrieval_and_reconciliation.sql",
+    "sha256": "7e5aa1aaea24ae241a06dc3684833bac76abe8218192e32b0c26ee494d8aa5d6"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V13__payhere_sandbox_checkout_and_notifications.sql",
+    "sha256": "dae76a776309ace6aca05eeb798987aaeade6669d36d87e63785128ef07c108f"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V12__materialize_payment_event_claim_candidates.sql",
+    "sha256": "03d11cf200a06194de992513f8d4c20133c635796b55057cb0b3128d8d917f5d"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V11__bind_payment_event_receipts_to_attempts.sql",
+    "sha256": "bd1a061748e0276e3607f6d5fc2f8590e33a36f3b5c51ca5cd5c559cc92437d5"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V10__qualify_payment_attempt_number.sql",
+    "sha256": "9c130cb12f9a8c936a059153fb3c55ac16905e5f97df0b6fb5332877224ba8e7"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V9__bind_authorization_operations_and_retire_obsolete_functions.sql",
+    "sha256": "1c81dc4bcedca360aa2e7a9c1038f825d6bb96eb841d0cc1fd027ca2da5f6a50"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V8__platform_authorization_and_role_assignment.sql",
+    "sha256": "88d7cf581806be91a275a094a88a04419838bc6e221bbfef1c0fdbebd0213ca9"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V7__expire_dual_approval_on_consumption.sql",
+    "sha256": "1e66fad29829cb03cb9e4674692fbd6e951aa273967875fde9b87ea7ac28d421"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V6__authorization_audit_correlation.sql",
+    "sha256": "f89c6ec7e7887b2511568177fd20c0272ee51a4519ff7ff69d8f5c481e64d020"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V5__authorization_step_up_approval_audit.sql",
+    "sha256": "c9671974463034b94a4cc88804ba64f3e64326d3df6d04f6d7b3ccce306ad035"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V4__mfa_lock_and_webauthn_options.sql",
+    "sha256": "ecab73dd81c9273764b30ce794cb1c64293596474bfc71b3a54b92b633d0e6bd"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V48__bounded_tenant_generation_capacity.sql",
+    "sha256": "4dcf43096a66c10b5e86f6731e89af4a4526097e2f98fc39a76dc86ebe05cce9"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V47__absolute_migration_step_budget.sql",
+    "sha256": "e3ab97c474f234c180b28bd5151625788df13dd546e3fae877397cece307f191"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V46__downstream_migration_execution_fence.sql",
+    "sha256": "d684b2587b2d7608d573d01253ad8c2cfe94f497743c67959b34ee37c4cf290f"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V45__release_ephemeral_tenant_contexts.sql",
+    "sha256": "74f50057a50703d18dca03aee76ed8cc105184b58daf57b40f8812afedf6629c"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V44__tenant_assurance_commit_fence.sql",
+    "sha256": "1f81cb9862bff2a5f506ed95d980333502c90aa24e0c47b62523ce3ee94af41a"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V43__current_tenant_context_and_renewal_locks.sql",
+    "sha256": "f5b256c8ace9987fafa20e96dd1bdb594d8b006101b7e500364d1881aedeaa9c"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V42__tenant_transaction_authority_and_routes.sql",
+    "sha256": "b0ccc3539e6caa85a164b9c62c4b778a50a5e9e72543e2155730ce3c5e0cfb0c"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V41__durable_provisioning_and_activation_metadata.sql",
+    "sha256": "949c2926d51252463f31f8fbee7ba7502b9a9d4d6c8ac9c7675fa6b0808a45ac"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V40__tenant_registry_and_initialization_contracts.sql",
+    "sha256": "f958c4b60e61de6a14223b8ed12acd25104111e80aa3c011fca6103b6101562d"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V3__mfa_and_account_protection.sql",
+    "sha256": "53dedf679dbb2081cb1276662476fba4602cb017da862c929bd31c2f76e12b7c"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V39__credential_nonce_and_tenant_connection_admission.sql",
+    "sha256": "75e47b2eed9c6b28365ce421ab29f077df74d39fe073f7ad2afe72916fd0bb55"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V38__central_runtime_compatibility.sql",
+    "sha256": "6079b22b0904e233ac8a73a3d20a14790684d01c8be016c491d7a13a7d944204"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V37__billing_administration_audit.sql",
+    "sha256": "a08606bcc6d317a4f16ed3b5e480bacd3c898d6e519dbd84342d2f4c3db1e685"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V36__platform_billing_permissions.sql",
+    "sha256": "319021bf9aaedb6c904ffcd762e950e0fdc5c491ebe4be97fb11b082c78aaa5b"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V35__subscription_audit_target_width.sql",
+    "sha256": "bb724ff6a689e9c6abcca89af4e957f3c7b27a96cdef1abd1c77120d417394d6"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V34__authoritative_subscription_access.sql",
+    "sha256": "ed3f148bd49db3ff14fcae6bcc1bef5528f6f2bb95fc1d57f26b389630fd37a5"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V33__billing_simulator_audit_actions.sql",
+    "sha256": "d8aa8bdd199a93819080e8ae0d5b851082230c72a68ac4db359511306ef02bb1"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V32__align_mfa_token_membership_status.sql",
+    "sha256": "c38ce4d0a5906d527a0638be68ad2a80fb6ba9b3bd63474e3b4e3ae5bb19a9c3"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V31__catalogue_result_contract_and_step_up_publication.sql",
+    "sha256": "90a4d2da7f4046f007ac04cf2c5d7c9b9a7a46e83212eefe3f0e1ced332c16a5"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V30__allow_entitlement_independent_billing_sessions.sql",
+    "sha256": "4c8207df9c807dc17cd0f80edc680ed1e1ffbd96c83e86fd2226a7906a925a2b"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V2__authentication_foundation.sql",
+    "sha256": "669073d18a9a97363b06adb99d19721eb46062da2f3c7ef86d2c6bbc6732977d"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V29__billing_order_authorization_and_audit.sql",
+    "sha256": "83fd4fd309a1195e6f1369c3578a91838f2e3f903a63582aa0c328a835efda24"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V28__persist_verified_administrator_registration_evidence.sql",
+    "sha256": "2814b88ab87d71b4b0f9fbb2386001a44e087ec2077c860609ee0bb1f4851fd0"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V27__administrator_enrollment_authorization.sql",
+    "sha256": "ba8290c7a0e03f7e87d0d6ba8f9f030743683c6542b68734360886aec7c4969c"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V26__administrator_session_timestamp_consistency.sql",
+    "sha256": "8d60c0895ea0087cc1a88d15e273a0c468c2b44ecb64650efe033141eba26d42"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V25__administrator_cryptographic_ceremonies.sql",
+    "sha256": "773eb06c480581bd521fb3cf155567df7126d1b4cd5d979c318f8c09f1d3878b"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V24__harden_policy_approval_and_bootstrap.sql",
+    "sha256": "ce30c28f250435a0274c5d4c1e1e15591c3d5a9386937639f5a0fd9a9eee260a"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V23__registration_policy_independent_dual_approval.sql",
+    "sha256": "bfb46b4b18694866bdff3567dd77caf276b414d6f68d32b223d73b395a0c6b29"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V22__bind_platform_admin_login_credentials.sql",
+    "sha256": "78024dc4fe6e1bbe56856b23c823a08a0d5a6d93c7d83c2c060988d2dab6c086"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V21__platform_administrator_login_challenges.sql",
+    "sha256": "985284ca3a346d09dc95ccdb9e235ede59628dbfea26ae1b458538bd2262c29f"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V20__platform_administrator_bootstrap_enrollment_sessions_policy.sql",
+    "sha256": "cee4811d220df066d4b25f32e9be9ced33e4a75f69b53a28b07c7f46f07115b3"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V1__create_platform_schema.sql",
+    "sha256": "2d51e6e0974528f6908eaff8200ee2a4b74c893fa3f0b5d63de86070ea84bc59"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V19__bound_customer_support_to_current_membership.sql",
+    "sha256": "3b7576247ea693ad5083bf6d949c95f32303ebd01cee476f5744bef023c4b89d"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V18__harden_stage06_support_authorization.sql",
+    "sha256": "472e17e85c6b155fd9bf181484cd823dfcbde351b9ceab31589a5e35eb3c958c"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V17__secure_stage06_mutations.sql",
+    "sha256": "134941ef3d970729dcead0c923a300c3d2c14416817f5e73908ec8702f84fdd5"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V16__operational_management_support_notifications_announcements.sql",
+    "sha256": "beab35f3fc10f19a92845b309c11bd3c3ac455614c26ac51c28462cd561c969a"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V15__membership_lifecycle_and_invitations.sql",
+    "sha256": "80b85619abbfbb0560bf37ceedb7680ce2d8c856e77a8ec3df73506c7ef93268"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V14__product_catalog_and_versioned_plans.sql",
+    "sha256": "4f69ea5fdb3bffb33b0515bf765da9be71a32a40c018a8ae7887e57866708171"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V13__bind_registration_snapshot_to_policy_history.sql",
+    "sha256": "bc48095122492c7eb0c001bfdca703e231640c8f817135e375fa60a45c6953b9"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V12__require_verification_delivery_for_customer_registration.sql",
+    "sha256": "f116d1148252d3736fbb6b99b40c9657ecf546b407c8564f630ca4412054300c"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V11__customer_registration_lifecycle_and_company_foundation.sql",
+    "sha256": "bf42c2d90c159563a529557b2811b45af02843e20143828ccb463b47ed763e2d"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V10__platform_admin_authenticator_trust.sql",
+    "sha256": "639c25d2001b8beb225836d4ad1665295fdf43fd256f01beca27df1b9b3c8896"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/config/ExecutionBoundaryIntegrationTest.java",
+    "sha256": "08fdb62fab7c4c2960fe59dc15d1289b7cd4ff42ec2d88624cad5df7333a698c"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/config/CompanyAuthenticationProviderTest.java",
+    "sha256": "d8b7d384f5fd8511a1e489c0bf73fe3f42a19f6739dcca75eee2f1bd1884ceba"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/config/CentralSchemaBootstrapTest.java",
+    "sha256": "bf29f07f70a2ead1b3a35c195ff9e8c3e624f585fa5d16751378d25ae4bb7d70"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/config/CentralMigrationsTest.java",
+    "sha256": "59dd33235f4d756ec7c0f40d7caaa383b30137af310d6b6d396ae18fb9ded98b"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/config/BillingSimulatorConfigurationTest.java",
+    "sha256": "908fb6d4d13311cc4e659d0d74a2332eb0cf7d1f152e7c325df9b5ec08d22c23"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/config/PrivilegedMigrationTestConfig.java",
+    "sha256": "6f7aeff25e8cb1e19037ac6e8db0446ad9cfc50eb77865ba93dcb8ea6568526c"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/config/LegacyReadinessUpgradeTest.java",
+    "sha256": "4125208a51317f00a15f03f117d1a4adae95c9e3127d2fe6c8f5512f748dcf47"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/config/ScopedRedisSecurityConfigurationTest.java",
+    "sha256": "23418d4ca72cf03d4738a060d02c5e05f7f31f0aa3dacda691fbd0be4ad0914b"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/config/TenantRuntimePolicyTest.java",
+    "sha256": "dbe424abf594170d93b3c3ec692eced7b4f385c527225cfaa5e0e1b51d8e6186"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/architecture/TenantBoundaryArchitectureTest.java",
+    "sha256": "def9a10c7cb53ac5f50fe2c733ed28bf125d1920ec8c66fb16900ef4392693d9"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/architecture/PrivilegedAccessArchitectureTest.java",
+    "sha256": "8febd3361b411fe65a7a62985d033b8d473e07ad1e3ec30c51293530178c01f7"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/architecture/ModuleArchitectureTest.java",
+    "sha256": "821031a2f4f2d6aeb9e72fc24b3f2d038370ee84156b84699833e99d3f8df637"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/architecture/ArchitectureTest.java",
+    "sha256": "517fe4793a5b7ff05ead2fbd25fcd6d10dc6ba5faf914a14c14808ff3cc764f0"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/config/TenantRuntimeConfig.java",
+    "sha256": "e368a8098f348f9fa59362c730b4f6a800eb69c46fe53ffa853a5e709e13f92c"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/config/TenantProvisioningCommand.java",
+    "sha256": "f91de4c8501a71a6a22fdab7d5456876d0520d850b648ed2f52ade13e75646be"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/config/ScopedRedisConnections.java",
+    "sha256": "f9c3273686dd14a2f18fc003299a3588cb851aadd59c972248dadeb3678aa867"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/config/SchemaCompatibilityConfig.java",
+    "sha256": "639474573848f2deff86682441fb4a931899f587d03bb918ef5ea3fe5d2408d7"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/config/RedisTenantCacheConfig.java",
+    "sha256": "50b40a33f064aecee35e49312a7b24018722d481538296ada00667d5f3ee0265"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/config/RedisSecurityConfig.java",
+    "sha256": "522322848b9477e6cefb1f99c4e8654c4b4c869aae00810dc2f012897f7bea52"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/config/PlatformAuthenticatorConfiguration.java",
+    "sha256": "0ac7f9bbf4e86c8d021ecfa143ee8345cc3c12cba663002c7e14d01bb9c048b9"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/config/PayHereCallbackSecurityConfiguration.java",
+    "sha256": "cbdf220832c0b82f75ee994b4888939857be1cf3ec50af3bab85fa18b8af1abb"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/config/PayHereCallbackBoundary.java",
+    "sha256": "198d0325c9a72ded7ead9f4c4c55b9869ca8b8604cdd043866d874e27425099f"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/config/MembershipConfig.java",
+    "sha256": "d08e2b7c71067ebf81875f7435f157d89007c011993cf1eb9f30b65bff8e8730"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/config/LegacyReadinessUpgrade.java",
+    "sha256": "5d526c42bdf753238ecc52bfacffa378b932634f280803e6c460bb1caafc7179"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/config/HttpSessionConfig.java",
+    "sha256": "f9b19529d60776ec2e8641727a700864befba41407440650654f8a7d29ba1e17"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/config/CentralSchemaBootstrap.java",
+    "sha256": "9712b0d2c9a9acc29da96603eef5762dea99c9e235d4f5e7276acf88fb20bb8a"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/config/CentralMigrations.java",
+    "sha256": "bfdcdcc4b1a27239b253a0ee170cdb78e7006832c285aec0df201211e264e5b5"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/config/BillingSimulatorConfiguration.java",
+    "sha256": "04ed85e53b0cb806083bdcc986bfbffd0dde0a9b3c7cdae62e1f232095352cfa"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/config/AuthorizationConfig.java",
+    "sha256": "47c42ac6653844180f9860b5cd15504fdda71fb6026897f0f0ef6b98c1b75904"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/config/AuthenticationConfig.java",
+    "sha256": "4d7512fb66af4bb0e4629b35f7db71f49222696e90782576e7bd125f2b6cea1c"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/config/AccountProtectionConfig.java",
+    "sha256": "0f491767fee7bbdd4fd88faa33762d9df89dc47c28b6b53c11187159b7760892"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/shared/http/BufferedServletInputStreamTest.java",
+    "sha256": "2c5be04ce8a5c2fed6262536867274e2026f5a8cb1d1110c77bd66fc80cb28e4"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/administration/PlatformAdminErrors.java",
+    "sha256": "d3f524751f8a7896b361c0d30c93c40fb1066e4f37200139ae449d96adb3f0b2"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/administration/PlatformAdminController.java",
+    "sha256": "ce7762a66e958a82c6cdc3d273f8d0a4dbc3aa6080f030832eefd33d0fd5e1e6"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/administration/PlatformAdminCeremonies.java",
+    "sha256": "dff721c6332033d01fb1cded572871cc4c0a42d32e485eaee3f910bb19da0e1b"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/administration/PolicyChangeDtos.java",
+    "sha256": "65ee55a92da5f04dceef081cacb27dc5550bb5c1152f73b76df178f24833324e"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/administration/PlatformCustomerAdminController.java",
+    "sha256": "65af2ec793e469a2b5215e707fc60d2678b0b1506f4f16db5b172663202b120c"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/administration/PlatformAdminService.java",
+    "sha256": "3bf0da12b65dbb2be793852cc1a09cf41112827f99f2be783ae56e34a82627e4"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/administration/PlatformAdminLoginService.java",
+    "sha256": "ca9849c7d9f36b54f7370899deb3067421dd2bdc3abc7bc23f6d4652b608c88d"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/UnavailablePlatformAuthenticatorTrust.java",
+    "sha256": "fdbb79ec7792383f1e0e1aa6c7506fb34a43dcddc4582ada20472e060b3d2e4b"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/SessionAuthorityFilter.java",
+    "sha256": "2d4606352c61dba398c2e564d7e4c04e8ccbfe4c05e2c2101bdc9157f1f239a0"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/api/AuthenticationErrors.java",
+    "sha256": "51f4c5a592f9a1ad869838da2fa1478229f1cd667f718a64f3d9a5950cb545d2"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/api/AuthenticationController.java",
+    "sha256": "024d34a6c2363566ce0d0f8549c88eebf6f479841bfdb44049384236d02894c5"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/api/AccountProtectionController.java",
+    "sha256": "cff6abb5f5f32b6e2035f41dc689998260dd2e92fa496f2af8f7cdaedd5c98b0"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/application/TenantContextTest.java",
+    "sha256": "c5dd14d3474f1dd5c41b0bf9b430b025155e793d9eb1444ae30dc4c69ec8a3bf"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/application/TenantContextHolderTest.java",
+    "sha256": "8675419a2050af5788a1b4b12bcab2cf0caac838906e1eeb96342d0d8999092e"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/administration/infrastructure/JdbcCustomerDecisionRepository.java",
+    "sha256": "c4363e959b8298d237727d720ea3428b236f9c1214af1a6516da5f53538ca446"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/security/SessionCutoverDatabaseIntegrationTest.java",
+    "sha256": "2827e652e9b33f4c05027739a7312fb46143ce28d7223597552f3b2a7ff140f3"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/security/RedisSecurityFixtureInstaller.java",
+    "sha256": "f99ac7bca581e5d65ea4509c088ea4760220dbc760ead5da233d70303f497478"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/security/CrossTenantSecurityIntegrationTest.java",
+    "sha256": "e24f716ecc24e82ec1d03c44c273264bcb0a26021ee12618a0eebf923f0b4836"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/audit/infrastructure/SecurityRequestBoundaryFilter.java",
+    "sha256": "7543fcae0d2efd718ce4568792a03fdac05105f1070ccb359ba26b5964894781"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/audit/infrastructure/JdbcSecurityAudit.java",
+    "sha256": "657cfde71e9f2f5b315592f612b6401b2852ec247f7f53a4e30101998575dfa6"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/session/AuthenticatedSessionCodec.java",
+    "sha256": "ef691bcae83ce3922e1aae374651df2f99aea66c95904265a9d39f2b827f6fd9"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/SecurityResponses.java",
+    "sha256": "0270228e8b32a248e89e8180725e8caff3176f13557625f1d227356856748ac2"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/SecurityFailureBoundary.java",
+    "sha256": "560cea7140fd13584ceab10cf35763f28367affa7fece0cc170efba5a169c92c"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/RedisApiRequestQuota.java",
+    "sha256": "e9e43420e61cf29138170e8db2e4976ea0f5c44fe55f1290053006d6aa8a3d70"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/ProtectedFactorCryptography.java",
+    "sha256": "5b1ac3c2c05cc8e2c6c844f323e205963e8c9a5860c923e461d4522d500cf01e"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/PlatformAuthenticatorTrustConfiguration.java",
+    "sha256": "ab7e4546b6fca22a2cbfc28f16c39c542902c5d757acb988f8aaf8d2b9005371"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/PlatformAdminRegistrationAssuranceVerifier.java",
+    "sha256": "8daddf1a7a26be425a7619d202b352a604fb8dbd7dda7f4fd19270f0651df520"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/NativeWebAuthnCeremonies.java",
+    "sha256": "3c9bf3650a5de7b09620967e4a6face27e224d996e6d6990607282a32ab40e64"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/NativePasswordVerification.java",
+    "sha256": "a32dc7f6300eca91bf446fb39aca0102430b5ba30cfd0121ed3355d18a90be30"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/JdbcProtectionRepository.java",
+    "sha256": "1c125cbe404b771dcd0389c2126d5d38fbb9cad1ad68f397c511600a6858cd62"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/JdbcPlatformAuthenticatorMetadataState.java",
+    "sha256": "a318ebe37caa09d6e8a45b06cf9a82ce19a9b28c697898f52e18b2a11c42f771"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/JdbcIdentityRepository.java",
+    "sha256": "7bdf583f07c6b1a2b541cfae2c0595fc346145ec0ae05b7f1c8dea9bd699aab9"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/HostPolicy.java",
+    "sha256": "88a32ca69f28ce415816c25bfbad1bc6e935cfb77770c6acdc10d5f9ca570833"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/FidoMdsPlatformAuthenticatorTrust.java",
+    "sha256": "68f0965a9a8afd41a4b0b5654fd86c30df96480e6f686baf5b77cdc2bee51a2e"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/CompromisedPasswordPolicy.java",
+    "sha256": "a8f32ae3a82f70738a0a0a091a93b908641f596a29f737104877386848ae688e"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/CompanyAuthenticationProvider.java",
+    "sha256": "b33e6edce138b1da933ce5ba31953fc032c0aa6ef21d66447ddadd0c4317ec8e"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/AuthenticationThrottle.java",
+    "sha256": "f2f4a16d78e5d8b307cdc80cb3d28f1323c126eb9b9c0367c889911b85da2cc5"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/AtomicRedisSessionRepository.java",
+    "sha256": "1df8948e25dfb1042e5df85e7a9ab20b4782870a4960a43e38625286a99074bb"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/ApiRequestQuotaFilter.java",
+    "sha256": "aaf047e3b8fc9f5c62048491708eacda1de5caffd88c10699a2602424f6115c0"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/AccountUserDetails.java",
+    "sha256": "b644a36783a381adfc1f18091504491abfd4113478359acabc112dc27fd262e1"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/authorization/infrastructure/JdbcStepUpRepository.java",
+    "sha256": "6bce0652ee4833a04b6a5324d94711b8fee55600a9d2af2cd24479a237c4bc21"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/authorization/infrastructure/JdbcPlatformAuthorizationRepository.java",
+    "sha256": "7361aa5dabbd463fffe632003821ae6dfb4c3c862f6690cc580d38e95c5b80e4"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/authorization/infrastructure/JdbcDualApprovalRepository.java",
+    "sha256": "2bc0fc9424a2849ae5e301af7ecc165b9b34450c400174135d3da19927467f3f"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/authorization/infrastructure/JdbcCompanyRoleAssignmentRepository.java",
+    "sha256": "8380649ebe04fa09ac159821e86f8aef149f7a19b1a3c3abf3835be37a89fa92"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/authorization/infrastructure/JdbcAuthorizationRepository.java",
+    "sha256": "c449b21c1a8e5f97d55eb5e261e9fabb461f95e2b97863a3e676395b0205f46a"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/domain/TenantSchemaIdentifierTest.java",
+    "sha256": "cca1fc9c4c1650474522c14c5a29fc76ea64132549217083b010d85b247a46b0"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/domain/TenantIdTest.java",
+    "sha256": "550d25047f5fc6a4558bc97815806e836816289fe3ff5c543e1529e6a15659af"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/administration/application/CustomerDecisionService.java",
+    "sha256": "2184760598c6d8eec6b70022c24d5a651e18b393fc370899b1ac60ed1dd9f248"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/administration/application/CustomerDecisionRepository.java",
+    "sha256": "c0891282bc26fb6a57f00b4e4e99ff68f91726a0c5e7535db8796155f7cfccba"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/persistence/TenantConnectionProviderTest.java",
+    "sha256": "5c6e8c26344636ada27fd1686bc7a1897efe0d67a56207ea74c3f95f7d36c244"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/pool/BoundedTenantConnectionProviderTest.java",
+    "sha256": "6dd5064c5669b657c603333272a0459fc5d424f1181087cc95f80263af4bee2b"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/audit/application/SecurityAudit.java",
+    "sha256": "c4823ef0d950b795a27fa12589e38678f65565c99c504fffe0565e0c40660d29"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/audit/application/CorrelationIdContext.java",
+    "sha256": "ac25020c6d0e9af9c9999054faf83836cca7ae5881f5caf4c8b834ab209df7db"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/audit/application/SecurityAuditEvent.java",
+    "sha256": "15c93138369b89843b19b4ed96054718d4298bd6af41aa43b73da79a684a07d5"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/persistence/TenantRoutingDatabaseIntegrationTest.java",
+    "sha256": "403bd1008447b6137de32f7cd5ff70028cbe87c321692ff4360cb32f514611dd"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/persistence/TenantIdentifierResolverTest.java",
+    "sha256": "0dea5dc3ffe42e7beeeb11e46c2fe896486f6d56e6279790419e271daec4e744"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/TenantProvisioningManifest.java",
+    "sha256": "435976c5638e628d04603afbba9aa8676ba87a8609e688bcf039d229dc5a0a2c"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/TenantMigrationManifest.java",
+    "sha256": "9c6b912b9badb758a4bb20c7df7d52c0f735cd3bf15b5db602804a361f645a7e"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/TenantMigrationExecutor.java",
+    "sha256": "b17f4bfde2006e0e21ae81070aa9a5ec9f37bf90c165f3c7b12be2cea65b4e43"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantResourceQueries.java",
+    "sha256": "ceae38bd47e3d95633d4d89aa70ee829b5c534e97d6c199a1c8a546be3a1efe2"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantProvisioningStore.java",
+    "sha256": "be98531857e712d34a62b7fd4d09827d25dfd47a8d34519171fdb653e91d02d8"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantOperationFence.java",
+    "sha256": "c09d78c3338fa43fd362b65e6f3be5c837274aff25e68a9baeba2bd1d5c0001d"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantInitializationRepository.java",
+    "sha256": "11a5bd8458d6f4748e66cf9d8cb60b0353b894fbee0bd5256e31169bb69dfd4a"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcPublishedTenantHosts.java",
+    "sha256": "32623ca2766df5518f87a0cdaffea343da445a8900c475e01ce3e7164c1bcfee"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/catalog/infrastructure/JdbcCatalogRepository.java",
+    "sha256": "f6933d13700e3363ca6ab8f6cbf040fd59d4ea89c913db036f7ab6018c113d0e"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/authorization/domain/PlatformSessionContext.java",
+    "sha256": "4b675be2c43bd9fd99133f9fa268c94ce7e79963653fd1798e8b7c26b223859c"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/authorization/domain/Permission.java",
+    "sha256": "c8a4dd9a72f4cca8c38ee31b00152619dc014105acdfea875a758f63c016de3b"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/authorization/domain/OperationIntent.java",
+    "sha256": "9b1fc4ddad6282917c811f6e460450bf859229ba8c4772aed0fc7e97caef6675"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/authorization/domain/CompanyRole.java",
+    "sha256": "c0b85ae5e1fa3b324228e4237a5e7ebffda304242093f334d74d43c64e7029d4"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/domain/MfaPolicy.java",
+    "sha256": "1b87263c42786b307cf7323b5a5146b31a6ba514fe2cb8e088c06c09c692c635"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/domain/AccountIdentity.java",
+    "sha256": "737acf034eec5d3afe9ffcee0e83a11275f2e979fb338bac08dc881959a1d0b1"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/domain/Account.java",
+    "sha256": "26bedbd05d2ae0207c5685c23d39b8114f85f4e4e04bc6403acc88198467d4dd"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/authorization/application/StepUpRepository.java",
+    "sha256": "06fb7a71cd89cb4b7f9dd7b0242af6ba05bab5c79e517c95f55bc7eddeccf1ce"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/authorization/application/StepUpAuthorizationService.java",
+    "sha256": "04f0c1ba8776031780b01857a57385194d822832ac90542d874cb4d329280d3e"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/authorization/application/PlatformAuthorizationService.java",
+    "sha256": "6e400f6264e63cebf3f56162272ce307bfea4254e4e356a9daece52ea706cc33"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/authorization/application/PlatformAuthorizationRepository.java",
+    "sha256": "3f5107e0d2623f4b708b05276852142c43cea30c5abc64902538ea34ee5832d9"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/authorization/application/DualApprovalService.java",
+    "sha256": "b991722c4d4f4b70cd1d9214739b941389cddb2fdfe1c19d52cec3d09dd504db"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/authorization/application/DualApprovalRepository.java",
+    "sha256": "2350e0dc19e2f819ed12f77477ada00322b3a0c1e428926422351de80cbee7c1"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/authorization/application/CompanyRoleAssignmentService.java",
+    "sha256": "1cd84f6625884f44d9c3c96449c2e93593f4fb9f85dbb5a1a74ce222645393cc"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/authorization/application/CompanyRoleAssignmentRepository.java",
+    "sha256": "f5d6eb9bdb04e49572395493fde4cc222c4cc5add7528a474670b418ccb7be0d"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/authorization/application/AuthorizationService.java",
+    "sha256": "c4ec2230a8cb71b221c4a76ca7fcb8102096615dda593ddee35207493bfe76a2"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/authorization/application/AuthorizationRepository.java",
+    "sha256": "4f672ed1035128191bdd5830f8f9d35e30853b9d7da3ae3cebb5d34eb551d49e"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/domain/PlatformSessionPrincipal.java",
+    "sha256": "e0226463707c85ba4a2e28a2ba5ca8fb2f9ebacffa77ab6f00f255b2e0ee8aba"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/domain/PlatformAuthenticatorAssurance.java",
+    "sha256": "470c3ef221d57deaa7fd619c5c49834b3d4b1f835a0a9718b11516b560aea611"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/domain/SessionGrant.java",
+    "sha256": "774b230af74ff44441835c6f630fe144e2cc5c252940a9918b3c777b3ea3e62d"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/shared/cache/infrastructure/redis/TenantRedisCacheIntegrationTest.java",
+    "sha256": "a5785d90769d76752d9cd1ab4072b1700fb62f28503ba336e2aa278cd1b635c2"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/shared/cache/infrastructure/redis/RedisTenantCacheTest.java",
+    "sha256": "56eeb001a2dc2d2662ee61c0bf0d86afa7227f522d8b62c2a7186c29bb74de27"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/shared/cache/infrastructure/redis/RedisControlAclIntegrationTest.java",
+    "sha256": "7e9c4e21444a17b3e12fd7a301d5d5091225b53ce28a60f305a6f788b117defd"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/shared/cache/infrastructure/redis/RedisAclIntegrationTest.java",
+    "sha256": "17a40013ffe6d9ad7dcb9edd3b2246947717c7fa3c46b6f93d29bfa21208601a"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/catalog/api/PublicCatalogController.java",
+    "sha256": "682f440e3003969cb1b80cdfd7357fda9245f71cc71a4af2618969292bd866c3"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/catalog/api/PlatformCatalogController.java",
+    "sha256": "9794ca9826bb86ddfc24b76a5191d2f53f16bc7b205b9df74cee9a01ccaea1d8"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/catalog/api/CatalogDtos.java",
+    "sha256": "01a662578b8f48022bd7c834b3622dacc84a66bfcf504fdb8ca1bc56e3a009d0"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/catalog/api/CatalogApiExceptionHandler.java",
+    "sha256": "8677dcaf4bb1ab2bdf4be0ef61b0f2888eefaf123bd850032d306c16fbc88a93"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/pool/TenantRuntimePool.java",
+    "sha256": "225c74796cb94f48f285edf365c9f8dcbd61ae201c9bd065f2eda911209d10d2"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/pool/TenantConnectionAdmission.java",
+    "sha256": "c4ff2f16b224094ac20d797d8f900b463e016b9da7af500449f17cbbe0baada7"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/pool/JdbcTenantConnectionAdmission.java",
+    "sha256": "a5bf63dc6f31b8da4cd85347b0687f007f6bbca1c7a2367fd017c65590cb673a"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/pool/BoundedTenantConnectionProvider.java",
+    "sha256": "de5414eddd663ad056ffe9510420b971f8671e629541893b1c80c1426f7e36dc"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/TenantIdleReclamationPostgresTest.java",
+    "sha256": "0bf01241a790fee7ad6fc8438ea04d0353309f36a29dbb02e7e7a3bc4ce88602"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/TenantIdleReclaimProcessProbe.java",
+    "sha256": "91ca226489ffef4920ba3a8d9bc87f00b35230ba335e1734b444d14e2a30941a"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/TenantCredentialPostgresTest.java",
+    "sha256": "73d6090602340610fac37653ffdeb9143e43ab942a787567c09a9e1a6c22f37b"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/TenantCredentialDatabaseFixture.java",
+    "sha256": "38661738c0913f165dd1d077dd9d905250ba80c1bb9e5cdda83d4cb4979a70fd"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/TenantCredentialCipherTest.java",
+    "sha256": "2a4be20f155e41c27b37cb25f87d693dc7cc6bf03cc330b29e24e0739938e6ee"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/TenantAdmissionProcessProbe.java",
+    "sha256": "658ff2d73181dd636581e0a65ce7ed038cc25814350f512fe64b06391cb0ea41"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/Stage03TenantRegistryPostgresTest.java",
+    "sha256": "19e20044ebb0e872866ebd4199e1c3a2c89eb9602a13fc0962db9485101a038e"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/Phase07WorkerProcess.java",
+    "sha256": "665dcf0c9e2b649c38793b89bb5fc58ee36b3650a14ea04e2df6d05ac713959c"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/Phase07ProvisioningPostgresTest.java",
+    "sha256": "31786160557ced666a7e3b84c88c32c4946bf5b43fb6a2e3df86f50201c9c3ae"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/Phase07ProvisioningFixture.java",
+    "sha256": "3120b9a30f548d263b35dac81cf1881e2b0d3c0c153b181a27d3c2a4b9d69639"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/Phase07CapacityCleanup.java",
+    "sha256": "27f991f5456115ada2adec7d39179089c9efaac7138f255e72995ce7f4b076bf"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/Phase07Capacity.java",
+    "sha256": "417e27474b5d36e398e9d8565d7651bccab2d9851ada8f29508e7542526b1b48"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/FencedRuntimeCredentialAuthorityTest.java",
+    "sha256": "c8f829937e7ff686280229e2609834c97b955515d54171f1c869f5e90b2722cb"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/catalog/application/CatalogService.java",
+    "sha256": "e1b932c4457cd8816e83aaff0daed4cd589f81c60a1403bd527d03229d102414"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/catalog/application/CatalogRepository.java",
+    "sha256": "037818de1ecee3b0db3ee69f2d72fc596bb3de9ca5e1316b3182034a70fad118"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/application/PlatformAuthenticatorTrust.java",
+    "sha256": "8d2156debca63ad4f312cbdbd94fe75b6123c83f5710a30e88a713ccebf85228"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/application/PlatformAuthenticatorMetadataState.java",
+    "sha256": "721abbc081d8b562899ae582a189318eafd0d33f099c5873f0fdb2d00bab7a29"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/application/PasswordVerification.java",
+    "sha256": "56aba9f40eaab1a99a23cdf9fafa32a6ad4a6ab7d1a16046e50c6ec5493f939c"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/application/PasswordPolicy.java",
+    "sha256": "dc2c9e970da34c8c737c311988d2e6101be7ed3944a31831e4ed335245e92c67"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/application/IdentityRepository.java",
+    "sha256": "f9bfca0c0daf0ffeb7e6759f1baedd5b8a3579ac066d484ca1e8cabd44f9883b"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/application/FactorCryptography.java",
+    "sha256": "7a4ccb2942dd84b912bab2412414ec9ce04d9a549b800699bcf27668024360ef"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/application/ApiRequestQuota.java",
+    "sha256": "b0c3951d568a7bf8d0d81d9c7f68dcc73cf22cb1e5effb05e4bf5a5c205d662f"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/application/AccountProtectionService.java",
+    "sha256": "68a80ccd32cacaa0509f74214339268e519eac6bf54c9f6b0bfddf1e1835e28e"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/application/ProtectionSessionState.java",
+    "sha256": "ec75a061d887254224d9160e84f2ef5ce9560dd29953010405b5ff4778dda1df"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/application/ProtectionRepository.java",
+    "sha256": "d44e92bd77229bcd36e2f68a095ac7eeb02a2425dd3f3bc058c9256f7c46e6de"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/application/ProtectionRateLimit.java",
+    "sha256": "66f9eeea04221058b7cc858e2ae23e6743400ee0b84ff85d41ff7ca80d3f3256"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/application/ProtectionFailure.java",
+    "sha256": "03a842382e0ed38b41da06802350467667271901cd0b79cba8818680d4341377"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/application/RegistrationService.java",
+    "sha256": "40b18323d7d4c414cdcc55da4a3e5a657a17e6e59b53a6971ec451107cab162e"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/application/PublishedTenantHosts.java",
+    "sha256": "f39d371bd9d0f08065a046f4e641aa148a4663183ce3a651b9a0dbec8bc004ce"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/application/SecurityNotifications.java",
+    "sha256": "0b6235a904ed504dd1f84f9cbf41de12ddfb5fa2123d982c842b7a01eddc2e25"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/application/WebAuthnCeremonies.java",
+    "sha256": "0a527b576229afd0f69913b48c46eb0097cbd1e1c6fbf214bcfe689742880bab"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/api/TenantResourceController.java",
+    "sha256": "c66adc29a7fe08c25b72c446a715612ead8971397458295595a31d2f7e055392"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/operations/PublicAnnouncementController.java",
+    "sha256": "41dc7a5da9eb21efe604f60223f0d1fe96960d3aa10bee1fa6fe8330da43a164"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/operations/OperationalManagementService.java",
+    "sha256": "fd58685ddd07c1cde8f367db64f8e8871e29279ea6962ab1f8de2b666071be17"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/operations/OperationalManagementController.java",
+    "sha256": "f2cd9b964dd314c717edf94968eb2c02e1750a8135c8b4ad94c40b5e6dec4a78"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/catalog/domain/CatalogProduct.java",
+    "sha256": "35491fb48781ac9ed39f3a2451531cfdb031e0203fb1341509f0dc57dda26e6d"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/catalog/domain/CatalogPlanVersion.java",
+    "sha256": "8a4b3e4e5901757c46cfd3bd905220021716366240046852b5067565e0c9d397"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/catalog/domain/CatalogPage.java",
+    "sha256": "0a650d970a8b663df77f9d2b3a41d61d283c5d88e7b5bdaeeab8339bda2575e2"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/catalog/domain/CatalogFeatureValue.java",
+    "sha256": "d1b5622ed88a1bb7ef12b314f75f50603c98dae5c68ebd74e6b8a93327aeb139"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/domain/TenantFoundationState.java",
+    "sha256": "7b6ca532e2a84bf63fccfd25fcea61bcd554b41ce705ffa0cc31e9d416c02420"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/domain/TenantProductState.java",
+    "sha256": "ef13296ac27b71f4e0350fb0c3784e6088079a711a7d21b73677b36efbf7ad53"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/support/SupportService.java",
+    "sha256": "e135d6a3917a35c112cf6b343f1d8eb0afe813a3174307b75de0dadb25e68334"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/support/SupportController.java",
+    "sha256": "86d169794110d2046f7522bf2dfda8883db22a98b194f56809ed8e2221a9ecd6"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/application/TenantProvisioningStore.java",
+    "sha256": "ddc124b6b7817aecd518e4cad208ac081c54abf627727b8d40182ffd606f787c"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/application/TenantInitializationRepository.java",
+    "sha256": "03ca3b35d9118a14779132d7224d7ee30e1b24bfc2b172fdbf8743dfc3573118"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/application/TenantProvisioningWorker.java",
+    "sha256": "12fe51ddfbd2817b444d9358c3245ea652b205795185fa4751e450b3fdf264d0"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/application/TenantResourceQueries.java",
+    "sha256": "e7e4d66b66ae86e6a1be1915331e6fdbf77f074a4b1567377a6bfc0618e27b1c"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/shared/cache/application/TenantCacheKeyTest.java",
+    "sha256": "e8765f9975f615b71a9594633ef2984d02b00a4c52f3193ed9b64fe71e745237"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/application/PaymentEventAuthenticator.java",
+    "sha256": "24f202e36d15f99958c7e90e99de2ea694021d4c70b049e8bdfd259c679d3d2d"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/application/HostedPaymentService.java",
+    "sha256": "a687fc2a1733072f81e7dcb753b08dd563298de8f293d8625621e555551a33ad"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/application/HostedPaymentRepository.java",
+    "sha256": "bb30acc245a7a26ca8f273d252297459867bbe74a51702e3c8580ea92851c37a"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/application/HostedPaymentProvider.java",
+    "sha256": "8b40c65eeba34cd54239342586fb67f4fa4621065adb7ff022ea718deb2310dc"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/application/BillingService.java",
+    "sha256": "18c39c8410f68ed624faa8bd716a3b1480204e5fa902accb24d7a8c6a96e75c4"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/application/BillingRepository.java",
+    "sha256": "65ad6623c28b47c4dd918d053294a71358f8c1cd97007a32e9823e3be324eb45"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/application/BillingPaymentService.java",
+    "sha256": "8f6c8f7e58249bc913d80a7d4112fc1977acf1832da464d80a1eb2e54e9f101d"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/application/BillingPaymentRepository.java",
+    "sha256": "2228d73ca966669b2b89b5bff841384bb76ccdbfaa01e3ac9522608d673612cb"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/application/BillingAdministrationService.java",
+    "sha256": "4bb69f25100c2a8ec89784937f57840bd6536ba29279eaa83902a97335424629"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/application/BillingAdministrationRepository.java",
+    "sha256": "dae56b2dc094667dabbc823257ecb5073216edfb60d285760d45983e5fa8d216"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/catalog/CatalogServiceTest.java",
+    "sha256": "30da367e19c5975c971bc8e8729546fdbabba7738d6c9d17bbb60639462c11a0"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/infrastructure/SimulatorPaymentGateway.java",
+    "sha256": "e8faa5e0fe17ced54a9a8240276908d97da45d584eb82d883881291a3dfd8e9b"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/tenancy/infrastructure/TenantProvisioningManifestTest.java",
+    "sha256": "f65b5d6e5dfe53dc962ff617baa24eaa7945b7d08f061d96cc64d5716c3b7ea8"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/tenancy/infrastructure/TenantMigrationManifestTest.java",
+    "sha256": "4ee343824e8ffebb08ba58a90323b83eb724c75d499a5704b6329b55638d33db"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantInitializationRepositoryTest.java",
+    "sha256": "6be9139429760bfab7ee1db77541f134744635f2227791476af78c9499862fd2"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/tenancy/infrastructure/FileCredentialMaterialTest.java",
+    "sha256": "44d4c63ab24bcf3119f1b3e2a09a9f999f430d13e7ea393063965514aa01b40a"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/application/VerifiedPaymentEvent.java",
+    "sha256": "f832827da82ea2dce439ba349a77a6ed5e4906d897261d2de4b27db590b0ad56"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/application/SubscriptionService.java",
+    "sha256": "c51f3a18775690fd5a84ede488f5d1009fc31a0928d92a98a46b7a858d235e96"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/application/SubscriptionRepository.java",
+    "sha256": "7c5f7eb54f909bc416909554bcbb3f1742d83be1c89b2888354317d8c5f0eab2"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/application/PaymentRetrieval.java",
+    "sha256": "b8ee01b40080c1a573f84ba6f210b15be7033b43faf4b6194747f60b892e4ec8"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/application/PaymentRefund.java",
+    "sha256": "bc8a5040c943eb7085ec57f7e586b32010d59ff9a98033ae65a727a424080611"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/application/PaymentReconciliationWorker.java",
+    "sha256": "353a31072072f6ed9de3160d325460d4d4a40b2a883581626f9cd9b26ce8ea9b"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/application/PaymentReconciliationRepository.java",
+    "sha256": "6ae5eab280aca10778622bd1b1a1a6da52571d7f8ad6896ecc26314a54c31b7c"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/application/PaymentGateway.java",
+    "sha256": "d86e0318381ec7228b4eaa89028124bc61c28ca1124a0db9cc8cf86848679423"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/application/PaymentEventWorker.java",
+    "sha256": "6b7fb31574562d48e45782cde0b3443bd7303dc13569211f131c0142c54d8f78"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/application/PaymentEventService.java",
+    "sha256": "732a476c71dcbbe66eb4867e95e19edda1fe4ea80bbf4ea35522cb908f408298"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/application/PaymentEventRepository.java",
+    "sha256": "7e329267c991ebb682e9c9257783e9c9bef721392d153f8395722c5d824bd0fc"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/infrastructure/JdbcBillingAdministrationRepository.java",
+    "sha256": "2f341a9dc929289727d8781bbef6a5b550583eb208f8d90a3701181e5f87e911"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/infrastructure/HmacPaymentEventAuthenticator.java",
+    "sha256": "65d201a248ae2da91811c4dc31abd9760bd91c1f6df3cc89eed5bc8796914ac6"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/domain/TenantSchemaIdentifier.java",
+    "sha256": "22dd275b05ec49bfa83678f81801cf5730ef4850c62e5ab91512d5499969df89"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/notifications/UnavailableNotificationDeliveryPort.java",
+    "sha256": "e5aadab080653a83b747ebfe4f355e28ae649fc00ebef6a008f1a0f0a29feec1"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/domain/TenantId.java",
+    "sha256": "92cc67669b245b0d4c2e99bf48ad54b8180f81b89ea6f1bf2130dd6a1faed2a6"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/notifications/NotificationDeliveryService.java",
+    "sha256": "7aba78ab44a7114853e91f33fd0b55c62bc163b9024ec19385723f08082d9326"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/notifications/NotificationDeliveryPort.java",
+    "sha256": "f0540260cc86344c3fdc8c2cb816b7f8aa2118345b3eb9ad20816f038e363e38"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/notifications/NotificationDeliveryConfig.java",
+    "sha256": "d895ddc074e178402c26c1a2c2ff7804cd1309c71678c3cb720deaabf0c6ed8e"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/notifications/NotificationController.java",
+    "sha256": "b0c6dccab26f82620a85bb8b9ee85b669b85d832697ec68e25809a3ee44388ef"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/application/TenantContextHolder.java",
+    "sha256": "7751c83f4967673757fde4adbb8c8b2d6fb49ab5b2cfdf787e5f62f16acafafa"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/application/TenantContext.java",
+    "sha256": "c6f6ed9e72cff3627be450deddbb6c8b19df5b1318760bdc8601468d5c795d10"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/persistence/TenantIdentifierResolver.java",
+    "sha256": "d9998a12d30db4702a2070f6d29d82896160ee9ed63118593e1cf5c0fad5267f"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/persistence/TenantConnectionProvider.java",
+    "sha256": "dbe5160c1cef5eb9b96a70072be463af0ccec625475d4357eecc5ea73f50b0f7"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/persistence/PostgresSessionState.java",
+    "sha256": "87d5dc5d782eaf754b8ca35ad78f6c41d098374591d5da22dcacd2fe3652f854"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/persistence/HikariTenantRuntimePoolFactory.java",
+    "sha256": "497bff58c977aa047691e28dd5cbd5e518042d62da3c8e98ba8c9585b8b61187"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/credential/TenantCredentialIssuer.java",
+    "sha256": "552590519119f201c3198ddd0693d0d1a97765d31ace2a2bda1570193b4f106f"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/credential/TenantCredentialCipher.java",
+    "sha256": "37f684dac2d5c4c583d0621d39ab0b3b2338461fd12dd2397fca708709db644d"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/credential/JdbcTenantCredentialControl.java",
+    "sha256": "08a588eee39f24bf15844fb9336445bb518745c390f16072c42a9d333e7cfd0b"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/credential/JdbcRuntimeCredentialRepository.java",
+    "sha256": "8381774a8d23de851289bf89ecbc6accd0eab858f14ccd7994a8dbd03be347fa"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/credential/JdbcCredentialKeys.java",
+    "sha256": "e3c3e9e853ef2416435542aa7f5b8d717de78b7b3f66cba55abbecc46f59427a"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/credential/FileCredentialMaterial.java",
+    "sha256": "d4ef5fa3b48871d00df163a899fe28cf514913997af0b29f937c53eaa6d61784"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/credential/FencedRuntimeCredentialAuthority.java",
+    "sha256": "c09fab0a2f79253c4821c86c5109a2f4b9917504d85b41919295af895a184010"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/http/BufferedServletInputStream.java",
+    "sha256": "314039bf2b17c898552f9751b6314b6f8e1afaa8c6bee07d853f33d5957f2c0b"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/api/SubscriptionController.java",
+    "sha256": "20ceb680f14b64e363ac801cbdb4602713dbe132c71db84456ba3a8aafad3a94"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/api/PlatformBillingController.java",
+    "sha256": "913c7323f43c7b50444128538404cab1d97a4e68218d520f0010757939b3a8fc"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/api/HostedPaymentController.java",
+    "sha256": "335d834a4bb5a218355ae55f1b8363b583755100d4027a04c7126442fbd840a2"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/api/BillingDtos.java",
+    "sha256": "af89f7c3e3769e1df69452d4157810c8ad88b9d8fbcfc47e5bfc028bf4b9b77c"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/api/BillingController.java",
+    "sha256": "a079c72a5b10eea3a7d90aa6418f1c61f23a01da6b9cd6cf405c978c3f278f62"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/api/BillingApiExceptionHandler.java",
+    "sha256": "4077c9cd292e13d8361b5f8f6de1e938d51ced35b5823bcbd1bb0f0e18cf0cdd"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/infrastructure/JdbcPaymentReconciliationRepository.java",
+    "sha256": "1259e57ed6fe0a1892ee55b984f766af2c033a9a19c8422509955e9a0ab499c0"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/infrastructure/JdbcBillingRepository.java",
+    "sha256": "42f3eb83e22901750c72ba967b42d47471522e0d1ced35bb1526ae70eaf33f28"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/infrastructure/JdbcSubscriptionRepository.java",
+    "sha256": "8dfdb6be43027f430ae178143c3f4088a4dcd7d160587c090faba844cdfc8c1b"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/billing/BillingPaymentServiceTest.java",
+    "sha256": "4387cdfc4d15861ed8d895f1b98628c1e1d71aa77a374a928b3de84501a6ae33"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/billing/BillingMoneyTest.java",
+    "sha256": "bab979576c447aff65ddb490f97b7df3b44663da6bd14e6def6c6d6b461757e9"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/billing/BillingAdministrationServiceTest.java",
+    "sha256": "171e2c5cb24f18bdcb3bd313063a153d5c507d4658fdebc2ab73b8a22fbe0e20"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/billing/BillingAdministrationIntegrationTest.java",
+    "sha256": "e683546e9dbc1a567f96797fc39b6a9e97ac0a017810d42f650e556524ba47ea"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/billing/SubscriptionServiceTest.java",
+    "sha256": "b8ff61210e9a66a34e5c5e20861b237d3e09807404dc8fe9d224d600cffe9e41"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/billing/PaymentReconciliationWorkerTest.java",
+    "sha256": "a80dcb497e1909d0836c60c71d8c4fb00efef53c625acee973ccf9a66cc8235a"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/billing/PaymentEvidenceValueTest.java",
+    "sha256": "10b7c4144e4a98009834d723546937888e889b87605c3f6036747425d6f3c425"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/tenancy/application/TenantProvisioningWorkerTest.java",
+    "sha256": "364571f20ef1cab32d02f1f3ab95c6bb0993f98bbe93d763139f4acff6367334"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/Stage06OperationTest.java",
+    "sha256": "5079a7a379009b45f87e757d63cfa5a686f8b8789fca41004be1f3fc9fa4fbe2"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/domain/BillingOrderState.java",
+    "sha256": "4ebdbebd3d2ee06f6710dfd8b6cebe501ab4ae1a06acb55bc7d5e5c775748f48"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/domain/BillingOrder.java",
+    "sha256": "8727fb2149b6233258d194e161c91ef5b9b4a1bcc6969c46bcebf757361b0046"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/domain/BillingMoney.java",
+    "sha256": "5a88bba4189777631882bc08c3499c4bbb0e0448bfcaad2f9f48516e777b062b"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/domain/BillingPaymentAttempt.java",
+    "sha256": "001eb5409d9959812433dcf4f3c14653b1d35e44a0a15631c484a1541ea4e65e"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/domain/PaymentAttemptState.java",
+    "sha256": "32456622ac826d6f03dbb30bdb60cae143de6e9028cb66dbe74ba6d28006ee13"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereMerchantClient.java",
+    "sha256": "129bc067b52e852f73a687abf2c69e1fc5b87bc45edf1aca4a5eb94eb4976be1"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereHostedPaymentProvider.java",
+    "sha256": "8621200c9f91f24a51a81b16a6beb14bcfcb5d97801aa8fc0eb64eaca847d2b9"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereFoundationConfiguration.java",
+    "sha256": "cbb023327599c16e6a2c8b1be541544577ad7e376578729797f30ad1d48b2c8c"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereChecksum.java",
+    "sha256": "672d43643f2f64486eae9af167dc199b68dff2209a1f62325bdedc52b2ab5e0c"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereProperties.java",
+    "sha256": "e964f553ea62b71b3c8884c2e03de57e0bfb3885d7923f0f54db016660fd1adc"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereMerchantProperties.java",
+    "sha256": "d21b22f0c1111fa8cce046e8e4cfce42bc84b073b8b0b04ec61a2bc25b1da541"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereRefundProvider.java",
+    "sha256": "fa280776bb40d1a95b2122dfb3a3d7208d6713ad70d8ae06716da502993be12b"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereStatus.java",
+    "sha256": "5582b9c4e9c93c37ed037eb09c0e65afc856bffb3a53f281a438a2cd6be3d72f"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/membership/MembershipOperationTest.java",
+    "sha256": "30c9e9b06a037395865bafd038ce6ebf34ad0c350678556301013a548cb066d8"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/membership/JdbcMembershipRepositoryTest.java",
+    "sha256": "e67f4cecb37792f5fad78f4686887b3d0e107ea183adb279ec740df0ca1a6ad4"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/audit/SecurityRequestBoundaryFilterTest.java",
+    "sha256": "108004791184612ba2f11accc4656098a572f32ad3de46c7d39ae87f1b06a448"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/billing/BillingServiceTest.java",
+    "sha256": "244c9d5ee5f2ba40a70b38797bf1e46fe9416fbc955d7cad47c14ebcd16d0e35"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/application/credential/EncryptedCredential.java",
+    "sha256": "3a1efd0ea0efa4a537f23517c4ef27e834065fd21c98188f4018cc54f1054dd5"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/administration/SyntheticAdministratorAuthenticator.java",
+    "sha256": "01de856b39c30b267b0f8eb109ffbb2b18110cf6cc8861ac9a05752f1b54a76d"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/administration/PlatformAdministratorAuthenticationIntegrationTest.java",
+    "sha256": "2de088cca78075d103db2568a9a68a930722c1513217a516be26ac2a6305c940"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/administration/PlatformAdminCredentialTest.java",
+    "sha256": "ce873601dc2d35a8a918ca18eabc6d978695a7b4453f150260e753367fcfc2f2"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/application/credential/CredentialKeys.java",
+    "sha256": "92d460105e2c137311761d374e82f6fea1b0e09502fca80d5388fa0dfb22ea31"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/application/credential/CredentialBinding.java",
+    "sha256": "e337bdaf369c4111c5e271a400514d95bc5a5e9f39c0170a7057138f9443c2bd"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/application/credential/CredentialSecret.java",
+    "sha256": "4df2846060698958f09a388469ff7aa3320f368877880379d27e03c57a6bd545"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/application/credential/TenantOperationFence.java",
+    "sha256": "0804e531c581d090126033b4008cedb3af9e01525f04c23a3a1f6bb2699ae42f"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/application/credential/RuntimeCredentialRepository.java",
+    "sha256": "1d5b823c70562a9f3833fa1559fb972b73e2062a36ac672f39c8470d0af4a7e8"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/application/credential/TenantRuntimeAuthority.java",
+    "sha256": "6bcb0a120ca0c0389f23aa3bb30019f496b54299e9411cf7f195e74d01225dd9"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/authorization/DualApprovalServiceTest.java",
+    "sha256": "84d939d826e6f5dda824272f46fb0fb134f40684b4a9a0f3bddd36b8a3d59ba9"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/authorization/AuthorizationServiceTest.java",
+    "sha256": "1951e929924d4f480bbf76f3496cf497b9c8520eaa2cf4121e3d877aab487332"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/authorization/OperationIntentTest.java",
+    "sha256": "71fbb23ec61bd69c6d1334bb6c488bcc53c590ac9eb28890cc48f126b0cd3869"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/membership/application/MembershipRepository.java",
+    "sha256": "d4ab29bd7ef516f235594595d9b064b61f0ab84203a0a6622cbdcc8d07e46c96"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/membership/application/MembershipService.java",
+    "sha256": "9d6febcc7bb820c4e970ae546e97f650980ac3918d0ce2bb9fa6a5509ca07dff"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/membership/infrastructure/JdbcMembershipRepository.java",
+    "sha256": "ac141fbdd386e71327c14e269901105213aa8e93a97ad1bd530cf5109f74fd05"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/cache/application/TenantCache.java",
+    "sha256": "2504f7e2e075205c2094df6d09ecdc1d6dc3d2bb2e9633be847619d12fb5ba6d"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/cache/application/TenantCacheKey.java",
+    "sha256": "4fdc7aa8aa8b97c367b193d221dc1af1f1f512d78b52004bd01842789cc90740"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/membership/api/CompanyMembershipController.java",
+    "sha256": "95b5dfd803160cc3c37497ade3e427c4dc05783369b896a40a855d885a1a879e"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/membership/api/MembershipApiExceptionHandler.java",
+    "sha256": "0a3b467496e43dd05e1457194add0689c554e15d1f34e3768021639c62111034"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/ScopedPaidCompanyFixture.java",
+    "sha256": "0814e771860516ce103c9ae8c680af0774d3b6e82ab9494720730c9419d205ca"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/PaymentEventTestSigner.java",
+    "sha256": "cf1e94a1653050a9d35fa16cdbf172c84c617a027b304663fdad9482cf40b3aa"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/Stage02eReadinessPostgresTest.java",
+    "sha256": "7698fc11a1e02d8d59c560892cfa10199b7f049da3d47d54166212273098b9c6"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/membership/domain/MembershipOperation.java",
+    "sha256": "a8d1eb731e41fe140e56ec024acbb653a0d34a42cc6443d32c724c555938a326"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/platform/membership/domain/MembershipStatus.java",
+    "sha256": "562075b6f9d929e9aafb9ac5ac24c62d522d8ff2dedff25cf6fae3f90c83e215"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/HmacCoverageTest.java",
+    "sha256": "b164181e6e3fe93a50983c533f5b616f5e07672efc95e0c0ebefa077b524e5e2"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/JdbcBillingDeadlockRecoveryTest.java",
+    "sha256": "84b26ffece891efaf23d1eccd2b44322137714da6d6d707032823f34746e5735"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/identity/WebAuthnTestAuthenticator.java",
+    "sha256": "d257f32561ee49a84c198545d7d1d4b06ac101afed9767326c39adf474556cf5"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/identity/ValidatorReliabilityTest.java",
+    "sha256": "b3f8e4c2c4c517b43b74150d2a69baeace56baa30707df93b4199e532ad35923"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/identity/SessionBoundaryTest.java",
+    "sha256": "55e7cc854fcb61714a9aa41dedadf625ee0e599d0bb3a75cec41b12fc918e55b"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/identity/ProtectionCredentialTest.java",
+    "sha256": "0f625aff124991d8e40686ee715e1bd1fa553744187952666e78f272a1097f07"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/identity/PlatformAuthenticatorTrustConfigurationTest.java",
+    "sha256": "fd20b215827b65d78a3d7a67d015b90d82ba1b444aa3c91a31f0850481585116"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/identity/PlatformAdminRegistrationAssuranceVerifierTest.java",
+    "sha256": "f8dbbcc6ee57669503b891ae16f1a61c659e9ddb606295d9ab534b43f31a29dd"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/identity/NativeWebAuthnCeremoniesTest.java",
+    "sha256": "2ffdab4e7aa5b09822c8f8f989d21a8dfb4cff73c82919e7f5eed8deaa8f025e"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/identity/MfaPolicyAndCryptographyTest.java",
+    "sha256": "f5ff1ccb48f793c072f94c343e076f60f7e2971aafcf12855d6cd7613454c2e5"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java",
+    "sha256": "e25791b7505ef86a07db1845e49339a5b831ed516db6a51c6c1a7e2582f98b1a"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/identity/ApiRequestQuotaFilterTest.java",
+    "sha256": "9d702fbbc6f57c3740cd2f3aac78a55f2f4e9629c43ba92e2b5697aa973d2fef"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/identity/AccountProtectionServiceTest.java",
+    "sha256": "6eedad1b31404588fff24aef0030e1c3c47d83e23817d11998cb60e656c50b6d"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/identity/AccountProtectionIntegrationTest.java",
+    "sha256": "290db1d16c47be144ac73ed184ea221f6d7575168a7d239c83645ee31b800533"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/identity/FidoMdsPlatformAuthenticatorTrustTest.java",
+    "sha256": "d1ff7ae401a9727f2551b796080f4e4fe496b161b1d30658c59525ad052241f0"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationStorageFailureTest.java",
+    "sha256": "8f28273bf33d01a4f6375a3f1e358b6eaa62b8264a958f826c19aba4e71e3beb"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/identity/IdentityPolicyTest.java",
+    "sha256": "e61921cfeb0cb8bd5d266c57f1d971e4c81a6f135b7470e728bf04d041303150"
+  },
+  {
+    "path": "Backend/src/main/java/com/saaserp/erp/shared/cache/infrastructure/redis/RedisTenantCache.java",
+    "sha256": "6abcc7f37c1ab0f7124073ea2f1d6af8bc1c90b385d40f2856f9924edd716f62"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereConfigurationTest.java",
+    "sha256": "0a3c0c3b5f210d1334e380496c243eb7538122fc8c434473102ec9e5c6898340"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereChecksumTest.java",
+    "sha256": "cf3ed3be089d1888d254bae86bb07e1fc7ffbc11fb3545008dd0ae93052ec343"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereBoundaryTest.java",
+    "sha256": "4a44238b08fa19a509190c8e03963c60100b2b32acdd2c0a2b254e9a3bcb2aeb"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/MerchantResponseValueTest.java",
+    "sha256": "1fb2bed61bee443e58da19549abdeb447a586657bd72b714073ca5ce94eb5b9a"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereMerchantClientTest.java",
+    "sha256": "c5e17df77836912748ccb0e6f63630ae2c69fe093dc297f1b751b59783b10264"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereHostedPaymentProviderTest.java",
+    "sha256": "d865e2c229f5b90691d5065d18f6faafb7f2058c3a1f10a7c97a7d611b09a59c"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereMerchantHttpFixture.java",
+    "sha256": "fa7ca686e3f51332594c4e8fcb06a437d3ad94cccbc2647d564cba063573bea3"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/billing/infrastructure/payhere/PayHereRefundProviderTest.java",
+    "sha256": "7b95bfb8fe4eecb4d219cf1eb364d05fb7943937aca84d4beee2fc30f1308b9c"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/identity/infrastructure/session/AuthenticatedSessionCodecTest.java",
+    "sha256": "8c0cbcdd4730079206d288df98e21e47343829fb4774f2db8bc743617e195d7e"
+  },
+  {
+    "path": "Backend/src/test/java/com/saaserp/erp/platform/identity/infrastructure/session/RedisSessionSecurityIntegrationTest.java",
+    "sha256": "f947fcd168a5af4dd4990e7cdb240179bb15d60e9789cec4b98363e59a3a9f46"
+  }
+]

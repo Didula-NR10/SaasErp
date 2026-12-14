@@ -26,14 +26,17 @@ class BoundedTenantConnectionProviderTest {
  }
  static final class Admission implements TenantConnectionAdmission {
   final AtomicInteger queued=new AtomicInteger(),generations=new AtomicInteger();
+  volatile CredentialBinding reclaim;
+  public Optional<Reclaim> nextIdleReclaim(){return reclaim==null?Optional.empty():Optional.of(new Reclaim(reclaim,1));}
   public Queue enterQueue(Duration remaining)throws SQLException{if(queued.incrementAndGet()>64){queued.decrementAndGet();throw new SQLException();}return ()->queued.decrementAndGet();}
   public Generation reserveGeneration(CredentialBinding b,Duration remaining)throws SQLException{
-   if(generations.incrementAndGet()>12){generations.decrementAndGet();throw new SQLException();}
+   if(generations.incrementAndGet()>25){generations.decrementAndGet();throw new SQLException();}
    return new Generation(){final AtomicBoolean freed=new AtomicBoolean();public Physical reservePhysical(Duration r){throw new UnsupportedOperationException();}public boolean releaseIfQuiescent(){if(freed.compareAndSet(false,true))generations.decrementAndGet();return true;}};
   }
  }
  static final class Factory implements TenantRuntimePool.Factory {
-  final AtomicInteger created=new AtomicInteger(),closed=new AtomicInteger(),active=new AtomicInteger();
+  final AtomicInteger created=new AtomicInteger(),closed=new AtomicInteger(),active=new AtomicInteger(),reclaimed=new AtomicInteger();
+  volatile CountDownLatch reclaimBlock;
   final Map<Connection,AtomicBoolean> handed=new ConcurrentHashMap<>();
   volatile CountDownLatch block;
   volatile boolean fail;
@@ -42,20 +45,21 @@ class BoundedTenantConnectionProviderTest {
    if(fail)throw new SQLException("Synthetic factory failure");
    return new TenantRuntimePool(){
     final List<Connection> localConnections=Collections.synchronizedList(new ArrayList<>());
-    final AtomicInteger local=new AtomicInteger();final AtomicBoolean retired=new AtomicBoolean(),done=new AtomicBoolean();
-    public Connection acquire()throws SQLException{if(retired.get())throw new SQLException();local.incrementAndGet();active.incrementAndGet();Connection c=(Connection)Proxy.newProxyInstance(Connection.class.getClassLoader(),new Class<?>[]{Connection.class},(proxy,method,args)->switch(method.getName()){
+    final AtomicInteger local=new AtomicInteger(),idle=new AtomicInteger();final AtomicBoolean retired=new AtomicBoolean(),done=new AtomicBoolean();
+    public Connection acquire()throws SQLException{if(retired.get())throw new SQLException();idle.updateAndGet(n->Math.max(0,n-1));local.incrementAndGet();active.incrementAndGet();Connection c=(Connection)Proxy.newProxyInstance(Connection.class.getClassLoader(),new Class<?>[]{Connection.class},(proxy,method,args)->switch(method.getName()){
                         case "hashCode"->System.identityHashCode(proxy);
                         case "equals"->proxy==args[0];
                         case "toString"->"UnitConnection";
                         case "isClosed"->false;
                         default->null;
                     });AtomicBoolean released=new AtomicBoolean();handed.put(c,released);localConnections.add(c);return c;}
-    void giveBack(Connection c){AtomicBoolean released=handed.get(c);if(released!=null&&released.compareAndSet(false,true)){local.decrementAndGet();active.decrementAndGet();}}
-    public void release(Connection c){giveBack(c);}
-    public void invalidate(Connection c){giveBack(c);}
+    void giveBack(Connection c,boolean keepIdle){AtomicBoolean released=handed.get(c);if(released!=null&&released.compareAndSet(false,true)){local.decrementAndGet();active.decrementAndGet();if(keepIdle)idle.incrementAndGet();}}
+    public void release(Connection c){giveBack(c,true);}
+    public void invalidate(Connection c){giveBack(c,false);}
     public void retire(){retired.set(true);}
     public boolean quiescent(){return local.get()==0;}
-    public void close(){if(done.compareAndSet(false,true)){closed.incrementAndGet();for(Connection c:localConnections)giveBack(c);}retired.set(true);}
+    public int reclaimIdle(int maximum){assertEquals(1,maximum);if(idle.getAndUpdate(n->Math.max(0,n-1))==0)return 0;reclaimed.incrementAndGet();if(reclaimBlock!=null)try{reclaimBlock.await();}catch(InterruptedException interrupted){Thread.currentThread().interrupt();}return 1;}
+    public void close(){if(done.compareAndSet(false,true)){closed.incrementAndGet();for(Connection c:localConnections)giveBack(c,false);}retired.set(true);}
    };
   }
  }
@@ -88,16 +92,16 @@ class BoundedTenantConnectionProviderTest {
    assertThrows(SQLException.class,()->p.releaseConnection(t.toString(),old));p.releaseConnection(t.toString(),fresh);assertEquals(1,f.closed.get());assertEquals(1,admission.generations.get());
   }assertEquals(0,admission.generations.get());
  }
- @Test void thirteenthColdGenerationEvictsOnlyIdlePool()throws Exception{
+ @Test void twentySixthColdGenerationEvictsOnlyIdlePool()throws Exception{
   var a=new Authority();var f=new Factory();var admission=new Admission();try(var p=new BoundedTenantConnectionProvider(a,admission,f)){
-   for(int i=0;i<13;i++){TenantId t=tenant();a.active.put(t,envelope(t,1));Connection c=borrow(p,t);p.releaseConnection(t.toString(),c);}
-   assertEquals(13,f.created.get());assertEquals(1,f.closed.get());assertEquals(12,admission.generations.get());
+   for(int i=0;i<26;i++){TenantId t=tenant();a.active.put(t,envelope(t,1));Connection c=borrow(p,t);p.releaseConnection(t.toString(),c);}
+   assertEquals(26,f.created.get());assertEquals(1,f.closed.get());assertEquals(25,admission.generations.get());
   }assertEquals(0,admission.generations.get());
  }
  @Test void fullLiveGenerationBudgetFailsWithoutEvictingActiveWork()throws Exception{
   var a=new Authority();var f=new Factory();var admission=new Admission();var held=new HashMap<TenantId,Connection>();try(var p=new BoundedTenantConnectionProvider(a,admission,f)){
-   for(int i=0;i<12;i++){TenantId t=tenant();a.active.put(t,envelope(t,1));held.put(t,borrow(p,t));}
-   TenantId extra=tenant();a.active.put(extra,envelope(extra,1));assertThrows(SQLException.class,()->borrow(p,extra));assertEquals(12,f.created.get());assertEquals(0,f.closed.get());
+   for(int i=0;i<25;i++){TenantId t=tenant();a.active.put(t,envelope(t,1));held.put(t,borrow(p,t));}
+   TenantId extra=tenant();a.active.put(extra,envelope(extra,1));assertThrows(SQLException.class,()->borrow(p,extra));assertEquals(25,f.created.get());assertEquals(0,f.closed.get());
    for(var e:held.entrySet())p.releaseConnection(e.getKey().toString(),e.getValue());
   }
  }
@@ -121,11 +125,37 @@ class BoundedTenantConnectionProviderTest {
   assertEquals(0,f.active.get());assertEquals(a.opened.get(),a.closed.get());assertEquals(0,admission.generations.get());assertThrows(SQLException.class,()->p.releaseConnection(t.toString(),first));
  }
 
+ @Test void idleReclaimNeverTouchesBorrowersOrReleasesGenerationAdmission()throws Exception{
+  var a=new Authority();var t=tenant();var credential=envelope(t,1);a.active.put(t,credential);var admission=new Admission();admission.reclaim=credential.binding();var factory=new Factory();
+  try(var p=new BoundedTenantConnectionProvider(a,admission,factory)){
+   var held=borrow(p,t);p.reclaimIdleReservations();assertEquals(0,factory.reclaimed.get());
+   p.releaseConnection(t.toString(),held);p.reclaimIdleReservations();assertEquals(1,factory.reclaimed.get());assertEquals(1,admission.generations.get());
+   var fresh=borrow(p,t);p.releaseConnection(t.toString(),fresh);assertEquals(1,factory.created.get());
+  }
+ }
+ @Test void mixedActiveAndIdlePoolReclaimsOnlyIdleOwnership()throws Exception{
+  var a=new Authority();var t=tenant();var credential=envelope(t,1);a.active.put(t,credential);var admission=new Admission();admission.reclaim=credential.binding();var factory=new Factory();
+  try(var p=new BoundedTenantConnectionProvider(a,admission,factory)){
+   var active=borrow(p,t);var idle=borrow(p,t);p.releaseConnection(t.toString(),idle);
+   p.reclaimIdleReservations();assertEquals(1,factory.reclaimed.get());assertEquals(1,factory.active.get());assertFalse(active.isClosed());
+   p.releaseConnection(t.toString(),active);assertEquals(0,factory.active.get());
+  }
+ }
+ @Test void checkoutWaitsForIdleReclaimWithoutRacingPhysicalOwnership()throws Exception{
+  var a=new Authority();var t=tenant();var credential=envelope(t,1);a.active.put(t,credential);var admission=new Admission();admission.reclaim=credential.binding();var factory=new Factory();factory.reclaimBlock=new CountDownLatch(1);
+  try(var p=new BoundedTenantConnectionProvider(a,admission,factory);var tasks=Executors.newFixedThreadPool(2)){
+   var old=borrow(p,t);p.releaseConnection(t.toString(),old);
+   var reclaim=tasks.submit(p::reclaimIdleReservations);await(()->factory.reclaimed.get()==1);
+   var checkout=tasks.submit(()->borrow(p,t));Thread.sleep(50);assertFalse(checkout.isDone());
+   factory.reclaimBlock.countDown();reclaim.get(2,TimeUnit.SECONDS);var fresh=checkout.get(2,TimeUnit.SECONDS);p.releaseConnection(t.toString(),fresh);
+  }finally{factory.reclaimBlock.countDown();}
+ }
+
  @Test void missingSqlStateFromControlTimeoutIsSanitizedInsteadOfThrowingNullPointer()throws Exception{
   var source=org.mockito.Mockito.mock(com.zaxxer.hikari.HikariDataSource.class);
   org.mockito.Mockito.when(source.getMaximumPoolSize()).thenReturn(1);org.mockito.Mockito.when(source.getMinimumIdle()).thenReturn(0);org.mockito.Mockito.when(source.getConnectionTimeout()).thenReturn(1000L);
   var connection=org.mockito.Mockito.mock(Connection.class);var statement=org.mockito.Mockito.mock(PreparedStatement.class);var rows=org.mockito.Mockito.mock(ResultSet.class);
-  org.mockito.Mockito.when(source.getConnection()).thenReturn(connection).thenThrow(new SQLException("Restricted diagnostic canary"));
+  org.mockito.Mockito.when(source.getConnection()).thenReturn(connection,connection).thenThrow(new SQLException("Restricted diagnostic canary"));
   org.mockito.Mockito.when(connection.prepareStatement(org.mockito.ArgumentMatchers.anyString())).thenReturn(statement);org.mockito.Mockito.when(statement.executeQuery()).thenReturn(rows);org.mockito.Mockito.when(rows.next()).thenReturn(true);
   var admission=new JdbcTenantConnectionAdmission(source,UUID.randomUUID(),8,4,1);
   var failure=assertThrows(SQLException.class,()->admission.enterQueue(Duration.ofSeconds(2)));

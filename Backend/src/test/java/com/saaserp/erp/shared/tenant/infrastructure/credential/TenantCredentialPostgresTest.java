@@ -106,39 +106,39 @@ class TenantCredentialPostgresTest {
     }
     @Test void hundredConcurrentAcquisitionsRemainBoundedAndExhaustionReturnsWithinDeadline()throws Exception{
         var job=f.create(1,CredentialBinding.Purpose.RUNTIME,true);var provider=f.provider(f.admission(8,4,1));
-        Connection first=TenantCredentialDatabaseFixture.borrow(provider,job.binding().tenant());
-        Connection second=TenantCredentialDatabaseFixture.borrow(provider,job.binding().tenant());
+        var held=new ArrayList<Connection>();for(int i=0;i<TenantCredentialDatabaseFixture.companyPhysicalLimit();i++)held.add(TenantCredentialDatabaseFixture.borrow(provider,job.binding().tenant()));
         long start=System.nanoTime();
         try(var executor=Executors.newFixedThreadPool(100)){
             List<Future<Boolean>> tasks=new ArrayList<>();for(int i=0;i<100;i++)tasks.add(executor.submit(()->{try{var unexpected=TenantCredentialDatabaseFixture.borrow(provider,job.binding().tenant());provider.releaseConnection(job.binding().tenant().toString(),unexpected);return false;}catch(SQLException expected){return true;}}));
             for(var task:tasks)assertTrue(task.get(6,TimeUnit.SECONDS));
         }
         assertTrue(Duration.ofNanos(System.nanoTime()-start).compareTo(Duration.ofSeconds(6))<0);
-        long[] counts=snapshot();assertEquals(2,counts[2]);assertTrue(counts[4]<=2);assertTrue(counts[3]<=64);assertEquals(1,counts[1]);
-        provider.releaseConnection(job.binding().tenant().toString(),first);provider.releaseConnection(job.binding().tenant().toString(),second);
+        long[] counts=snapshot();assertEquals(TenantCredentialDatabaseFixture.companyPhysicalLimit(),counts[2]);assertTrue(counts[4]<=TenantCredentialDatabaseFixture.companyPhysicalLimit());assertTrue(counts[3]<=64);assertEquals(1,counts[1]);
+        for(var c:held)provider.releaseConnection(job.binding().tenant().toString(),c);
     }
     @Test void twoIndependentCoordinatorsShareCompanyPhysicalAndQueueLimits()throws Exception{
         var job=f.create(1,CredentialBinding.Purpose.RUNTIME,true);var a=f.admission(4,2,1);var b=f.admission(4,2,1);
         var left=f.provider(a);var right=f.provider(b);
-        Connection first=TenantCredentialDatabaseFixture.borrow(left,job.binding().tenant());Connection second=TenantCredentialDatabaseFixture.borrow(right,job.binding().tenant());
-        assertEquals(2,snapshot()[2]);assertThrows(SQLException.class,()->TenantCredentialDatabaseFixture.borrow(right,job.binding().tenant()));
+        var leftHeld=new ArrayList<Connection>();var rightHeld=new ArrayList<Connection>();for(int i=0;i<TenantCredentialDatabaseFixture.companyPhysicalLimit()/2;i++){leftHeld.add(TenantCredentialDatabaseFixture.borrow(left,job.binding().tenant()));rightHeld.add(TenantCredentialDatabaseFixture.borrow(right,job.binding().tenant()));}
+        assertEquals(TenantCredentialDatabaseFixture.companyPhysicalLimit(),snapshot()[2]);assertThrows(SQLException.class,()->TenantCredentialDatabaseFixture.borrow(right,job.binding().tenant()));
         List<TenantConnectionAdmission.Queue> queue=new ArrayList<>();try{
             for(int i=0;i<64;i++)queue.add((i%2==0?a:b).enterQueue(Duration.ofSeconds(2)));
             assertEquals(64,snapshot()[3]);assertThrows(SQLException.class,()->a.enterQueue(Duration.ofMillis(100)));
         }finally{for(var token:queue)token.close();}
-        left.releaseConnection(job.binding().tenant().toString(),first);right.releaseConnection(job.binding().tenant().toString(),second);
+        for(var c:leftHeld)left.releaseConnection(job.binding().tenant().toString(),c);for(var c:rightHeld)right.releaseConnection(job.binding().tenant().toString(),c);
     }
-    @Test void twelveTenantGenerationsAndTwentyFourPhysicalSessionsAreDeploymentWideCeilings()throws Exception{
-        List<TenantCredentialDatabaseFixture.Job> jobs=new ArrayList<>();for(int i=1;i<=12;i++)jobs.add(f.create(i,CredentialBinding.Purpose.RUNTIME,true));
+    @Test void activeCompaniesSaturateInstalledPhysicalSessionsWithoutEviction()throws Exception{
+        int companies=TenantCredentialDatabaseFixture.baselinePolicy()?12:7;
+        List<TenantCredentialDatabaseFixture.Job> jobs=new ArrayList<>();for(int i=1;i<=companies;i++)jobs.add(f.create(i,CredentialBinding.Purpose.RUNTIME,true));
         var provider=f.provider(f.admission(8,4,1));List<Connection> held=new ArrayList<>();
-        for(var job:jobs){held.add(TenantCredentialDatabaseFixture.borrow(provider,job.binding().tenant()));held.add(TenantCredentialDatabaseFixture.borrow(provider,job.binding().tenant()));}
-        long[] counts=snapshot();assertEquals(12,counts[1]);assertEquals(24,counts[2]);assertEquals(24,counts[4]);
+        for(var job:jobs)for(int i=0;i<TenantCredentialDatabaseFixture.companyPhysicalLimit();i++)held.add(TenantCredentialDatabaseFixture.borrow(provider,job.binding().tenant()));
+        long[] counts=snapshot();assertEquals(companies,counts[1]);assertEquals(TenantCredentialDatabaseFixture.globalPhysicalLimit(),counts[2]);assertEquals(TenantCredentialDatabaseFixture.globalPhysicalLimit(),counts[4]);
         assertThrows(SQLException.class,()->TenantCredentialDatabaseFixture.borrow(provider,jobs.getFirst().binding().tenant()));
-        for(int i=0;i<held.size();i++)provider.releaseConnection(jobs.get(i/2).binding().tenant().toString(),held.get(i));
+        for(int i=0;i<held.size();i++)provider.releaseConnection(jobs.get(i/TenantCredentialDatabaseFixture.companyPhysicalLimit()).binding().tenant().toString(),held.get(i));
     }
     @Test void independentJvmCannotBypassGlobalPhysicalOrQueueAdmission()throws Exception{
         var job=f.create(1,CredentialBinding.Purpose.RUNTIME,true);var admission=f.admission(4,2,1);var provider=f.provider(admission);
-        var first=TenantCredentialDatabaseFixture.borrow(provider,job.binding().tenant());var second=TenantCredentialDatabaseFixture.borrow(provider,job.binding().tenant());
+        var held=new ArrayList<Connection>();for(int i=0;i<TenantCredentialDatabaseFixture.companyPhysicalLimit();i++)held.add(TenantCredentialDatabaseFixture.borrow(provider,job.binding().tenant()));
         var childId=UUID.fromString("02d00000-"+UUID.randomUUID().toString().substring(9));f.instances.add(childId);
         List<TenantConnectionAdmission.Queue> queued=new ArrayList<>();
         var output=java.nio.file.Files.createTempFile(f.directory,"second-jvm-",".log");
@@ -150,7 +150,7 @@ class TenantCredentialPostgresTest {
             try{assertTrue(child.waitFor(12,TimeUnit.SECONDS),"Second JVM must finish within bounded verification time");assertEquals(0,child.exitValue(),()->"Second JVM global admission assertions: "+safeChildFailure(output));}
             finally{if(child.isAlive()){child.destroyForcibly();child.waitFor(3,TimeUnit.SECONDS);}}
             assertTrue(java.nio.file.Files.readString(output).contains("PASS cross-process company physical limit and global queue limit"));
-        }finally{for(var token:queued)token.close();provider.releaseConnection(job.binding().tenant().toString(),first);provider.releaseConnection(job.binding().tenant().toString(),second);if(java.nio.file.Files.readString(output).contains("PASS cross-process company physical limit and global queue limit"))java.nio.file.Files.deleteIfExists(output);}
+        }finally{for(var token:queued)token.close();for(var c:held)provider.releaseConnection(job.binding().tenant().toString(),c);if(java.nio.file.Files.readString(output).contains("PASS cross-process company physical limit and global queue limit"))java.nio.file.Files.deleteIfExists(output);}
     }
 
     static String safeChildFailure(java.nio.file.Path path){
@@ -190,7 +190,7 @@ class TenantCredentialPostgresTest {
                 for(var task:tasks)task.get(8,TimeUnit.SECONDS);
             }
             assertEquals(100,completed.get()+rejected.get());assertTrue(completed.get()>0);
-            long[] counts=snapshot();assertTrue(counts[1]<=12);assertTrue(counts[2]<=24);assertTrue(counts[3]<=64);assertTrue(counts[4]<=24);
+            long[] counts=snapshot();assertTrue(counts[1]<=12);assertTrue(counts[2]<=TenantCredentialDatabaseFixture.globalPhysicalLimit());assertTrue(counts[3]<=64);assertTrue(counts[4]<=TenantCredentialDatabaseFixture.globalPhysicalLimit());
             System.out.printf("Tenant workload companies=%d users=100 completed=%d boundedRejections=%d physical=%d generations=%d%n",companies,completed.get(),rejected.get(),counts[2],counts[1]);
             f.cleanup();
         }

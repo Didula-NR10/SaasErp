@@ -1,0 +1,8 @@
+installed_global_physical_24=true
+installed_company_physical_2=true
+expansion_reclaimer_not_installed=t
+max_connections=100
+superuser_reserved_connections=3
+shared_buffers=128MB
+work_mem=4MB
+latest_platform_migration=48

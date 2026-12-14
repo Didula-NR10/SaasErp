@@ -31,6 +31,7 @@ public final class FencedRuntimeCredentialAuthority implements TenantRuntimeAuth
             return new Lease(){
                 public EncryptedCredential credential(){return credential;}
                 public boolean active(){return valid(true);}
+                public boolean activeAndCurrent(){return valid(true);}
                 public boolean current(){return valid(false);}
                 private boolean valid(boolean active){
                     if(closed.get()||!fence.current())return false;

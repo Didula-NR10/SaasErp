@@ -1,0 +1,15 @@
+# Exact byte preservation: applied V34 must retain its recorded Flyway/source bytes.
+# Allow only its existing end-of-line blanks; other whitespace checks stay enabled.
+/Backend/src/main/resources/db/migration/billing/V34__attested_worker_backend_identity.sql -text whitespace=-blank-at-eol
+
+# Historical capacity/acceptance evidence is a byte-addressed archive, not editable source.
+# -text prevents checkout/clean CRLF conversion; it does not disable whitespace checks.
+/docs/tenant/evidence/phase07-local-capacity/** -text
+/docs/tenant/evidence/phase07-launch-closure/** -text
+# These two exact archived snapshots retain the original measured source's blank line.
+/docs/tenant/evidence/phase07-local-capacity/instrumentation/Phase07Capacity-short.java.txt whitespace=-blank-at-eol
+/docs/tenant/evidence/phase07-local-capacity/instrumentation/Phase07Capacity-sustained.java.txt whitespace=-blank-at-eol
+
+# Keep the verified ASCII PowerShell bytes and CRLF unchanged. Ignore CR only,
+# never actual spaces/tabs before CR or other whitespace errors.
+/infrastructure/postgres/tests/phase07-memory-gate.ps1 -text whitespace=cr-at-eol

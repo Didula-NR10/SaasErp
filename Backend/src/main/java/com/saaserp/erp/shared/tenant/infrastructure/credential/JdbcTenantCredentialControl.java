@@ -14,12 +14,17 @@ public final class JdbcTenantCredentialControl {
     @FunctionalInterface public interface AuthenticatedTransport { void verify(Connection connection) throws SQLException; }
     private final DataSource issuer;
     private final AuthenticatedTransport transport;
+    private long operationDeadline=Long.MAX_VALUE;
     public JdbcTenantCredentialControl(DataSource issuer){this(issuer,connection->requireVerifiedTls(issuer,connection));}
     /** Explicit transport attestation supports operator adapters and separately pinned isolated test transports. */
     public JdbcTenantCredentialControl(DataSource issuer,AuthenticatedTransport transport){
         if(!(issuer instanceof HikariDataSource bounded)||bounded.getMaximumPoolSize()<1||bounded.getMaximumPoolSize()>2
                 ||bounded.getMinimumIdle()!=0||bounded.getConnectionTimeout()<250||bounded.getConnectionTimeout()>2000)throw new IllegalArgumentException("Bounded issuer datasource required");
         this.issuer=issuer;this.transport=Objects.requireNonNull(transport);
+    }
+    public JdbcTenantCredentialControl boundedUntil(long deadline) {
+        var bounded=new JdbcTenantCredentialControl(issuer,transport);
+        bounded.operationDeadline=Math.min(operationDeadline,deadline);return bounded;
     }
     public State stage(UUID job,TenantCredentialIssuer.Issued issued){
         long deadline=deadline(15);
@@ -73,7 +78,7 @@ public final class JdbcTenantCredentialControl {
                 ||url!=null&&(url.contains("sslfactory=")||url.contains("sslhostnameverifier=")))throw new SQLException();
         try(var q=connection.createStatement();var r=q.executeQuery("SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid()")){if(!r.next()||!r.getBoolean(1))throw new SQLException();}
     }
-    private static long deadline(int seconds){return System.nanoTime()+Duration.ofSeconds(seconds).toNanos();}
+    private long deadline(int seconds){return Math.min(operationDeadline,System.nanoTime()+Duration.ofSeconds(seconds).toNanos());}
     private static int milliseconds(long deadline)throws SQLException{long left=deadline-System.nanoTime();if(left<=0)throw new SQLException();return (int)Math.max(1,left/1_000_000);}
     private static int seconds(long deadline)throws SQLException{return Math.max(1,(milliseconds(deadline)+999)/1000);}
     private static IllegalStateException rejected(){return new IllegalStateException("Credential control rejected; reconcile authoritative state before retry");}

@@ -23,9 +23,15 @@ public final class HikariTenantRuntimePoolFactory implements TenantRuntimePool.F
     @FunctionalInterface public interface Connector { Connection open(CredentialBinding binding,char[] password)throws SQLException; }
     private final TenantCredentialCipher cipher;
     private final Connector connector;
+    private final int maximum;
     public HikariTenantRuntimePoolFactory(TenantCredentialCipher cipher,Connector connector){
+        this(cipher,connector,8);
+    }
+    /** The lower setting is used only by the attested pre-install TEST memory harness. */
+    public HikariTenantRuntimePoolFactory(TenantCredentialCipher cipher,Connector connector,int maximum){
+        if(maximum!=2&&maximum!=8)throw new IllegalArgumentException("Approved physical policy required");
         if(cipher.purpose()!=CredentialBinding.Purpose.RUNTIME)throw new IllegalArgumentException("Runtime key authority required");
-        this.cipher=cipher;this.connector=Objects.requireNonNull(connector);
+        this.cipher=cipher;this.connector=Objects.requireNonNull(connector);this.maximum=maximum;
     }
     /** Authenticated TLS only. Alternate test connectors must be explicitly injected by trusted tests. */
     public static Connector verifiedPostgres(String host,int port,String rootCertificate){
@@ -47,9 +53,10 @@ public final class HikariTenantRuntimePoolFactory implements TenantRuntimePool.F
         private final CredentialBinding binding;
         private final AtomicInteger physical=new AtomicInteger();
         private final AtomicBoolean retired=new AtomicBoolean();
+        private final java.util.concurrent.ConcurrentMap<Integer,TenantConnectionAdmission.Physical> physicalPermits=new java.util.concurrent.ConcurrentHashMap<>();
         Pool(EncryptedCredential credential,TenantConnectionAdmission.Generation admission){
             binding=credential.binding();var config=new HikariConfig();
-            config.setMaximumPoolSize(2);config.setMinimumIdle(0);config.setConnectionTimeout(2000);config.setValidationTimeout(500);config.setInitializationFailTimeout(-1);
+            config.setMaximumPoolSize(maximum);config.setMinimumIdle(0);config.setConnectionTimeout(2000);config.setValidationTimeout(500);config.setInitializationFailTimeout(-1);
             config.setPoolName("tenant-runtime-"+binding.tenant()+"-g"+binding.generation());
             config.setDataSource(new DataSource(){
                 @Override public Connection getConnection()throws SQLException{
@@ -58,11 +65,12 @@ public final class HikariTenantRuntimePoolFactory implements TenantRuntimePool.F
                         try(CredentialSecret secret=cipher.open(credential,binding)){
                             char[] password=secret.copy();try{permit=admission.reservePhysical(Duration.ofSeconds(2));raw=connector.open(binding,password);}finally{Arrays.fill(password,'\0');}
                         }
-                        verify(raw,binding);permit.bind(raw);physical.incrementAndGet();
+                        verify(raw,binding);permit.bind(raw);
                         Connection underlying=raw;TenantConnectionAdmission.Physical held=permit;AtomicBoolean closed=new AtomicBoolean();
+                        int backend=raw.unwrap(org.postgresql.PGConnection.class).getBackendPID();physical.incrementAndGet();physicalPermits.put(backend,held);
                         return (Connection)Proxy.newProxyInstance(Connection.class.getClassLoader(),new Class<?>[]{Connection.class},(proxy,method,args)->{
                             if((method.getName().equals("close")&&method.getParameterCount()==0)||method.getName().equals("abort")){
-                                if(closed.compareAndSet(false,true))try{if(method.getName().equals("abort"))underlying.abort((java.util.concurrent.Executor)args[0]);else underlying.close();}finally{physical.decrementAndGet();try{held.releaseAfterClose();}catch(Exception failure){throw rejected();}}return null;
+                                if(closed.compareAndSet(false,true))try{if(method.getName().equals("abort"))underlying.abort((java.util.concurrent.Executor)args[0]);else underlying.close();}finally{physicalPermits.remove(backend,held);physical.decrementAndGet();try{held.releaseAfterClose();}catch(Exception failure){throw rejected();}}return null;
                             }
                             if(method.getName().equals("toString"))return "TenantPhysicalConnection[REDACTED]";
                             try{return method.invoke(underlying,args);}catch(InvocationTargetException failure){throw failure.getCause();}
@@ -101,6 +109,19 @@ public final class HikariTenantRuntimePoolFactory implements TenantRuntimePool.F
         @Override public void invalidate(Connection connection){try{if(!connection.isClosed()){pool.evictConnection(connection);connection.close();}}catch(Exception ignored){pool.close();}}
         @Override public void retire(){if(retired.compareAndSet(false,true))pool.getHikariPoolMXBean().softEvictConnections();}
         @Override public boolean quiescent(){return physical.get()==0&&pool.getHikariPoolMXBean().getActiveConnections()==0&&pool.getHikariPoolMXBean().getThreadsAwaitingConnection()==0;}
+        @Override public int reclaimIdle(int maximum){
+            if(maximum<1||maximum>8||retired.get())return 0;
+            var state=pool.getHikariPoolMXBean();
+            if(state.getThreadsAwaitingConnection()!=0||state.getIdleConnections()==0)return 0;
+            // Provider excludes new borrowers. Hikari may still race its housekeeper;
+            // on uncertainty keep admission charged and let the next poll retry.
+            try(var idle=pool.getConnection()){
+                var permit=physicalPermits.get(idle.unwrap(org.postgresql.PGConnection.class).getBackendPID());
+                if(permit==null||!permit.claimIdle())return 0;
+                pool.evictConnection(idle);
+                return 1; // Physical close retains its existing server-confirmation fence.
+            }catch(Exception unavailable){return 0;}
+        }
         @Override public void close(){retired.set(true);pool.close();}
     }
     private static void verify(Connection connection,CredentialBinding binding)throws SQLException{

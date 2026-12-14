@@ -15,6 +15,8 @@ public interface TenantRuntimeAuthority {
         boolean current();
         /** New borrowing requires ACTIVE; existing DRAINING work may complete under its fence. */
         boolean active();
+        /** A fresh borrow must satisfy both checks; implementations may check them together. */
+        default boolean activeAndCurrent(){return current()&&active();}
         @Override void close();
     }
 }

@@ -1,0 +1,13 @@
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1791.999853
+PASS all 202 immutable files and the accepted artifact unchanged.
+PASS all four fresh capacity-harness class files byte-identical.
+PASS all staged index entries unchanged; owner refresh remains necessary.
+No full Maven/capacity rerun; no SQL executed; no global Git configuration changed.
+PASS affected-source secret scan: 10 files, zero findings.
