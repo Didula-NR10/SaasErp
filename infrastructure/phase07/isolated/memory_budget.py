@@ -44,3 +44,17 @@ def assess(samples, reports, pg_limit, require_container_limit=True):
                 required_host_available_bytes=projected+RESERVE,
                 required_postgres_limit_bytes=peak+projected+RESERVE,
                 required_additional_ram_bytes=max(0,projected+RESERVE-available))
+
+
+def classify_failure(reasons, execution_failure=False, configuration_failure=False, safety_failure=False):
+    """Keep measured safety failures distinct from missing telemetry or wrong configuration."""
+    if not reasons:
+        return 'none'
+    if execution_failure:
+        return 'execution_or_measurement'
+    if configuration_failure or any('maintenance slots' in reason for reason in reasons):
+        return 'configuration'
+    if safety_failure or all(('headroom' in reason or 'container cannot retain' in reason
+                             or 'swap grew' in reason or 'OOM' in reason) for reason in reasons):
+        return 'memory_safety'
+    return 'measurement_or_workload'

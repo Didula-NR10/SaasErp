@@ -39,3 +39,12 @@ flat=rows()
 for s in flat: s['postgres']['cgroup_current']=128*M
 assert any('not measurable' in r for r in assess(flat,reports,4*1024*M)['reasons'])
 print('PASS 8 memory budget cases: full slot count, reserve boundary, container cap, swap/OOM, missing plateau, reconciliation and flat growth')
+
+from memory_budget import classify_failure
+assert classify_failure([]) == 'none'
+assert classify_failure(['Host available memory below mandatory 512 MiB reserve'], safety_failure=True) == 'memory_safety'
+assert classify_failure(['Docker memory limit is not enforced'], configuration_failure=True) == 'configuration'
+assert classify_failure(['Cannot read cgroup accounting'], execution_failure=True) == 'execution_or_measurement'
+assert classify_failure(['Insufficient correlated backend-count plateaus']) == 'measurement_or_workload'
+assert classify_failure(['PostgreSQL cannot retain 12 maintenance slots']) == 'configuration'
+print('PASS 6 failure classifications: success, reserve deficit, configuration, execution, missing telemetry and connection budget')

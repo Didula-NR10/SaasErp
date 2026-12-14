@@ -220,6 +220,14 @@
       "lineSha256": "bd6d34d350094a21289b14d843299fcb0e62495ffb544fdf0d91f904d831488c",
       "classification": "public idempotency identifier, not an authentication credential",
       "approvalReference": "main-ci-recovery-task01-post-squash"
+    },
+    {
+      "fingerprint": "1fe42764d9a21ba2f3ceecaf348c8045466f1b6c:.github/scripts/tenant-provisioning.test.mjs:generic-api-key:171",
+      "file": ".github/scripts/tenant-provisioning.test.mjs",
+      "line": 171,
+      "lineSha256": "e424a607b43c3a30f1b4397af8f3098d170ebcf52a0070812a63cd1ed6597fac",
+      "classification": "cryptographic source fingerprint, not an authentication credential",
+      "approvalReference": "phase07-ci-stabilization-source-digest"
     }
   ],
   "postSquashApproval": {
@@ -237,6 +245,17 @@
       "414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:595",
       "414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:623",
       "414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:1571"
+    ]
+  },
+  "phase07DigestApproval": {
+    "id": "phase07-ci-stabilization-source-digest",
+    "ownerInstruction": "2026-12-14: inspect exact historical finding; use existing exact-fingerprint disposition for proven false positives",
+    "classification": "SHA-256 of reviewed SQL function source; never an authentication credential",
+    "sourceCommit": "1fe42764d9a21ba2f3ceecaf348c8045466f1b6c",
+    "sourceFile": "infrastructure/postgres/tenant_credential_capabilities.sql",
+    "functionName": "provisioning_security.manage_tenant_credential",
+    "fingerprints": [
+      "1fe42764d9a21ba2f3ceecaf348c8045466f1b6c:.github/scripts/tenant-provisioning.test.mjs:generic-api-key:171"
     ]
   }
 }

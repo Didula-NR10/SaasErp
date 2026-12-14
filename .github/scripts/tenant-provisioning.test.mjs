@@ -99,77 +99,77 @@ test('fresh and historical cleanup converge on one exact final body without chan
  for(const invariant of ["session_user NOT IN ('hich_dev','postgres')","SELECT rolsuper","<>'hich_dev'","<>'hich_security_owner_test'",helper,"a.grantee<>f.proowner","NOT a.is_grantable","has_function_privilege('hich_provisioner_test'","RAISE EXCEPTION 'Installed native cleanup predecessor changed'","RAISE EXCEPTION 'Corrected native cleanup authority changed'"])assert.ok(sql.includes(invariant),invariant);
 });
 
-// Reviewed independently of the installer under test; do not derive expected pins at runtime.
+// Algorithm-qualified public source digests, independently pinned; never credential values.
 const reviewedPredecessors=[
  [
   "11_configure_provisioning_backend_attestation",
-  "provisioning_security.prepare_tenant_attempt",
-  "19ff7057753071339776912a46e7aaaf2a9cfefeef8fdb4a595da5097f3783e8"
+  "sha256:19ff7057753071339776912a46e7aaaf2a9cfefeef8fdb4a595da5097f3783e8",
+  "provisioning_security.prepare_tenant_attempt"
  ],
  [
   "11_configure_provisioning_backend_attestation",
-  "provisioning_security.reap_tenant_workers",
-  "58142fb9b76bd05b9b9a5095f266cf7cbb6d7c306ae2676740b6f4f0568c422f"
+  "sha256:58142fb9b76bd05b9b9a5095f266cf7cbb6d7c306ae2676740b6f4f0568c422f",
+  "provisioning_security.reap_tenant_workers"
  ],
  [
   "11_configure_provisioning_backend_attestation",
-  "provisioning_security.prepare_runtime_renewal",
-  "2fdfc914c0eec799655479dd8c402f6958d260e14d83655e1eb4e8935239f9c0"
+  "sha256:2fdfc914c0eec799655479dd8c402f6958d260e14d83655e1eb4e8935239f9c0",
+  "provisioning_security.prepare_runtime_renewal"
  ],
  [
   "11_configure_provisioning_backend_attestation",
-  "provisioning_security.finalize_runtime_renewal",
-  "58ba6f45a88d80e6cd5d6df0a87981f2f5fa74695863048ee7b4a02d446160d0"
+  "sha256:58ba6f45a88d80e6cd5d6df0a87981f2f5fa74695863048ee7b4a02d446160d0",
+  "provisioning_security.finalize_runtime_renewal"
  ],
  [
   "13_configure_provisioning_inspection",
-  "provisioning_security.inspect_tenant_attempt",
-  "fd50113e38e311e70107c0834d41edd13df15c7b9932539e6c0f0ae951f4e40b"
+  "sha256:fd50113e38e311e70107c0834d41edd13df15c7b9932539e6c0f0ae951f4e40b",
+  "provisioning_security.inspect_tenant_attempt"
  ],
  [
   "13_configure_provisioning_inspection",
-  "provisioning_security.finalize_runtime_renewal",
-  "0da93986597efabc03eab88a084f34c3b4b97bda4fd3dfe73980982ef57f9256"
+  "sha256:0da93986597efabc03eab88a084f34c3b4b97bda4fd3dfe73980982ef57f9256",
+  "provisioning_security.finalize_runtime_renewal"
  ],
  [
   "13_configure_provisioning_inspection",
-  "provisioning_security.attempt_jobs",
-  "519ad466932cdfd00a264cfa34f8dd7cc54d4abe1184d39ee574e9d39c8129e5"
+  "sha256:519ad466932cdfd00a264cfa34f8dd7cc54d4abe1184d39ee574e9d39c8129e5",
+  "provisioning_security.attempt_jobs"
  ],
  [
   "13_configure_provisioning_inspection",
-  "provisioning_security.maintenance_jobs",
-  "3b501f0b5eb5afb93b92904fbf22f6bb5715cb26606953f168b0809573843fdc"
+  "sha256:3b501f0b5eb5afb93b92904fbf22f6bb5715cb26606953f168b0809573843fdc",
+  "provisioning_security.maintenance_jobs"
  ],
  [
   "13_configure_provisioning_inspection",
-  "provisioning_security.reap_tenant_workers",
-  "54e97a4d66d3bd967b06b8cdd16b57b5a5da66dba94f5434edef1f414fdd9be5"
+  "sha256:54e97a4d66d3bd967b06b8cdd16b57b5a5da66dba94f5434edef1f414fdd9be5",
+  "provisioning_security.reap_tenant_workers"
  ],
  [
   "13_configure_provisioning_inspection",
-  "provisioning_security.prepare_runtime_renewal",
-  "3137742555bae2fdefff755410da0e7605c8e45891c0b256b12ca807acd99f15"
+  "sha256:3137742555bae2fdefff755410da0e7605c8e45891c0b256b12ca807acd99f15",
+  "provisioning_security.prepare_runtime_renewal"
  ],
  [
   "17_correct_provisioning_history_fence",
-  "provisioning_security.install_migration_history_fence",
-  "70a70134270f638d12239956f20b6588bbcfe165717cd6c70e3f6cd9fdfe3e7d"
+  "sha256:70a70134270f638d12239956f20b6588bbcfe165717cd6c70e3f6cd9fdfe3e7d",
+  "provisioning_security.install_migration_history_fence"
  ],
  [
   "18_allow_exact_flyway_history_key",
-  "provisioning_security.fence_migration_ddl",
-  "40aadf67aa02a8eefbb74ef0b31fb79112ef9d349bec00642b0df08a3c526930"
+  "sha256:40aadf67aa02a8eefbb74ef0b31fb79112ef9d349bec00642b0df08a3c526930",
+  "provisioning_security.fence_migration_ddl"
  ],
  [
   "18_allow_exact_flyway_history_key",
-  "provisioning_security.install_migration_history_fence",
-  "5f58e5abbb14e70ef1675066e41fb26ac98488af84cb2c5a8cd7dbf8acec7205"
+  "sha256:5f58e5abbb14e70ef1675066e41fb26ac98488af84cb2c5a8cd7dbf8acec7205",
+  "provisioning_security.install_migration_history_fence"
  ],
  [
   "21_configure_tenant_resource_policy",
-  "provisioning_security.manage_tenant_credential",
-  "e1ba83c231211b964fc0ffc7e75a545174a2653e2140dad75c1d6ce4c31c2da3"
+  "sha256:e1ba83c231211b964fc0ffc7e75a545174a2653e2140dad75c1d6ce4c31c2da3",
+  "provisioning_security.manage_tenant_credential"
  ]
 ];
 test('fresh central capability bootstrap satisfies every downstream predecessor including V49 role installation',()=>{
@@ -180,15 +180,16 @@ test('fresh central capability bootstrap satisfies every downstream predecessor 
  const state=new Map();
  for(const name of names){
   const file='infrastructure/postgres/'+name+'.sql';
-  for(const [installer,fn,hash] of reviewedPredecessors.filter(([installer])=>installer===name)){
-   assert.ok(read(file).includes(hash),installer+' expected pin changed');
-   assert.equal(state.get(fn),hash,installer+' cannot follow its fresh predecessor');
+  for(const [installer,hash,fn] of reviewedPredecessors.filter(([installer])=>installer===name)){
+   assert.match(hash,/^sha256:[a-f0-9]{64}$/);
+   assert.ok(read(file).includes(hash.slice(7)),installer+' expected pin changed');
+   assert.equal('sha256:'+state.get(fn),hash,installer+' cannot follow its fresh predecessor');
   }
   for(const [fn,hash] of installerBodies(file))state.set(fn,hash);
  }
- const [installer,fn,hash]=reviewedPredecessors.at(-1);
- assert.equal(installer,'21_configure_tenant_resource_policy');assert.ok(read('infrastructure/postgres/'+installer+'.sql').includes(hash));
- assert.equal(state.get(fn),hash,'Post-memory issuer policy predecessor must match fresh initialization');
+ const [installer,hash,fn]=reviewedPredecessors.at(-1);
+ assert.equal(installer,'21_configure_tenant_resource_policy');assert.ok(read('infrastructure/postgres/'+installer+'.sql').includes(hash.slice(7)));
+ assert.equal('sha256:'+state.get(fn),hash,'Post-memory issuer policy predecessor must match fresh initialization');
  assert.equal((read('infrastructure/postgres/tenant_credential_capabilities.sql').match(/CASE job.purpose WHEN 'RUNTIME' THEN 2 ELSE 1 END/g)||[]).length,1);
  const cleanup=installerBodies('infrastructure/postgres/tests/14_reconcile_provisioning_fixture_cleanup.sql').get('tenant_admission.test_cleanup_provisioning_company');
  assert.equal(cleanup,'8abcc8ca673692bf24f3d8486c1b31d152a1a70edf4ce93a7d65c125985867e1');

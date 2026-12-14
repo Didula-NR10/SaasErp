@@ -148,6 +148,52 @@ not the archived initial-staging script that requires an empty index. These
 refresh only the formatting/guard/policy/documentation additions, validate the
 staged immutable byte hashes and run the normal cached whitespace check.
 
+## Current CI stabilization - launch and expansion are separate
+
+2026-12-14 UTC. Comprehensive source preflight complete; **hosted launch verification
+remains PENDING and expansion remains OUTSTANDING**. Complete logs from Backend
+[49217220335](https://github.com/Didula-NR10/SaasErp/actions/runs/49217220335)
+show fresh V48/V35 initialization, cleanup attestation and Redis setup PASS.
+The memory collector returned FAIL about 260 ms later. Its reason/report was
+not printed or uploaded; the run has zero artifacts. Exact resource versus
+measurement cause is unrecoverable, so memory safety is not approved and no
+hardware-insufficiency claim is made. The failed gate stopped before V49 copy.
+
+The workflow incorrectly treated every launch push as expansion. Push/PR and
+default dispatch now verify the approved **20-user V48 launch**, explicitly using
+baseline native fixtures and excluding only the owner-deferred tag on
+TenantIdleReclamationPostgresTest. A strict selector independently enforces that
+single tagged class and the selected source/fixture policy. Explicit expansion
+dispatch retains memory/source approval, V49/role installation, mandatory native
+reclamation, focused regressions, smoke, the original 100-user matrix and final
+unfiltered Maven. Launch keeps its 25-minute job bound; expansion has the bounded
+90-minute budget needed for the unchanged workload. The step summary explicitly
+states outstanding expansion and staff-quota/production gates.
+
+Memory failures now print stage/reasons, distinguish safety/configuration from
+execution/telemetry failures, and retain only selected safe reports on failure.
+The 512 MiB reserve and all admission, workload and SLO thresholds are unchanged.
+Source approval also binds the new scope selector. New restricted read-only
+postflight checks cover both databases, scoped fixtures, reservations and policy;
+historical unrelated identities are retained. Node22/Actions pins and every shell,
+workflow, scanner, native and analysis boundary are covered by the consolidated
+[step-by-step verification report](evidence/phase07-ci-stabilization/report.md).
+
+Gitleaks' one hosted finding is proven to be the SHA-256 of reviewed SQL source,
+never a credential. Its exact immutable fingerprint, line hash, provenance and
+independent assertions are recorded; no broad exception or historical edit was
+added. The complete 148-commit local ref graph was scanned: zero unresolved
+findings in the 25-commit ancestry intended for feature push. Eleven matches in
+non-pushed local agent checkpoint refs exactly match previously reviewed
+synthetic/public lines; the broader scanner's exit1 is documented, not hidden.
+The prospective patch scan is clean. Hosted Trivy already passed at the unchanged
+base dependency set with all 115 packaged dependency JARs; local infrastructure
+scan passes. Existing 840-test/launch evidence, all 202 pins, migrations, artifact
+and inactive local V49 are preserved. No capacity or full Maven rerun, database
+reset/recovery, Git mutation, paid host or Phase08 work was performed. Fresh
+Docker/collector execution and final hosted Maven/artifact/Sonar gates remain
+explicitly unverified; no expansion or production PASS is asserted.
+
 ## Latest hosted bootstrap correction - attested cleanup convergence
 
 2026-12-14 UTC. Owner committed the preceding CI correction as

@@ -425,7 +425,7 @@ test('analysis configuration classifies tests, imports coverage and excludes onl
   assert.ok(paths.every(path => !/[?*]/.test(path)));
 });
 
-test('Gitleaks exceptions contain only the 34 exact owner-approved fingerprints', () => {
+test('Gitleaks exceptions contain only the 35 exact owner-approved fingerprints', () => {
   const expected = [
     'f8732921a9b1127064990557c2eb407c9efbc901:docs/security/phase04-authentication-foundation.md:generic-api-key:107',
     'f8732921a9b1127064990557c2eb407c9efbc901:docs/security/security-acceptance-criteria.md:generic-api-key:191',
@@ -461,11 +461,12 @@ test('Gitleaks exceptions contain only the 34 exact owner-approved fingerprints'
     '414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:595',
     '414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:623',
     '414ec640936e187b62f94078392911fb755500ce:Backend/src/test/java/com/saaserp/erp/platform/identity/AuthenticationIntegrationTest.java:generic-api-key:1571',
+    '1fe42764d9a21ba2f3ceecaf348c8045466f1b6c:.github/scripts/tenant-provisioning.test.mjs:generic-api-key:171',
   ];
   const actual = readFileSync('.gitleaksignore', 'utf8').trim().split('\n');
   assert.deepEqual(actual, expected);
-  assert.equal(actual.length, 34);
-  assert.equal(new Set(actual).size, 34);
+  assert.equal(actual.length, 35);
+  assert.equal(new Set(actual).size, 35);
   assert.ok(actual.every(value => /^[a-f0-9]{40}:[A-Za-z0-9_./-]+:generic-api-key:[0-9]+$/.test(value)));
 });
 

@@ -16,6 +16,8 @@ def digest():
     paths += list((ROOT/'infrastructure/phase07/isolated').glob('*.yml'))
     paths += [ROOT/'Backend/pom.xml',ROOT/'infrastructure/phase07/isolated/Dockerfile',ROOT/'.github/workflows/backend-ci.yml']
     paths += [ROOT/p for p in (
+        '.github/scripts/verify-phase07-ci.mjs',
+        '.github/scripts/phase07-ci.test.mjs',
         'infrastructure/phase07/pending/V49__bounded_physical_capacity.sql',
         'infrastructure/postgres/21_configure_tenant_resource_policy.sql',
         'Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/Phase07Capacity.java',

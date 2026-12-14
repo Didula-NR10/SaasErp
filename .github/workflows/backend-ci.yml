@@ -13,6 +13,13 @@ on:
       - main
 
   workflow_dispatch:
+    inputs:
+      verification_scope:
+        description: 'Launch V48, or mandatory expansion verification after memory approval'
+        type: choice
+        options: [launch, expansion]
+        default: launch
+        required: true
 
 permissions:
   contents: read
@@ -21,7 +28,7 @@ jobs:
   build-and-test:
     name: Build and Test Backend
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && inputs.verification_scope == 'expansion' && 90 || 25 }}
 
     services:
 
@@ -56,6 +63,8 @@ jobs:
           --health-retries 5
 
     env:
+      HICH_PHASE07_CI_SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.verification_scope == 'expansion' && 'expansion' || 'launch' }}
+      HICH_TEST_BASELINE_POLICY: ${{ github.event_name == 'workflow_dispatch' && inputs.verification_scope == 'expansion' && 'false' || 'true' }}
       DB_HOST: localhost
       DB_PORT: 5432
       DB_NAME: hich_erp
@@ -84,6 +93,11 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      - name: Setup Node 22 for CI guards and LCOV
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+
       - name: Setup Java 21
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
@@ -96,6 +110,17 @@ jobs:
         run: |
           java -version
           mvn -version
+
+      - name: Declare launch versus expansion acceptance scope
+        run: |
+          set -euo pipefail
+          case "$HICH_PHASE07_CI_SCOPE" in
+            launch)
+              printf '%s\n' 'Launch verification: 20 concurrent users globally, installed V48 policy.' 'The accepted sustained capacity evidence is reused; this is not 100-user acceptance.' 'Memory approval, V49, TenantIdleReclamationPostgresTest and the 100-user matrix remain mandatory OUTSTANDING expansion gates.' 'BR-LAUNCH-STAFF-10 and production gates remain outstanding.' >> "$GITHUB_STEP_SUMMARY";;
+            expansion)
+              printf '%s\n' 'Expansion verification requested on fresh synthetic databases.' 'Memory safety, V49 installation, native reclamation, smoke, the original 100-user matrix and unfiltered Maven must all pass.' >> "$GITHUB_STEP_SUMMARY";;
+            *) exit 1;;
+          esac
 
       - name: Initialize isolated PostgreSQL roles and databases
         env:
@@ -227,7 +252,16 @@ jobs:
           printf 'REDIS_RUNTIME_DIRECTORY=%s/runtime\nREDIS_CA_FILE=%s/tls/ca.crt\nSESSION_KEYRING_FILE=%s/runtime/session-keyring.properties\n' \
             "$HICH_REDIS_FIXTURE_DIRECTORY" "$HICH_REDIS_FIXTURE_DIRECTORY" "$HICH_REDIS_FIXTURE_DIRECTORY" >> "$GITHUB_ENV"
 
+      - name: Attest native cleanup bootstrap before verification
+        env:
+          PGPASSWORD: ${{ secrets.CI_POSTGRES_ADMIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d hich_erp_test --file ../infrastructure/postgres/tests/20_reconcile_provisioned_fixture_cleanup.sql
+
       - name: Verify memory before installing approved Phase 07 physical policy
+        id: memory
+        if: ${{ env.HICH_PHASE07_CI_SCOPE == 'expansion' }}
         env:
           PGPASSWORD: ${{ secrets.CI_POSTGRES_ADMIN_PASSWORD }}
           HICH_PHASE07_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
@@ -237,7 +271,6 @@ jobs:
           source "$RUNNER_TEMP/hich-migration.env"
           export HICH_TENANT_TEST_DIRECTORY="$RUNNER_TEMP/hich-tenant-fixture"
           export HICH_REDIS_FIXTURE_DIRECTORY="$RUNNER_TEMP/hich-redis-fixture"
-          psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d hich_erp_test --file ../infrastructure/postgres/tests/20_reconcile_provisioned_fixture_cleanup.sql
           python3 ../infrastructure/phase07/isolated/memory.py --ci
           python3 ../infrastructure/phase07/isolated/release_digest.py "$RUNNER_TEMP/phase07-memory/memory-report.json"
           cp ../infrastructure/phase07/pending/V49__bounded_physical_capacity.sql src/main/resources/db/migration/platform/V49__bounded_physical_capacity.sql
@@ -246,14 +279,78 @@ jobs:
             psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --file ../infrastructure/postgres/21_configure_tenant_resource_policy.sql
           done
 
+      - name: Retain expansion memory evidence on every outcome
+        if: ${{ always() && steps.memory.outcome != 'skipped' && steps.memory.outcome != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: phase07-expansion-memory-${{ github.run_id }}
+          path: ${{ runner.temp }}/phase07-memory/memory-report.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Focused expansion regressions and smoke
+        id: expansion-smoke
+        if: ${{ env.HICH_PHASE07_CI_SCOPE == 'expansion' }}
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/hich-migration.env"
+          export HICH_TENANT_TEST_DIRECTORY="$RUNNER_TEMP/hich-tenant-fixture"
+          export HICH_REDIS_FIXTURE_DIRECTORY="$RUNNER_TEMP/hich-redis-fixture"
+          mvn -B -ntp '-Dtest=FencedRuntimeCredentialAuthorityTest,BoundedTenantConnectionProviderTest,TenantCredentialPostgresTest,TenantIdleReclamationPostgresTest,Phase07ProvisioningPostgresTest#currentTenantTransactionsRejectForgeryCrossTenantSqlAndRevokedMembership+deliberateNoisyTenantOverloadPreservesAnotherTenantAndCentralBilling' test
+          classpath="target/test-classes:target/classes:$(cat "$HICH_REDIS_FIXTURE_DIRECTORY/classpath")"
+          output="$RUNNER_TEMP/phase07-expansion-capacity"
+          java -cp "$classpath" com.saaserp.erp.shared.tenant.infrastructure.credential.Phase07Capacity smoke "$output/smoke"
+          java -cp "$classpath" com.saaserp.erp.shared.tenant.infrastructure.credential.Phase07Capacity diagnostic25 "$output/smoke25"
+
+      - name: Require complete approved 100-user expansion matrix
+        id: expansion-capacity
+        if: ${{ env.HICH_PHASE07_CI_SCOPE == 'expansion' }}
+        timeout-minutes: 50
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/hich-migration.env"
+          export HICH_TENANT_TEST_DIRECTORY="$RUNNER_TEMP/hich-tenant-fixture"
+          export HICH_REDIS_FIXTURE_DIRECTORY="$RUNNER_TEMP/hich-redis-fixture"
+          classpath="target/test-classes:target/classes:$(cat "$HICH_REDIS_FIXTURE_DIRECTORY/classpath")"
+          java -cp "$classpath" com.saaserp.erp.shared.tenant.infrastructure.credential.Phase07Capacity acceptance "$RUNNER_TEMP/phase07-expansion-capacity/acceptance"
+
+      - name: Retain expansion capacity measurements on every outcome
+        if: ${{ always() && steps.expansion-smoke.outcome != 'skipped' && steps.expansion-smoke.outcome != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: phase07-expansion-capacity-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/phase07-expansion-capacity/**/companies-*.txt
+            ${{ runner.temp }}/phase07-expansion-capacity/**/cleanup.marker
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Build and run tests
+        id: verification
         timeout-minutes: 20
         run: |
           set -euo pipefail
           # Privileged integration harness; restricted web is checked in a separate OS identity.
           source "$RUNNER_TEMP/hich-migration.env"
           export HICH_TENANT_TEST_DIRECTORY="$RUNNER_TEMP/hich-tenant-fixture"
-          mvn -B -ntp verify
+          node ../.github/scripts/verify-phase07-ci.mjs
+
+      - name: Verify fixture cleanup and installed policy
+        if: ${{ always() && ((steps.verification.outcome != 'skipped' && steps.verification.outcome != '') || (steps.expansion-smoke.outcome != 'skipped' && steps.expansion-smoke.outcome != '')) }}
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/hich-migration.env"
+          [[ ! -e "$RUNNER_TEMP/hich-tenant-fixture/phase07-catalog-before.properties" ]]
+          version=48
+          if [[ "$HICH_PHASE07_CI_SCOPE" == expansion ]]; then version=49; fi
+          for database in hich_erp hich_erp_test; do
+            prefix=DB_
+            if [[ "$database" == hich_erp_test ]]; then prefix=TEST_DB_; fi
+            user_key="${prefix}MIGRATION_USER"
+            password_key="${prefix}MIGRATION_PASSWORD"
+            PGPASSWORD="${!password_key}" psql -X -w --set ON_ERROR_STOP=1 -h localhost -U "${!user_key}" -d "$database" -v expected_platform="$version" --file ../infrastructure/postgres/tests/22_assert_ci_postflight.sql
+          done
 
       - name: Verify restricted web process and erase privileged test secrets
         run: |
