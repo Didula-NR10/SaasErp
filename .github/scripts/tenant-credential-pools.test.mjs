@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import{readFileSync}from'node:fs';
+import{chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,symlinkSync,writeFileSync}from'node:fs';
+import{tmpdir}from'node:os';
+import{join}from'node:path';
 import{createHash}from'node:crypto';
 import{spawnSync}from'node:child_process';
 const root=new URL('../../',import.meta.url);
@@ -196,4 +198,67 @@ test('immutable EOL allowances retain EOF and indentation whitespace checks',()=
   const indent=whitespaceDryRun(whitespacePatchFirst(path,s=>' \t'+s));
   assert.notEqual(indent.status,0);assert.match(indent.stderr,/space before tab/);
  }
+});
+
+test('isolated runner defaults to non-root and retains private owner-matched mounts',()=>{
+ const docker=read('infrastructure/phase07/isolated/Dockerfile');
+ assert.match(docker,/ARG RUNNER_UID=10001/);assert.match(docker,/ARG RUNNER_GID=10001/);
+ assert.deepEqual(docker.match(/^USER .+$/gm),['USER root','USER ${RUNNER_UID}:${RUNNER_GID}']);
+ for(const text of ['test "$RUNNER_UID" -gt 0','test "$RUNNER_UID" -ne 65534','test "$RUNNER_GID" -gt 0','usermod --home /home/hich','install -d -m 700','ENV HOME=/home/hich MAVEN_CONFIG=/home/hich/.m2','CMD ["sleep", "infinity"]'])assert.ok(docker.includes(text),text);
+ assert.doesNotMatch(docker,/NOPASSWD|sudoers|chmod\s+(?:777|0777)/);
+ const compose=read('infrastructure/phase07/isolated/compose.yml');
+ for(const text of ['RUNNER_UID: "${PHASE07_RUNNER_UID:-10001}"','RUNNER_GID: "${PHASE07_RUNNER_GID:-10001}"','maven:/home/hich/.m2'])assert.ok(compose.includes(text));
+ assert.doesNotMatch(compose,/user:|entrypoint:|\/root\/\.m2/);
+ const deploy=read('infrastructure/phase07/isolated/deploy.sh');
+ assert.ok(deploy.indexOf('PHASE07_RUNNER_UID="$(id -u)"')<deploy.indexOf('mkdir -m 700 state'));
+ assert.ok(deploy.indexOf('runner-preflight.sh')<deploy.indexOf('for step in roles credentials'));
+ const exec=read('infrastructure/phase07/isolated/exec.sh');
+ assert.match(exec,/if \[\[ "\$\{1:-\}" == boundary \]\]; then\n \[\[ \$\(id -u\) == 0 \]\]\nelse\n \[\[ \$\(id -u\) -gt 0/);
+});
+
+test('only the separate-UID artifact verifier receives an explicit root Docker exec',()=>{
+ const accept=read('infrastructure/phase07/isolated/accept.sh');
+ const run=accept.match(/run\(\)\{[\s\S]*?\n\}/)?.[0];assert.ok(run);
+ const result=spawnSync('bash',['-c',`dc=(echo)\n${run}\nrun focused\nrun capacity smoke /output\nrun verify\nrun boundary`],{encoding:'utf8'});
+ assert.equal(result.status,0,result.stderr);
+ assert.deepEqual(result.stdout.trim().split('\n'),[
+  'exec -T runner bash /workspace/infrastructure/phase07/isolated/exec.sh focused',
+  'exec -T runner bash /workspace/infrastructure/phase07/isolated/exec.sh capacity smoke /output',
+  'exec -T runner bash /workspace/infrastructure/phase07/isolated/exec.sh verify',
+  'exec -T --user 0:0 runner bash /workspace/infrastructure/phase07/isolated/exec.sh boundary',
+ ]);
+});
+
+test('non-root runner permission preflight passes private mounts and rejects unsafe or unwritable ones',t=>{
+ const dir=mkdtempSync(join(tmpdir(),'phase07-runner-permissions-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ const workspace=join(dir,'workspace'),state=join(dir,'state'),home=join(dir,'home'),cache=join(home,'.m2');
+ mkdirSync(join(workspace,'Backend'),{recursive:true});mkdirSync(state,{mode:0o700});mkdirSync(cache,{recursive:true,mode:0o700});
+ const run=()=>spawnSync('bash',['-c',read('infrastructure/phase07/isolated/runner-preflight.sh'),'runner-preflight',workspace,state],{env:{...process.env,HOME:home},encoding:'utf8'});
+ let result=run();assert.equal(result.status,0,result.stderr);assert.match(result.stdout,/PASS: non-root runner/);
+ chmodSync(state,0o755);assert.notEqual(run().status,0);chmodSync(state,0o700);
+ chmodSync(cache,0o500);assert.notEqual(run().status,0);chmodSync(cache,0o700);
+ assert.equal(run().status,0);
+});
+
+test('runner account setup rejects privileged IDs and supports new or existing non-root accounts',t=>{
+ const dir=mkdtempSync(join(tmpdir(),'phase07-runner-account-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ const script=read('infrastructure/phase07/isolated/Dockerfile').match(/^RUN set -eu;[\s\S]*?(?=^ENV )/m)?.[0].replace(/^RUN /,'');assert.ok(script);
+ const mock=join(dir,'mock'),log=join(dir,'calls');
+ writeFileSync(mock,`#!/bin/sh
+case "$(basename "$0")" in
+ getent) if [ "$EXISTING_ACCOUNT" = yes ]; then
+  case "$1" in group) printf 'existing:x:1000:\\n';; passwd) printf 'existing:x:1000:1000::/old:/bin/sh\\n';; esac
+  else exit 2; fi;;
+ *) printf '%s %s\\n' "$(basename "$0")" "$*" >> "$CALL_LOG";;
+esac
+`,{mode:0o755});
+ for(const command of ['getent','groupadd','useradd','usermod','install'])symlinkSync(mock,join(dir,command));
+ const run=(uid,gid,existing='no')=>spawnSync('sh',['-c',script],{env:{...process.env,PATH:dir+':'+process.env.PATH,RUNNER_UID:uid,RUNNER_GID:gid,EXISTING_ACCOUNT:existing,CALL_LOG:log},encoding:'utf8'});
+ for(const [uid,gid] of [['0','10001'],['65534','10001'],['10001','0'],['bad','10001']])assert.notEqual(run(uid,gid).status,0);
+ assert.equal(existsSync(log),false,'Rejected IDs must not reach account/filesystem mutation');
+ let result=run('10001','10001');assert.equal(result.status,0,result.stderr);
+ assert.match(readFileSync(log,'utf8'),/useradd --uid 10001 --gid 10001 --home-dir \/home\/hich/);
+ writeFileSync(log,'');result=run('1000','1000','yes');assert.equal(result.status,0,result.stderr);
+ const calls=readFileSync(log,'utf8');assert.match(calls,/usermod --home \/home\/hich --gid 1000 existing/);assert.doesNotMatch(calls,/useradd|groupadd/);
+ assert.match(calls,/install -d -m 700 -o 1000 -g 1000 \/home\/hich\/\.m2/);
 });

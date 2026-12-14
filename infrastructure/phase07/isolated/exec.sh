@@ -2,6 +2,12 @@
 set -euo pipefail
 set +x
 umask 077
+# Root is permitted only for the reviewed separate-UID artifact verifier.
+if [[ "${1:-}" == boundary ]]; then
+ [[ $(id -u) == 0 ]]
+else
+ [[ $(id -u) -gt 0 && $(id -u) -ne 65534 && $(id -g) -gt 0 ]]
+fi
 state=/workspace/infrastructure/phase07/isolated/state
 set -a
 source "$state/environment"

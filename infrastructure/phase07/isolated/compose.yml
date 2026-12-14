@@ -28,13 +28,17 @@ services:
       interval: 2s
       retries: 30
   runner:
-    build: .
+    build:
+      context: .
+      args:
+        RUNNER_UID: "${PHASE07_RUNNER_UID:-10001}"
+        RUNNER_GID: "${PHASE07_RUNNER_GID:-10001}"
     mem_limit: 8g
     memswap_limit: 8g
     networks: [data, tooling]
     volumes:
       - ../../..:/workspace
-      - maven:/root/.m2
+      - maven:/home/hich/.m2
     env_file: ./state/environment
     depends_on:
       postgres: {condition: service_healthy}

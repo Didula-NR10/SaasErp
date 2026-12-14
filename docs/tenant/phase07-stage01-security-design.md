@@ -148,6 +148,65 @@ not the archived initial-staging script that requires an empty index. These
 refresh only the formatting/guard/policy/documentation additions, validate the
 staged immutable byte hashes and run the normal cached whitespace check.
 
+## Hosted CI correction batch - migration ordering and non-root isolated runner
+
+2026-12-14 UTC. Owner committed the preceding launch closure and whitespace
+correction as f8b0b310240dd6075fcdc7f6895361fa38e0ea44. Complete logs from
+[Backend CI run 49209383875](https://github.com/Didula-NR10/SaasErp/actions/runs/49209383875)
+identify the first causal PostgreSQL error at 04:02:46.196 UTC:
+`relation "billing.subscription_periods" does not exist`. Platform V42 creates
+SQL function `platform.tenant_erp_route`, which resolves that billing V16 table
+at creation. CI successfully bootstrapped both central schemas at V1, then the
+standalone migrator incorrectly ran all platform migrations before billing.
+The accepted local V48/V35 database had already satisfied that dependency.
+
+Correction is confined to the standalone central migration orchestrator and its
+regressions: platform foundation through V41, billing through its latest version
+(currently V35), then remaining platform migrations (currently through V48).
+Billing activation needs platform V41 provisioning-attempt row types. Existing
+V41/V48 databases skip the lower-target foundation rather than downgrade.
+The foundation copies the exact restricted Flyway configuration. Explicit V1
+bootstrap, selected-database migration credentials, no-Spring/no-HTTP execution,
+advisory lock, invalidation of both readiness streams, fail-closed migration
+state checks, final full validation and atomic two-stream attestation remain.
+CI role/bootstrap/installer ordering and environment boundaries need no change.
+
+The same batch resolves Security CI run
+[49209383864](https://github.com/Didula-NR10/SaasErp/actions/runs/49209383864):
+Trivy 0.76.2 correctly rejected the isolated Dockerfile's final `USER root`
+with HIGH DS-0002. Its final user now defaults to non-root 10001:10001; the
+isolated deploy matches build UID/GID to a non-root Docker-enabled source owner.
+Existing base-image accounts are reused with the correct home. HOME/Maven cache
+move to /home/hich, with private 0700 cache ownership. Compose has no root user
+or entrypoint override. Bind-mounted state/keys retain 0700/0600; a fail-closed
+preflight checks owner-matched writable directories before database bootstrap.
+No sudoers grant, broad chown/chmod, scanner exception or rule change is added.
+Only the existing separate-UID artifact boundary verifier receives an explicit
+trusted root Docker exec, preserving its runuser/sudo and private-file denial
+assertions. The dispatcher rejects root for all other actions; memory, Maven,
+bootstrap, focused tests and capacity still use the image's non-root identity.
+
+Focused results: **42 Maven tests PASS** from the unchanged Java correction,
+**82 execution/foundation guards reused PASS**, **21 affected credential/isolated
+guards PASS**, shell syntax PASS, real Maven-image entrypoint fixture PASS.
+Pinned Trivy **0.76.2** repository HIGH/CRITICAL config scan PASS: both detected
+Dockerfiles have 20 successful checks and zero failures. The original Dockerfile
+still produces HIGH DS-0002 with the same scanner/checks (negative control).
+No Maven or capacity rerun was needed for the Docker/shell changes.
+Verification and preservation details are recorded in the
+[CI correction receipt](evidence/phase07-hosted-ci-correction/report.json).
+The historical 840-test acceptance and capacity receipts retain their original
+verification point. No full Maven, capacity, database recovery or policy
+installation is required for these migration/container tooling corrections. No applied
+migration, V49 expansion gate, security fence or historical evidence is edited.
+Fresh PostgreSQL end-to-end verification remains pending the next hosted CI run;
+no Docker executable is available locally, so the image build, Compose startup
+and fresh PostgreSQL migration cycle remain unexecuted here. Entrypoint, shell,
+UID selection, dispatch and permission component checks pass; actual container
+mount permissions must pass the new deployment preflight. The accepted V48/V35
+databases were deliberately left intact. This does not certify hosted
+CI PASS or change BR-LAUNCH-STAFF-10, memory/V49/100-user or production gates.
+
 ## Prior local capacity discovery - expansion remains inactive
 
 Updated 2026-12-13 UTC. Owner selected the existing Windows Docker development
@@ -357,7 +416,7 @@ Locally verified source evidence:
   image preflights require/test full Python before creating the environment.
 
 The single deployment/execution command, from the transferred source root on
-an isolated Linux host, is:
+an isolated Linux host, as a non-root Docker-enabled source owner, is:
 
 ```bash
 bash infrastructure/phase07/isolated/deploy.sh

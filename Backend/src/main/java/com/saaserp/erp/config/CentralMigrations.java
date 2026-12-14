@@ -5,7 +5,9 @@ import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.Map;
+import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationInfo;
+import org.flywaydb.core.api.MigrationVersion;
 import org.flywaydb.core.api.MigrationState;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
@@ -58,9 +60,10 @@ public final class CentralMigrations {
                 }
             }
         }
-        for (String schema : new String[]{"platform", "billing"}) {
-            var flyway = CentralSchemaBootstrap.migration(source, schema);
-            flyway.migrate();
+        var platform = CentralSchemaBootstrap.migration(source, "platform");
+        var billing = CentralSchemaBootstrap.migration(source, "billing");
+        migrateInDependencyOrder(platform, billing, platformFoundation(platform));
+        for (var flyway : new Flyway[]{platform, billing}) {
             flyway.validate();
             if (flyway.info().pending().length != 0) throw new IllegalStateException("Unverified migrations");
             verifyMigrationStates(flyway.info().all(), target.migrator);
@@ -79,6 +82,22 @@ public final class CentralMigrations {
             c.commit();
         }
         } // Closing the fence connection releases the session advisory lock on every outcome.
+    }
+
+    static Flyway platformFoundation(Flyway platform) {
+        // Billing activation references platform V41; platform V42 SQL needs billing V16.
+        return Flyway.configure().configuration(platform.getConfiguration()).target("41").load();
+    }
+
+    static void migrateInDependencyOrder(Flyway platform, Flyway billing, Flyway foundation) {
+        var current = platform.info().current();
+        // Never apply a lower target to an already upgraded (for example V48) database.
+        if (current == null || current.getVersion() == null
+                || current.getVersion().compareTo(MigrationVersion.fromVersion("41")) < 0) {
+            foundation.migrate();
+        }
+        billing.migrate();
+        platform.migrate();
     }
 
     static void verifyMigrationStates(MigrationInfo[] migrations, String migrator) {

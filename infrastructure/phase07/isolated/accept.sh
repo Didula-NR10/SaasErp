@@ -17,7 +17,14 @@ assert not (root/'Backend/src/main/resources/db/migration/platform/V49__bounded_
 assert (root/'Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/TenantIdleReclamationPostgresTest.java').exists(), 'Cross-process reclamation implementation and regressions are incomplete'
 PY
 dc=(docker compose -p phase07isolated -f "$base/compose.yml")
-run(){ "${dc[@]}" exec -T runner bash /workspace/infrastructure/phase07/isolated/exec.sh "$@"; }
+run(){
+ # Only the existing separate-UID boundary verifier needs a trusted root caller.
+ if [[ "$1" == boundary ]]; then
+  "${dc[@]}" exec -T --user 0:0 runner bash /workspace/infrastructure/phase07/isolated/exec.sh "$@"
+ else
+  "${dc[@]}" exec -T runner bash /workspace/infrastructure/phase07/isolated/exec.sh "$@"
+ fi
+}
 # Activate the additive migration in this disposable source copy only, after memory PASS.
 cp ../pending/V49__bounded_physical_capacity.sql ../../../Backend/src/main/resources/db/migration/platform/V49__bounded_physical_capacity.sql
 run step migrations > state/policy-installation.log 2>&1

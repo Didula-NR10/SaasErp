@@ -6,6 +6,8 @@ umask 077
 base=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 cd "$base"
 [[ $(uname -s) == Linux ]]
+export PHASE07_RUNNER_UID="$(id -u)" PHASE07_RUNNER_GID="$(id -g)"
+[[ "$PHASE07_RUNNER_UID" -gt 0 && "$PHASE07_RUNNER_UID" -ne 65534 && "$PHASE07_RUNNER_GID" -gt 0 ]] || { printf 'BLOCKED: deploy as a non-root Docker-enabled owner, distinct from nobody.\n' >&2; exit 1; }
 command -v docker >/dev/null
 command -v python3 >/dev/null
 python3 -c 'import json, secrets, subprocess, pathlib'
@@ -53,6 +55,8 @@ stage=container-bootstrap
 "${dc[@]}" up -d --build --wait
 docker inspect --format '{{.Name}} {{.Image}}' $("${dc[@]}" ps -q) > state/image-ids.txt
 run(){ "${dc[@]}" exec -T runner bash /workspace/infrastructure/phase07/isolated/exec.sh "$@"; }
+stage=runner-permissions
+"${dc[@]}" exec -T runner bash /workspace/infrastructure/phase07/isolated/runner-preflight.sh > state/runner-permissions.log 2>&1
 for step in roles credentials routing baseline migrations tenant-security certificates; do
  stage="bootstrap-$step"
  run step "$step" > "state/bootstrap-$step.log" 2>&1
