@@ -6,9 +6,16 @@ DO $$ BEGIN
  IF current_database()<>'hich_erp_test' OR current_user<>session_user OR session_user NOT IN ('hich_dev','postgres')
  OR NOT (SELECT rolsuper FROM pg_roles WHERE rolname=current_user)
  OR pg_get_userbyid((SELECT proowner FROM pg_proc WHERE oid='tenant_admission.test_cleanup_provisioning_company(uuid)'::regprocedure))<>'hich_dev'
- OR (SELECT encode(sha256(convert_to(prosrc,'UTF8')),'hex') FROM pg_proc WHERE oid='tenant_admission.test_cleanup_provisioning_company(uuid)'::regprocedure) IS DISTINCT FROM '2d524435ebe4ce727e8110b2d2dbc4d13817ba0d788dbf31211d2b24d4abbe45'
+ -- Historical upgrade predecessor, or the exact final body already installed by fresh script 16.
+ -- Unknown/missing bodies still fail closed; authority checks apply to BOTH recognized states.
+ OR COALESCE((SELECT encode(sha256(convert_to(prosrc,'UTF8')),'hex') FROM pg_proc WHERE oid='tenant_admission.test_cleanup_provisioning_company(uuid)'::regprocedure)
+  NOT IN ('2d524435ebe4ce727e8110b2d2dbc4d13817ba0d788dbf31211d2b24d4abbe45',
+          'cf8ac3372a3747c556778b8f054e0c9e93d54603a2d5496ef10d8b2a0758637c'), true)
+ OR NOT (SELECT prosecdef FROM pg_proc WHERE oid='tenant_admission.test_cleanup_provisioning_company(uuid)'::regprocedure)
  OR (SELECT proconfig FROM pg_proc WHERE oid='tenant_admission.test_cleanup_provisioning_company(uuid)'::regprocedure) IS DISTINCT FROM ARRAY['search_path=pg_catalog, pg_temp']
  OR pg_get_userbyid((SELECT proowner FROM pg_proc WHERE oid='tenant_admission.test_revoke_provisioning_acl(uuid)'::regprocedure))<>'hich_security_owner_test'
+ OR NOT (SELECT prosecdef FROM pg_proc WHERE oid='tenant_admission.test_revoke_provisioning_acl(uuid)'::regprocedure)
+ OR (SELECT proconfig FROM pg_proc WHERE oid='tenant_admission.test_revoke_provisioning_acl(uuid)'::regprocedure) IS DISTINCT FROM ARRAY['search_path=pg_catalog, pg_temp']
  OR (SELECT encode(sha256(convert_to(prosrc,'UTF8')),'hex') FROM pg_proc WHERE oid='tenant_admission.test_revoke_provisioning_acl(uuid)'::regprocedure) IS DISTINCT FROM '2c4586c573b1305718f17238aabe0bc80b529da4cb762bf387e638fe086df6b4'
  OR NOT has_function_privilege('hich_tenant_credential_test_control','tenant_admission.test_cleanup_provisioning_company(uuid)','EXECUTE')
  OR has_function_privilege('hich_provisioner_test','tenant_admission.test_cleanup_provisioning_company(uuid)','EXECUTE')

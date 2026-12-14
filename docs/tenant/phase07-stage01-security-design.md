@@ -148,6 +148,50 @@ not the archived initial-staging script that requires an empty index. These
 refresh only the formatting/guard/policy/documentation additions, validate the
 staged immutable byte hashes and run the normal cached whitespace check.
 
+## Latest hosted bootstrap correction - attested cleanup convergence
+
+2026-12-14 UTC. Owner committed the preceding CI correction as
+`bd94f02b3ee5630a378f5a09058dcd44b4571665`. Hosted Security CI
+[49214570012](https://github.com/Didula-NR10/SaasErp/actions/runs/49214570012)
+PASS verifies that batch's scanner correction. Complete Backend CI logs for
+[49214570019](https://github.com/Didula-NR10/SaasErp/actions/runs/49214570019)
+confirm fresh central migrations, native authority bootstrap and Redis setup
+PASS before the new failure at 04:47:06.599 UTC. Script 20 rejected
+`Installed native cleanup predecessor changed` before memory verification.
+
+Exact mismatch: fresh script 16 already creates cleanup body `cf8ac337...`,
+byte-identical to script 20's final body. Script 20 only recognized the older
+historical upgrade predecessor `2d524435...`. The accepted local database
+already has final cleanup `cf8ac337...` and private ACL helper `2c4586c5...`;
+its historical upgrade path had hidden this fresh-bootstrap incompatibility.
+Script 20 now recognizes exactly those two cleanup body fingerprints, with
+null/unknown bodies rejected. Existing owner, private ACL, TEST/admin identity,
+helper fingerprint, bounded transaction and final attestation remain. Both
+functions' SECURITY DEFINER and the helper's fixed search_path are also checked
+before replacement. The entire cleanup function and final postconditions remain
+byte-identical; neither script 16 nor any Flyway migration is edited.
+
+**Focused verification PASS:** four affected guard suites **36/36**, including
+independent exact fresh/historical pins and ordered bootstrap source checks;
+read-only PostgreSQL execution of the actual rejection predicate **6/6** (fresh,
+historical, unknown, empty, null and mutated fingerprints). Actual local catalog
+predicates pass and V49 remains absent. Fourteen reviewed capability predecessor
+checks across scripts 11/13/17/18 and the post-memory script 21 match their fresh
+producers; the 14-to-16 cleanup predecessor also matches. Hosted logs already
+prove the preceding 05-through-19 initialization sequence succeeds. Script 19's
+issuer-only billing grant remains attested; script 21's exact issuer body and
+single bounded 2-to-8 replacement are verified without installing expansion.
+
+All **202** original preservation pins and the accepted artifact match. No data,
+fixture, role, runtime function, local limit or historical receipt was changed.
+No Maven/capacity/scanner rerun is needed for this test-installer preflight fix.
+The [cleanup bootstrap receipt](evidence/phase07-hosted-ci-cleanup/report.json)
+records exact fingerprints, full-log archive hash, audit and focused evidence.
+A complete fresh PostgreSQL installation/reinstallation remains unexecuted
+locally (no Docker/admin fixture); the next hosted run must verify that path.
+Local launch acceptance and BR-LAUNCH-STAFF-10, memory/V49/100-user and production
+gates retain their existing status. No Git mutation or Phase 08 work occurred.
+
 ## Hosted CI correction batch - migration ordering and non-root isolated runner
 
 2026-12-14 UTC. Owner committed the preceding launch closure and whitespace
