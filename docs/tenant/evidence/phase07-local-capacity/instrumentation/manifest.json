@@ -1,0 +1,26 @@
+{
+  "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantResourceQueries.java": {
+    "repository_sha256": "ceae38bd47e3d95633d4d89aa70ee829b5c534e97d6c199a1c8a546be3a1efe2",
+    "observed_sha256": "2d711d94cfa7b004e0c09721a2a812711511950ac3512a1dd9752bf1813cb851"
+  },
+  "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantOperationFence.java": {
+    "repository_sha256": "c09d78c3338fa43fd362b65e6f3be5c837274aff25e68a9baeba2bd1d5c0001d",
+    "observed_sha256": "7c81a5e3b4f0ba76d8a8264c92878955e189c79a8614c0965c886895bc181ea9"
+  },
+  "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/pool/JdbcTenantConnectionAdmission.java": {
+    "repository_sha256": "a5bf63dc6f31b8da4cd85347b0687f007f6bbca1c7a2367fd017c65590cb673a",
+    "observed_sha256": "34eb3c767820e76dc5a79bb689670980b4def0047dabf8451b3e9c6a030cda49"
+  },
+  "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/credential/JdbcRuntimeCredentialRepository.java": {
+    "repository_sha256": "8381774a8d23de851289bf89ecbc6accd0eab858f14ccd7994a8dbd03be347fa",
+    "observed_sha256": "9ae48236e8fd858b6f1acbad2fe0928e9446e1d3e6cc8980cec8d403e9fdf48e"
+  },
+  "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/credential/JdbcCredentialKeys.java": {
+    "repository_sha256": "e3c3e9e853ef2416435542aa7f5b8d717de78b7b3f66cba55abbecc46f59427a",
+    "observed_sha256": "38863c5037c5278d426fe34ec6d5b5a60f6f24b4a92bce8a1b338582a53e107c"
+  },
+  "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/persistence/HikariTenantRuntimePoolFactory.java": {
+    "repository_sha256": "497bff58c977aa047691e28dd5cbd5e518042d62da3c8e98ba8c9585b8b61187",
+    "observed_sha256": "80403f0c69375cb15292f60177470eeb4065363d2658a735328dec9bfb73820d"
+  }
+}

@@ -34,7 +34,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 @TestPropertySource(properties = {
         "spring.data.redis.host=${REDIS_HOST}",
         "spring.data.redis.port=${REDIS_PORT}",
-        "spring.data.redis.password=${REDIS_PASSWORD}",
+        "app.redis.runtime-directory=${REDIS_RUNTIME_DIRECTORY}",
+        "app.redis.ca-file=${REDIS_CA_FILE}",
+        "app.security.session-keyring-file=${SESSION_KEYRING_FILE}",
         "spring.data.redis.database=0",
         "spring.data.redis.timeout=5s",
         "spring.data.redis.connect-timeout=5s"
@@ -44,8 +46,8 @@ class TenantRedisCacheIntegrationTest {
 
     private static final Duration TEST_TTL = Duration.ofSeconds(60);
     private final String namespace = "it_" + UUID.randomUUID().toString().replace("-", "");
-    private final TenantContext tenantA = new TenantContext(new TenantId(UUID.randomUUID()));
-    private final TenantContext tenantB = new TenantContext(new TenantId(UUID.randomUUID()));
+    private final TenantContext tenantA = new TenantContext(new TenantId(UUID.fromString("00000000-0000-0000-0000-000000000501")));
+    private final TenantContext tenantB = new TenantContext(new TenantId(UUID.fromString("00000000-0000-0000-0000-000000000502")));
     private final Set<OwnedKey> created = ConcurrentHashMap.newKeySet();
 
     @Autowired
@@ -53,7 +55,11 @@ class TenantRedisCacheIntegrationTest {
 
     // White-box TTL/serialization observation only; application callers receive TenantCache.
     @Autowired
-    private StringRedisTemplate strings;
+    private com.saaserp.erp.config.ScopedRedisConnections connections;
+
+    private StringRedisTemplate strings() {
+        return new StringRedisTemplate(connections.connection("tenant_"+TenantContextHolder.requireCurrent().tenantId().value()));
+    }
 
     @AfterEach
     void deleteOnlyExplicitlyOwnedKeys() throws Exception {
@@ -80,7 +86,7 @@ class TenantRedisCacheIntegrationTest {
         assertValue(tenantA, "tenant A — café");
         assertValue(tenantB, "tenant B — 茶");
         try (var scope = TenantContextHolder.bind(tenantA)) {
-            assertThat(strings.opsForValue().get(TenantCacheKey.current(namespace, "shared")))
+            assertThat(strings().opsForValue().get(TenantCacheKey.current(namespace, "shared")))
                     .isEqualTo("tenant A — café");
         }
     }
@@ -119,7 +125,7 @@ class TenantRedisCacheIntegrationTest {
     void serverReportsAnExplicitBoundedTtl() {
         store(tenantA, "expires", Duration.ofSeconds(30));
         try (var scope = TenantContextHolder.bind(tenantA)) {
-            Long ttl = strings.getExpire(TenantCacheKey.current(namespace, "shared"), TimeUnit.MILLISECONDS);
+            Long ttl = strings().getExpire(TenantCacheKey.current(namespace, "shared"), TimeUnit.MILLISECONDS);
             assertThat(ttl).isNotNull().isPositive().isLessThanOrEqualTo(30_000L);
         }
     }
@@ -134,7 +140,7 @@ class TenantRedisCacheIntegrationTest {
                 TimeUnit.MILLISECONDS.sleep(25);
             }
             assertThat(cache.get(namespace, "shared")).isEmpty();
-            Long ttl = strings.getExpire(TenantCacheKey.current(namespace, "shared"), TimeUnit.MILLISECONDS);
+            Long ttl = strings().getExpire(TenantCacheKey.current(namespace, "shared"), TimeUnit.MILLISECONDS);
             assertThat(ttl).isEqualTo(-2L);
         }
     }
@@ -178,6 +184,105 @@ class TenantRedisCacheIntegrationTest {
         } finally {
             shutdown(workers);
         }
+    }
+
+    @Test
+    void utf8BoundariesEmptyValuesAndOverwriteAccounting() {
+        try (var scope = TenantContextHolder.bind(tenantA)) {
+            String boundary = "茶".repeat(21845) + "a";
+            ownedPut("boundary", boundary, TEST_TTL);
+            assertThat(cache.get(namespace, "boundary")).contains(boundary);
+            assertThrows(IllegalArgumentException.class,
+                    () -> cache.put(namespace, "boundary", boundary + "a", TEST_TTL));
+            ownedPut("boundary", "", TEST_TTL);
+            assertThat(cache.get(namespace, "boundary")).contains("");
+        }
+    }
+
+    @Test
+    void entryQuotaIsSharedAcrossNamespacesAndDeletionReleasesCapacity() {
+        try (var scope = TenantContextHolder.bind(tenantA)) {
+            for (int i = 0; i < 1024; i++) ownedPut("entry" + i, "", TEST_TTL);
+            assertThrows(IllegalStateException.class, () -> cache.put("other", "overflow", "", TEST_TTL));
+            assertThat(cache.delete(namespace, "entry0")).isTrue();
+            ownedPut("replacement", "", TEST_TTL);
+        }
+        store(tenantB, "other tenant remains available", TEST_TTL);
+        assertValue(tenantB, "other tenant remains available");
+    }
+
+    @Test
+    void byteQuotaCannotBeExceededByConcurrentOverwrites() throws Exception {
+        try (var scope = TenantContextHolder.bind(tenantA)) {
+            for (int i = 0; i < 128; i++) ownedPut("bytes" + i, "a".repeat(65536), TEST_TTL);
+            assertThrows(IllegalStateException.class, () -> cache.put(namespace, "overflow", "a", TEST_TTL));
+            ownedPut("bytes0", "", TEST_TTL);
+        }
+        var successes = new java.util.concurrent.atomic.AtomicInteger();
+        try (var workers = Executors.newFixedThreadPool(16)) {
+            var start = new java.util.concurrent.CountDownLatch(1);
+            var jobs = new ArrayList<Future<?>>();
+            for (int i = 0; i < 100; i++) {
+                int id = i;
+                jobs.add(workers.submit(() -> {
+                    start.await();
+                    try (var scope = TenantContextHolder.bind(tenantA)) {
+                        created.add(new OwnedKey(tenantA, "race" + id));
+                        try { cache.put(namespace, "race" + id, "b".repeat(65536), TEST_TTL); successes.incrementAndGet(); }
+                        catch (IllegalStateException denied) { assertThat(denied).hasMessage("Tenant cache capacity exceeded"); }
+                    }
+                    return null;
+                }));
+            }
+            start.countDown();
+            for (var job : jobs) job.get(30, TimeUnit.SECONDS);
+        }
+        assertThat(successes.get()).isEqualTo(1);
+        store(tenantB, "isolated", TEST_TTL);
+        assertValue(tenantB, "isolated");
+    }
+
+    @Test
+    void concurrentOverwritesChargeOnlyTheFinalUtf8Value() throws Exception {
+        created.add(new OwnedKey(tenantA, "overwrite"));
+        try (var workers = Executors.newFixedThreadPool(16)) {
+            var jobs = new ArrayList<Future<?>>();
+            for (int i = 0; i < 100; i++) {
+                String value = "茶".repeat(i * 200);
+                jobs.add(workers.submit(() -> {
+                    try (var scope = TenantContextHolder.bind(tenantA)) {
+                        cache.put(namespace, "overwrite", value, TEST_TTL);
+                    }
+                }));
+            }
+            for (var job : jobs) job.get(30, TimeUnit.SECONDS);
+        }
+        try (var scope = TenantContextHolder.bind(tenantA)) {
+            String actual = cache.get(namespace, "overwrite").orElseThrow();
+            String ledger = "hich:tenant:" + tenantA.tenantId().value() + ":_quota:sizes";
+            assertThat(strings().opsForHash().get(ledger, TenantCacheKey.current(namespace, "overwrite")))
+                    .isEqualTo(Integer.toString(actual.getBytes(java.nio.charset.StandardCharsets.UTF_8).length));
+            ownedPut("overwrite", "", TEST_TTL);
+            assertThat(strings().opsForHash().get(ledger, TenantCacheKey.current(namespace, "overwrite"))).isEqualTo("0");
+        }
+    }
+
+    @Test
+    void expirationReleasesBothEntryAndByteAccounting() throws Exception {
+        try (var scope = TenantContextHolder.bind(tenantA)) {
+            for (int i = 0; i < 128; i++) ownedPut("expired" + i, "x".repeat(65536), Duration.ofSeconds(2));
+            assertThrows(IllegalStateException.class, () -> cache.put(namespace, "overflow", "x", TEST_TTL));
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(8);
+            while (cache.get(namespace, "expired127").isPresent() && System.nanoTime() < deadline) TimeUnit.MILLISECONDS.sleep(25);
+            assertThat(cache.get(namespace, "expired127")).isEmpty();
+            for (int i = 0; i < 1024; i++) ownedPut("recovered" + i, "", TEST_TTL);
+            assertThrows(IllegalStateException.class, () -> cache.put(namespace, "overflow", "", TEST_TTL));
+        }
+    }
+
+    private void ownedPut(String key, String value, Duration ttl) {
+        created.add(new OwnedKey(tenantA, key));
+        cache.put(namespace, key, value, ttl);
     }
 
     private boolean roundTrip(TenantContext tenant, String value) {

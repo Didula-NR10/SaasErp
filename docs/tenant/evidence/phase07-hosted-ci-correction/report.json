@@ -1,0 +1,241 @@
+{
+  "schema": "phase07.hosted_ci_correction_batch.v2",
+  "updated_utc": "2026-12-14T04:28:40.351Z",
+  "status": "FOCUSED_LOCAL_PASS_HOSTED_RERUN_PENDING",
+  "base_commit": "f8b0b310240dd6075fcdc7f6895361fa38e0ea44",
+  "failed_run": {
+    "url": "https://github.com/Didula-NR10/SaasErp/actions/runs/49209383875",
+    "job_id": 151385237409,
+    "step": "Apply and attest central migrations without HTTP",
+    "complete_run_log_archive_sha256": "e81d078c2cdfc6c39a7bade3f257a1f9632205237e2f0b0a4fd4df28aa97281c",
+    "complete_run_log_archive_bytes": 46081
+  },
+  "first_causal_error": {
+    "postgres_utc": "2026-12-14T04:02:46.196Z",
+    "message": "relation \"billing.subscription_periods\" does not exist at character 730",
+    "statement": "CREATE FUNCTION platform.tenant_erp_route(p_host text,p_product text) RETURNS uuid",
+    "migration": "platform/V42__tenant_transaction_authority_and_routes.sql",
+    "log_file": "Build and Test Backend/46_Stop containers.txt",
+    "explanation": "Fresh CI baselines both schemas at V1, then previously migrated all platform SQL before billing. Platform V42 SQL requires billing.subscription_periods from billing V16; failure rolled back V42. Local V48/V35 had already satisfied the dependency. Maven exit 1 and suppressed privileged diagnostics were consequences."
+  },
+  "comparison": {
+    "fresh_initialization": "Administrator scripts and explicit restricted V1 baselines succeeded in both databases; no auto-baseline or schema recreation added.",
+    "profiles": "Standalone central-migrate mode dispatches before Spring context or HTTP; web Flyway remains disabled. No migration profile changed.",
+    "credentials": "Selected DB_/TEST_DB_ restricted migrator identity, private migration env file and closed launcher environment remain unchanged. No runtime or administrator credential substitution.",
+    "environment": "CI localhost PostgreSQL 17.12 versus existing local verification host; both reach the correct database. Error is missing dependency, not readiness, authentication or transport.",
+    "bootstrap_order": "Keep role/central V1/bootstrap and later tenant authority installers in place; correct cross-stream SQL ordering inside the standalone executor."
+  },
+  "correction": {
+    "sequence": [
+      "platform through V41 only when current version is below V41",
+      "billing through latest (V35)",
+      "platform through latest (V48)",
+      "full validation and migration-state verification for both streams",
+      "atomic two-stream runtime attestation"
+    ],
+    "security_preserved": [
+      "same restricted datasource and exact migration locations",
+      "explicit V1 bootstrap only; clean disabled; schema creation disabled",
+      "existing callback and validation rules copied into foundation configuration",
+      "session advisory lock spans the entire operation",
+      "both compatibility rows invalidated before migration work",
+      "dependent migrations and attestation remain unreachable on migration failure",
+      "existing V41/V48 histories never migrated at a lower target"
+    ]
+  },
+  "verification": {
+    "maven": {
+      "passed_tests": 42,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "classes": [
+        {
+          "name": "CentralMigrationsTest",
+          "passed": 12,
+          "command": "mvn -o -B -ntp -Dtest=CentralMigrationsTest test"
+        },
+        {
+          "name": "CentralSchemaBootstrapTest",
+          "passed": 20
+        },
+        {
+          "name": "PrivilegedAccessArchitectureTest",
+          "passed": 10
+        }
+      ],
+      "initial_command": "mvn -o -B -ntp -Dtest=CentralMigrationsTest,CentralSchemaBootstrapTest,PrivilegedAccessArchitectureTest test",
+      "initial_outcome": "Four new ordering cases failed due to nested Mockito stubbing in the test fixture. Constructed current MigrationInfo before stubbing; reran only CentralMigrationsTest, all 12 PASS. The other 30 initial tests passed and their sources/production implementation were unchanged.",
+      "initial_log_sha256": "6cc725351db50bf156b87457d30ad59de9067b6780c802e81154275dda804756",
+      "recheck_log_sha256": "f34adcdb5e33370a8c68b4d26e09ec251b40d59334068431c604433aa3b0e0bd",
+      "reused_for_this_batch": true
+    },
+    "guards": {
+      "command": "node --test .github/scripts/devsecops-foundation.test.mjs .github/scripts/execution-boundary.test.mjs",
+      "passed": 82,
+      "failed": 0,
+      "skipped": 0,
+      "log_sha256": "0e277b6a672745a308f8c179562b682674879eef0b0beed8c0479d8c4d03fb8f"
+    },
+    "fresh_postgres_end_to_end": "NOT EXECUTED locally: no isolated PostgreSQL or Docker executable available; accepted databases were not reset. Next hosted CI run after owner push is required.",
+    "full_maven_or_capacity_rerun": false,
+    "database_or_resource_policy_changes": false,
+    "isolated_guards": {
+      "command": "node --test .github/scripts/tenant-credential-pools.test.mjs",
+      "passed": 21,
+      "failed": 0,
+      "skipped": 0,
+      "log_sha256": "556ec71595a1bec1e4db478029734437fb9ba703aab929ebedaa4ea5a26db19c",
+      "coverage": [
+        "Final non-root USER and Compose configuration",
+        "Private mount permission positive/negative checks",
+        "Actual dispatch arguments grant root only to boundary action",
+        "POSIX account setup rejects root/nobody IDs before mutation and handles new/existing accounts with mocked administrative commands"
+      ]
+    },
+    "total_affected_node_guards_passed": 103,
+    "shell_syntax": {
+      "status": "PASS",
+      "bash": [
+        "deploy.sh",
+        "accept.sh",
+        "exec.sh",
+        "runner-preflight.sh"
+      ],
+      "posix_sh": [
+        "redis-permissions.sh"
+      ],
+      "docker_run": "Account setup executed under POSIX sh with mocked account/filesystem mutators in regression test."
+    },
+    "trivy": {
+      "version": "0.76.2",
+      "archive_sha256": "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf",
+      "command": "/tmp/phase07-hosted-ci/trivy/trivy config --cache-dir /tmp/phase07-hosted-ci/trivy/cache --severity HIGH,CRITICAL --exit-code 1 --format json --output /tmp/phase07-hosted-ci/trivy/fixed-report.json .",
+      "exit_code": 0,
+      "checks_unmodified": true,
+      "targets": [
+        {
+          "path": ".devcontainer/Dockerfile",
+          "Successes": 20,
+          "Failures": 0
+        },
+        {
+          "path": "infrastructure/phase07/isolated/Dockerfile",
+          "Successes": 20,
+          "Failures": 0
+        }
+      ],
+      "raw_report_sha256": "3dd72d2cf55fca37ce4df4e7c23d15b86f4a3e6b480ba4beec7572ea20662c93",
+      "negative_control": {
+        "original_dockerfile": "HEAD:infrastructure/phase07/isolated/Dockerfile",
+        "exit_code": 1,
+        "finding": "DS-0002 HIGH",
+        "raw_report_sha256": "3072316fec64221f56ef80f6dcba3c2615c215e52b081958dc5c1fe5cd1a3267"
+      }
+    },
+    "base_image_inspection": {
+      "reference": "maven:3.9-eclipse-temurin-21",
+      "linux_amd64_manifest": "sha256:80034909d9a9f0b89d3d2c583f07f3b7650309bc4e6b886ad5b860b9e1bfa439",
+      "config_digest": "sha256:be15c983f424d4cc583651a8af84fb8acc43c96a8306b7e8f8a8e93d5d93f7fb",
+      "entrypoint": [
+        "/usr/local/bin/mvn-entrypoint.sh"
+      ],
+      "cmd": [
+        "mvn"
+      ],
+      "environment": [
+        "PATH=/opt/java/openjdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "JAVA_HOME=/opt/java/openjdk",
+        "LANG=en_US.UTF-8",
+        "LANGUAGE=en_US:en",
+        "LC_ALL=en_US.UTF-8",
+        "JAVA_VERSION=jdk-21.0.12.1+1",
+        "MAVEN_HOME=/usr/share/maven",
+        "MAVEN_CONFIG=/root/.m2"
+      ],
+      "entrypoint_layer_digest": "sha256:a466b9e11010eac13b4d1ac50894b683c5fbc95be50dc4dedcdec9c979f98f96"
+    },
+    "base_image_entrypoint": {
+      "status": "PASS",
+      "uid": 1000,
+      "original_entrypoint_sha256": "3f16e643ac40028e735fa995941233ba5c38bd885b7dcd1ff1d6a9f9c3275084",
+      "fixture_adaptation": "Only hardcoded /usr/share/maven/ref replaced with a private synthetic reference directory; entrypoint logic, HOME/MAVEN_CONFIG handling and command forwarding unchanged.",
+      "stdout": "PASS: non-root Maven entrypoint cache initialization and command forwarding\n",
+      "stderr": ""
+    },
+    "docker_build_and_compose_startup": "NOT EXECUTED: Docker is not available locally. Component tests and Trivy pass; actual image/Compose mounts and fresh migrations require the next hosted/isolated execution. Deployment permission preflight is mandatory before bootstrap."
+  },
+  "preservation": {
+    "pinned_migration_and_evidence_files": 202,
+    "pin_mismatches": 0,
+    "tracked_migration_files_compared_to_HEAD": 88,
+    "changed_migration_files": 0,
+    "accepted_artifact_sha256": "8e7b659103876e76a75348d9ebf882989a5da0e3bea93744feb2f6cb08b8a6ca",
+    "historical_840_test_and_launch_evidence": "UNCHANGED; original verification point retained, not represented as a full-suite rerun of this change",
+    "V34_sha256": "188fcb7d27ea87a6b29894146484b0e89d111881dc2ee78ac9d121d6a5758b5c",
+    "V49": "Inactive and uninstalled; memory safety and mandatory expansion CI/native/capacity gates unchanged",
+    "BR_LAUNCH_STAFF_10": "OUTSTANDING",
+    "capacity_100_users": "MANDATORY OUTSTANDING EXPANSION GATE"
+  },
+  "changed_source_files": [
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/config/CentralMigrations.java",
+      "sha256": "4b76a3ca978d3d2d4358bec45111d79a254c627ae3ee45a0b49c36637d3b8c5a"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/config/CentralMigrationsTest.java",
+      "sha256": "4c4df3a9b5be49c01905d4556ee272c8185e690d618fd8cbb7fa66f7c8ceb53d"
+    },
+    {
+      "path": ".github/scripts/tenant-credential-pools.test.mjs",
+      "sha256": "72fdfc8ead1f6b3b2313267ff9a3493b48a6ee2075858f4c4b8ce5c1b4658729"
+    },
+    {
+      "path": "infrastructure/phase07/isolated/Dockerfile",
+      "sha256": "04b90db9a0d0ec46dd9dd6fba3448826bddf26dc85263bbabac0cc0343d4bda6"
+    },
+    {
+      "path": "infrastructure/phase07/isolated/compose.yml",
+      "sha256": "4afd9f0d6704bfc037b09790e741f9fd86aee3826c00e7cb515fe9756370ecdd"
+    },
+    {
+      "path": "infrastructure/phase07/isolated/deploy.sh",
+      "sha256": "55c1a5889974f61ceee740f131e0517f7374fe2953b7a0c9b221bbad108b1ab9"
+    },
+    {
+      "path": "infrastructure/phase07/isolated/accept.sh",
+      "sha256": "7a773ae26b19a1aba51c18f976d96f49e415a90dbf17f0b8f8a47ce16a61bbdb"
+    },
+    {
+      "path": "infrastructure/phase07/isolated/exec.sh",
+      "sha256": "ca813ae875b5b001bda3734cff2290d459443ed0c56fc176a97c5a5d1e77c7bf"
+    },
+    {
+      "path": "infrastructure/phase07/isolated/runner-preflight.sh",
+      "sha256": "8f22e04e008d56157df37de014fa941cf1b437ea117a77dee8b89171fa4d2937"
+    }
+  ],
+  "scope": "Backend migration ordering and Security CI non-root isolated runner; one owner correction batch",
+  "trivy_failure": {
+    "run_url": "https://github.com/Didula-NR10/SaasErp/actions/runs/49209383864",
+    "job_id": 151385237755,
+    "step": "Scan infrastructure configuration",
+    "rule": "DS-0002",
+    "severity": "HIGH",
+    "cause": "The last USER instruction was USER root in infrastructure/phase07/isolated/Dockerfile:3.",
+    "complete_run_log_archive_sha256": "5a39864d31b244a5292d4a8132a86083f9913f72b3bfabf995adb530fd5270cc"
+  },
+  "non_root_correction": {
+    "default_uid": 10001,
+    "default_gid": 10001,
+    "build_identity": "Deploy exports the current non-root owner UID/GID into Compose build args; zero/root and nobody UID rejected. Existing numeric base accounts are reused rather than assuming UID 1000 is free.",
+    "home": "/home/hich",
+    "cache": "/home/hich/.m2",
+    "cache_mode": "0700",
+    "compose": "No user or entrypoint override; image USER inherited. Named Maven volume follows non-root home. Repository bind and private state keep original owner/modes.",
+    "startup": "New preflight checks non-root identity, actual owner/writable workspace/state/cache and private 0700 directory modes before bootstrap.",
+    "root_exception": "Only boundary action is dispatched using docker compose exec --user 0:0 for the unchanged trusted separate-UID verifier. Ordinary exec.sh actions reject root; no sudoers or privilege escalation grant added.",
+    "entrypoint": "Inherited Maven entrypoint and sleep infinity CMD preserved; HOME/MAVEN_CONFIG and passwd home agree.",
+    "security_and_limits": "No scanner suppression, rule change, application/security fence or resource-policy change."
+  }
+}

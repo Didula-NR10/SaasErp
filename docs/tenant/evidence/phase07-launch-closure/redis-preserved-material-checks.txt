@@ -1,0 +1,10 @@
+/tmp/stage02fg/redis/runtime/auth.properties: OK
+/tmp/stage02fg/redis/runtime/limiter.properties: OK
+/tmp/stage02fg/redis/runtime/session-keyring.properties: OK
+/tmp/stage02fg/redis/control/monitor.properties: OK
+/tmp/stage02fg/redis/control/acl_ops.properties: OK
+/tmp/stage02fg/redis/control/execution.properties: OK
+/tmp/stage02fg/redis/runtime/tenant_00000000-0000-0000-0000-000000000501.properties: OK
+/tmp/stage02fg/redis/runtime/tenant_00000000-0000-0000-0000-000000000502.properties: OK
+/tmp/stage02fg/redis/runtime/tenant_00000000-0000-0000-0000-000000000503.properties: OK
+/tmp/stage02fg/redis/runtime/tenant_00000000-0000-0000-0000-000000000504.properties: OK

@@ -13,6 +13,13 @@ on:
       - main
 
   workflow_dispatch:
+    inputs:
+      verification_scope:
+        description: 'Launch V48, or mandatory expansion verification after memory approval'
+        type: choice
+        options: [launch, expansion]
+        default: launch
+        required: true
 
 permissions:
   contents: read
@@ -21,7 +28,7 @@ jobs:
   build-and-test:
     name: Build and Test Backend
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && inputs.verification_scope == 'expansion' && 90 || 25 }}
 
     services:
 
@@ -47,6 +54,7 @@ jobs:
 
         ports:
           - 6379:6379
+          - 6380:6380
 
         options: >-
           --health-cmd "redis-cli ping"
@@ -55,6 +63,8 @@ jobs:
           --health-retries 5
 
     env:
+      HICH_PHASE07_CI_SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.verification_scope == 'expansion' && 'expansion' || 'launch' }}
+      HICH_TEST_BASELINE_POLICY: ${{ github.event_name == 'workflow_dispatch' && inputs.verification_scope == 'expansion' && 'false' || 'true' }}
       DB_HOST: localhost
       DB_PORT: 5432
       DB_NAME: hich_erp
@@ -83,6 +93,11 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      - name: Setup Node 22 for CI guards and LCOV
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+
       - name: Setup Java 21
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
@@ -91,10 +106,27 @@ jobs:
           cache: maven
           cache-dependency-path: Backend/pom.xml
 
+      - name: Provision independently verified protected Maven
+        run: |
+          set -euo pipefail
+          /usr/bin/sudo /usr/bin/env -i /usr/local/bin/node ../.github/scripts/provision-maven.mjs
+          echo "/hich-maven-tools/bin" >> "$GITHUB_PATH"
+
       - name: Verify Java and Maven
         run: |
           java -version
-          mvn -version
+          /hich-maven-tools/bin/mvn -version
+
+      - name: Declare launch versus expansion acceptance scope
+        run: |
+          set -euo pipefail
+          case "$HICH_PHASE07_CI_SCOPE" in
+            launch)
+              printf '%s\n' 'Launch verification: 20 concurrent users globally, installed V48 policy.' 'The accepted sustained capacity evidence is reused; this is not 100-user acceptance.' 'Memory approval, V49, TenantIdleReclamationPostgresTest and the 100-user matrix remain mandatory OUTSTANDING expansion gates.' 'BR-LAUNCH-STAFF-10 and production gates remain outstanding.' >> "$GITHUB_STEP_SUMMARY";;
+            expansion)
+              printf '%s\n' 'Expansion verification requested on fresh synthetic databases.' 'Memory safety, V49 installation, native reclamation, smoke, the original 100-user matrix and unfiltered Maven must all pass.' >> "$GITHUB_STEP_SUMMARY";;
+            *) exit 1;;
+          esac
 
       - name: Initialize isolated PostgreSQL roles and databases
         env:
@@ -132,11 +164,14 @@ jobs:
           echo "::add-mask::$TEST_DB_RUNTIME_PASSWORD"
 
           {
-            printf 'DB_MIGRATION_PASSWORD=%s\n' "$DB_MIGRATION_PASSWORD"
-            printf 'TEST_DB_MIGRATION_PASSWORD=%s\n' "$TEST_DB_MIGRATION_PASSWORD"
             printf 'DB_RUNTIME_PASSWORD=%s\n' "$DB_RUNTIME_PASSWORD"
             printf 'TEST_DB_RUNTIME_PASSWORD=%s\n' "$TEST_DB_RUNTIME_PASSWORD"
           } >> "$GITHUB_ENV"
+
+          # Trusted migration/test harness only. Never exported through GITHUB_ENV.
+          umask 077
+          printf 'export DB_MIGRATION_PASSWORD=%q\nexport TEST_DB_MIGRATION_PASSWORD=%q\n' \
+            "$DB_MIGRATION_PASSWORD" "$TEST_DB_MIGRATION_PASSWORD" > "$RUNNER_TEMP/hich-migration.env"
 
           psql --host localhost --username hich_dev --dbname postgres \
             --no-psqlrc --set ON_ERROR_STOP=1 \
@@ -155,6 +190,7 @@ jobs:
       - name: Explicitly baseline administrator-provisioned central V1 schemas
         run: |
           set -euo pipefail
+          source "$RUNNER_TEMP/hich-migration.env"
           mvn -B -ntp spring-boot:run \
             -Dapp.main-class=com.saaserp.erp.config.CentralSchemaBootstrap \
             "-Dspring-boot.run.arguments=--baseline-central-v1 hich_erp"
@@ -162,18 +198,189 @@ jobs:
             -Dapp.main-class=com.saaserp.erp.config.CentralSchemaBootstrap \
             "-Dspring-boot.run.arguments=--baseline-central-v1 hich_erp_test"
 
+      - name: Apply and attest central migrations without HTTP
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/hich-migration.env"
+          for database in hich_erp hich_erp_test; do
+            bash ../scripts/run-central-migrations.sh "$database"
+          done
+
+      - name: Install isolated tenant credential lifecycle test fixtures
+        env:
+          PGPASSWORD: ${{ secrets.CI_POSTGRES_ADMIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          set +x
+          umask 077
+          export HICH_FIXTURE_DIRECTORY="$RUNNER_TEMP/hich-tenant-fixture"
+          mkdir -m 700 "$HICH_FIXTURE_DIRECTORY"
+          node ../infrastructure/postgres/tests/create_tenant_fixture_keys.mjs
+          export HICH_FIXTURE_KEY_VERSION="$(cat "$HICH_FIXTURE_DIRECTORY/keys/key-version")"
+          export HICH_FIXTURE_CLUSTER_ID="$(psql -X -w -h localhost -U hich_dev -d hich_erp_test -Atc 'SHOW cluster_name')"
+          export HICH_FIXTURE_ADMIN_HOST=localhost HICH_FIXTURE_HOST=localhost
+          for database in hich_erp hich_erp_test; do
+            psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --file ../infrastructure/postgres/05_configure_tenant_security.sql
+            psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --file ../infrastructure/postgres/06_configure_credential_lifecycle.sql
+            psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --file ../infrastructure/postgres/07_configure_tenant_initialization.sql
+            psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --file ../infrastructure/postgres/08_configure_tenant_initialization_bridge.sql
+            psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --file ../infrastructure/postgres/09_configure_tenant_provisioning.sql
+            psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --file ../infrastructure/postgres/11_configure_provisioning_backend_attestation.sql
+            psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --file ../infrastructure/postgres/13_configure_provisioning_inspection.sql
+            psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --file ../infrastructure/postgres/15_configure_provisioning_execution_fence.sql
+            psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --file ../infrastructure/postgres/17_correct_provisioning_history_fence.sql
+            psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --file ../infrastructure/postgres/18_allow_exact_flyway_history_key.sql
+            psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --file ../infrastructure/postgres/19_allow_issuer_billing_finalization.sql
+            suffix=dev
+            if [ "$database" = hich_erp_test ]; then suffix=test; fi
+            psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --command "GRANT EXECUTE ON FUNCTION platform.start_tenant_migration_step(uuid,integer) TO hich_issuer_$suffix"
+          done
+          bash ../infrastructure/postgres/tests/setup_tenant_credential_fixtures.sh
+          psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d hich_erp_test --file ../infrastructure/postgres/tests/10_configure_provisioning_test_controls.sql
+          psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d hich_erp_test --file ../infrastructure/postgres/tests/12_configure_provisioning_workload_fixture.sql
+          psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d hich_erp_test --file ../infrastructure/postgres/tests/14_reconcile_provisioning_fixture_cleanup.sql
+          psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d hich_erp_test --file ../infrastructure/postgres/tests/16_reconcile_provisioning_fixture_acl.sql
+
       - name: Generate ephemeral administrator authenticator test certificates
         run: |
           set -euo pipefail
           mvn -B -ntp clean
           bash ../.github/scripts/generate-admin-test-authenticator-certificates.sh
 
+      - name: Install isolated Redis ACL and TLS fixtures
+        env:
+          HICH_REDIS_SETUP: isolated-verification
+          HICH_REDIS_CONTAINER: ${{ job.services.redis.id }}
+        run: |
+          set -euo pipefail
+          export HICH_REDIS_FIXTURE_DIRECTORY="$RUNNER_TEMP/hich-redis-fixture"
+          bash ../.github/scripts/prepare-redis-security-fixtures.sh
+          printf 'REDIS_RUNTIME_DIRECTORY=%s/runtime\nREDIS_CA_FILE=%s/tls/ca.crt\nSESSION_KEYRING_FILE=%s/runtime/session-keyring.properties\n' \
+            "$HICH_REDIS_FIXTURE_DIRECTORY" "$HICH_REDIS_FIXTURE_DIRECTORY" "$HICH_REDIS_FIXTURE_DIRECTORY" >> "$GITHUB_ENV"
+
+      - name: Attest native cleanup bootstrap before verification
+        env:
+          PGPASSWORD: ${{ secrets.CI_POSTGRES_ADMIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d hich_erp_test --file ../infrastructure/postgres/tests/20_reconcile_provisioned_fixture_cleanup.sql
+
+      - name: Verify memory before installing approved Phase 07 physical policy
+        id: memory
+        if: ${{ env.HICH_PHASE07_CI_SCOPE == 'expansion' }}
+        env:
+          PGPASSWORD: ${{ secrets.CI_POSTGRES_ADMIN_PASSWORD }}
+          HICH_PHASE07_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          set +x
+          source "$RUNNER_TEMP/hich-migration.env"
+          export HICH_TENANT_TEST_DIRECTORY="$RUNNER_TEMP/hich-tenant-fixture"
+          export HICH_REDIS_FIXTURE_DIRECTORY="$RUNNER_TEMP/hich-redis-fixture"
+          python3 ../infrastructure/phase07/isolated/memory.py --ci
+          python3 ../infrastructure/phase07/isolated/release_digest.py "$RUNNER_TEMP/phase07-memory/memory-report.json"
+          cp ../infrastructure/phase07/pending/V49__bounded_physical_capacity.sql src/main/resources/db/migration/platform/V49__bounded_physical_capacity.sql
+          for database in hich_erp hich_erp_test; do
+            bash ../scripts/run-central-migrations.sh "$database"
+            psql -X -w --set ON_ERROR_STOP=1 -h localhost -U hich_dev -d "$database" --file ../infrastructure/postgres/21_configure_tenant_resource_policy.sql
+          done
+
+      - name: Retain expansion memory evidence on every outcome
+        if: ${{ always() && steps.memory.outcome != 'skipped' && steps.memory.outcome != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: phase07-expansion-memory-${{ github.run_id }}
+          path: ${{ runner.temp }}/phase07-memory/memory-report.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Focused expansion regressions and smoke
+        id: expansion-smoke
+        if: ${{ env.HICH_PHASE07_CI_SCOPE == 'expansion' }}
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/hich-migration.env"
+          export HICH_TENANT_TEST_DIRECTORY="$RUNNER_TEMP/hich-tenant-fixture"
+          export HICH_REDIS_FIXTURE_DIRECTORY="$RUNNER_TEMP/hich-redis-fixture"
+          mvn -B -ntp '-Dtest=FencedRuntimeCredentialAuthorityTest,BoundedTenantConnectionProviderTest,TenantCredentialPostgresTest,TenantIdleReclamationPostgresTest,Phase07ProvisioningPostgresTest#currentTenantTransactionsRejectForgeryCrossTenantSqlAndRevokedMembership+deliberateNoisyTenantOverloadPreservesAnotherTenantAndCentralBilling' test
+          classpath="target/test-classes:target/classes:$(cat "$HICH_REDIS_FIXTURE_DIRECTORY/classpath")"
+          output="$RUNNER_TEMP/phase07-expansion-capacity"
+          java -cp "$classpath" com.saaserp.erp.shared.tenant.infrastructure.credential.Phase07Capacity smoke "$output/smoke"
+          java -cp "$classpath" com.saaserp.erp.shared.tenant.infrastructure.credential.Phase07Capacity diagnostic25 "$output/smoke25"
+
+      - name: Require complete approved 100-user expansion matrix
+        id: expansion-capacity
+        if: ${{ env.HICH_PHASE07_CI_SCOPE == 'expansion' }}
+        timeout-minutes: 50
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/hich-migration.env"
+          export HICH_TENANT_TEST_DIRECTORY="$RUNNER_TEMP/hich-tenant-fixture"
+          export HICH_REDIS_FIXTURE_DIRECTORY="$RUNNER_TEMP/hich-redis-fixture"
+          classpath="target/test-classes:target/classes:$(cat "$HICH_REDIS_FIXTURE_DIRECTORY/classpath")"
+          java -cp "$classpath" com.saaserp.erp.shared.tenant.infrastructure.credential.Phase07Capacity acceptance "$RUNNER_TEMP/phase07-expansion-capacity/acceptance"
+
+      - name: Retain expansion capacity measurements on every outcome
+        if: ${{ always() && steps.expansion-smoke.outcome != 'skipped' && steps.expansion-smoke.outcome != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: phase07-expansion-capacity-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/phase07-expansion-capacity/**/companies-*.txt
+            ${{ runner.temp }}/phase07-expansion-capacity/**/cleanup.marker
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Build and run tests
+        id: verification
         timeout-minutes: 20
-        run: mvn -B -ntp verify
+        run: |
+          set -euo pipefail
+          # Privileged integration harness; restricted web is checked in a separate OS identity.
+          source "$RUNNER_TEMP/hich-migration.env"
+          export HICH_TENANT_TEST_DIRECTORY="$RUNNER_TEMP/hich-tenant-fixture"
+          node ../.github/scripts/verify-phase07-ci.mjs
+
+      - name: Verify fixture cleanup and installed policy
+        if: ${{ always() && ((steps.verification.outcome != 'skipped' && steps.verification.outcome != '') || (steps.expansion-smoke.outcome != 'skipped' && steps.expansion-smoke.outcome != '')) }}
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/hich-migration.env"
+          [[ ! -e "$RUNNER_TEMP/hich-tenant-fixture/phase07-catalog-before.properties" ]]
+          version=48
+          if [[ "$HICH_PHASE07_CI_SCOPE" == expansion ]]; then version=49; fi
+          for database in hich_erp hich_erp_test; do
+            prefix=DB_
+            if [[ "$database" == hich_erp_test ]]; then prefix=TEST_DB_; fi
+            user_key="${prefix}MIGRATION_USER"
+            password_key="${prefix}MIGRATION_PASSWORD"
+            PGPASSWORD="${!password_key}" psql -X -w --set ON_ERROR_STOP=1 -h localhost -U "${!user_key}" -d "$database" -v expected_platform="$version" --file ../infrastructure/postgres/tests/22_assert_ci_postflight.sql
+          done
+
+      - name: Verify restricted web process and erase privileged test secrets
+        run: |
+          set -euo pipefail
+          bash ../scripts/verify-execution-boundary.sh
+          rm -f "$RUNNER_TEMP/hich-migration.env"
+          rm -rf "$RUNNER_TEMP/hich-tenant-fixture"
+          rm -rf "$RUNNER_TEMP/hich-redis-fixture"
+
+      - name: Remove privileged test secrets on failure
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/hich-migration.env"
+          rm -rf "$RUNNER_TEMP/hich-tenant-fixture"
+          rm -rf "$RUNNER_TEMP/hich-redis-fixture"
 
       - name: Require generated JaCoCo XML coverage
         run: test -s target/site/jacoco/jacoco.xml
+
+      - name: Record genuine isolated verifier coverage
+        run: |
+          set -euo pipefail
+          python3 ../infrastructure/phase07/isolated/coverage.py
+          test -s target/site/python/coverage.xml
 
       - name: Record genuine CI guard coverage
         working-directory: .
@@ -181,7 +388,7 @@ jobs:
           mkdir -p Backend/target/site/node
           # Native-child environment guards run uninstrumented in Security CI.
           # V8 coverage injects NODE_V8_COVERAGE into native-child fixtures.
-          node --test --experimental-test-coverage --test-reporter=tap --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=Backend/target/site/node/lcov.info .github/scripts/provision-ci-tools.test.mjs .github/scripts/provision-gitleaks.test.mjs .github/scripts/devsecops-foundation.test.mjs
+          node --test --experimental-test-coverage --test-reporter=tap --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=Backend/target/site/node/lcov.info .github/scripts/provision-ci-tools.test.mjs .github/scripts/provision-gitleaks.test.mjs .github/scripts/devsecops-foundation.test.mjs .github/scripts/tenant-authority.test.mjs .github/scripts/tenant-credential-pools.test.mjs .github/scripts/tenant-initialization.test.mjs .github/scripts/tenant-provisioning.test.mjs .github/scripts/phase07-ci.test.mjs
           test -s Backend/target/site/node/lcov.info
 
       - name: Determine supported SonarCloud Free-plan analysis scope
@@ -215,15 +422,16 @@ jobs:
             -Dproject.settings=.sonarcloud.properties
             -Dsonar.scanner.autoconfig.enabled=false
             -Dsonar.sources=.
-            -Dsonar.tests=Backend/src/test,.github/scripts
+            -Dsonar.tests=Backend/src/test,.github/scripts,infrastructure/phase07/isolated
             -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
             -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
-            -Dsonar.test.inclusions=Backend/src/test/**,.github/scripts/*.test.mjs
+            -Dsonar.test.inclusions=Backend/src/test/**,.github/scripts/*.test.mjs,infrastructure/phase07/isolated/test_*.py,infrastructure/phase07/isolated/check_memory_budget.py,infrastructure/phase07/isolated/coverage.py
             -Dsonar.java.binaries=Backend/target/classes
             -Dsonar.java.test.binaries=Backend/target/test-classes
             -Dsonar.junit.reportPaths=Backend/target/surefire-reports
             -Dsonar.coverage.jacoco.xmlReportPaths=Backend/target/site/jacoco/jacoco.xml
             -Dsonar.javascript.lcov.reportPaths=Backend/target/site/node/lcov.info
+            -Dsonar.coverageReportPaths=Backend/target/site/python/coverage.xml
             -Dsonar.java.libraries=Backend/target/sonar-libraries/*.jar
             -Dsonar.java.test.libraries=Backend/target/sonar-libraries/*.jar
             -Dsonar.qualitygate.wait=true

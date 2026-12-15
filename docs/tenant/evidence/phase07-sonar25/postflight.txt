@@ -1,0 +1,18 @@
+PASS restricted read-only V48 postflight hich_erp
+PASS restricted read-only V48 postflight hich_erp_test
+hich_erp platform.company_profiles=0
+hich_erp platform.accounts=0
+hich_erp platform.tenant_operation_contexts=0
+hich_erp platform.tenant_pool_generation=0
+hich_erp platform.tenant_pool_physical=0
+hich_erp platform.tenant_pool_queue=0
+hich_erp platform.tenant_budget_instance=0
+hich_erp pg_roles=1138
+hich_erp_test platform.company_profiles=0
+hich_erp_test platform.accounts=0
+hich_erp_test platform.tenant_operation_contexts=0
+hich_erp_test platform.tenant_pool_generation=0
+hich_erp_test platform.tenant_pool_physical=0
+hich_erp_test platform.tenant_pool_queue=0
+hich_erp_test platform.tenant_budget_instance=0
+hich_erp_test pg_roles=1138

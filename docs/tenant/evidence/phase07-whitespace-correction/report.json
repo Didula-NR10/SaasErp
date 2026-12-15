@@ -1,0 +1,105 @@
+{
+  "schema": "phase07.whitespace_correction.v1",
+  "updated_utc": "2026-12-14T03:54:35.465Z",
+  "status": "PASS_WORKTREE_OWNER_REFRESH_REQUIRED",
+  "reason": "Owner-staged feature failed git diff --cached --check (exit2); 176 reports across six paths, including 170 valid PowerShell CRLF endings.",
+  "mutable_formatting_changes": [
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/Phase07Capacity.java",
+      "before_sha256": "417e27474b5d36e398e9d8565d7651bccab2d9851ada8f29508e7542526b1b48",
+      "after_sha256": "d9840e99acaab5e49702a6e1d37de6624911bf52760c3dbc6ae0688325a87732",
+      "change": "Remove twelve spaces on one otherwise empty line; line count unchanged.",
+      "behavior_proof": "All four compiled class files byte-identical to accepted 840-test build."
+    },
+    {
+      "path": "infrastructure/postgres/tenant_provisioning_execution_capabilities.sql",
+      "before_sha256": "3f6901e751abf030241bc27fbdae4356ca00ecc02b68dcc60e01ed41dade884b",
+      "after_sha256": "e54b58e78034ac7047e605be9d9c319ae1951aabdf39d05a0483729b647612cf",
+      "change": "Remove exactly one extra LF after final END;$$; terminator; all SQL statements and function bodies unchanged."
+    }
+  ],
+  "policy": {
+    "file": ".gitattributes",
+    "global_whitespace_disable": false,
+    "immutable_blank_at_eol_exceptions_only": [
+      "Backend/src/main/resources/db/migration/billing/V34__attested_worker_backend_identity.sql",
+      "docs/tenant/evidence/phase07-local-capacity/instrumentation/Phase07Capacity-short.java.txt",
+      "docs/tenant/evidence/phase07-local-capacity/instrumentation/Phase07Capacity-sustained.java.txt"
+    ],
+    "remaining_whitespace_checks": "Enabled, including EOF blank lines and space-before-tab.",
+    "powershell": {
+      "path": "infrastructure/postgres/tests/phase07-memory-gate.ps1",
+      "action": "No byte edits; -text preserves existing ASCII/CRLF bytes and whitespace=cr-at-eol recognizes CR only. Actual spaces before CR still fail.",
+      "sha256": "d464be8be7ace337c4d2234e3ac169eb6362c5d1cbc7114f93db6f5d03357ef4",
+      "ascii": true,
+      "crlf_lines": 170
+    },
+    "archive_checkout_conversion": "Disabled only for the two preserved historical evidence directories; no directory-wide whitespace waiver."
+  },
+  "preservation": {
+    "status": "PASS",
+    "immutable_files": 202,
+    "migration_files": 85,
+    "local_capacity_evidence_files": 85,
+    "launch_evidence_files": 32,
+    "applied_V34_sha256": "188fcb7d27ea87a6b29894146484b0e89d111881dc2ee78ac9d121d6a5758b5c",
+    "accepted_artifact_sha256": "8e7b659103876e76a75348d9ebf882989a5da0e3bea93744feb2f6cb08b8a6ca",
+    "historical_reports_rewritten": false,
+    "history_or_staging_mutations": false,
+    "index_entries_unchanged": true
+  },
+  "verification": {
+    "affected_ci_guard_suite": {
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "status": "PASS"
+    },
+    "git_attribute_scope": "PASS; exact independent allowlist and effective attributes verified.",
+    "real_git_whitespace_controls": "PASS; git apply --check only; allowed immutable EOL/valid CRLF; rejected mutable/neighbor trailing whitespace, spaces before CR, EOF blanks and space-before-tab.",
+    "capacity_harness_bytecode": {
+      "status": "PASS",
+      "classes": [
+        {
+          "path": "com/saaserp/erp/shared/tenant/infrastructure/credential/Phase07Capacity$User.class",
+          "sha256": "71198b4d5504e4ce7aa18248165d54135591fe849c1ffbeac79b211816349dc9"
+        },
+        {
+          "path": "com/saaserp/erp/shared/tenant/infrastructure/credential/Phase07Capacity.class",
+          "sha256": "0d8e42110c7ca7c06e0539ca4ec8a36fd17ddb19820a763db1a2e2cda36ec6ff"
+        },
+        {
+          "path": "com/saaserp/erp/shared/tenant/infrastructure/credential/Phase07Capacity$RedisMonitor.class",
+          "sha256": "d76e084cf125d5f3ad05e6aa940ca24bff7329d8e6c2405420fe7a897700cafa"
+        },
+        {
+          "path": "com/saaserp/erp/shared/tenant/infrastructure/credential/Phase07Capacity$Sample.class",
+          "sha256": "ef939fcf9e03b8714d7fb135942c4942a83b31d3eb3f90a1b9315c087b742210"
+        }
+      ]
+    },
+    "prospective_worktree_whitespace": "PASS: git diff HEAD --check for owner-staged feature paths; new files separately checked without indexing.",
+    "cached_index_before_owner_refresh": {
+      "status": "EXPECTED_STALE",
+      "exit": 2,
+      "remaining_paths": [
+        "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/Phase07Capacity.java",
+        "infrastructure/postgres/tenant_provisioning_execution_capabilities.sql"
+      ]
+    },
+    "full_maven_rerun": false,
+    "capacity_rerun": false,
+    "affected_secret_scan": {
+      "status": "PASS",
+      "files": 10,
+      "findings": 0
+    }
+  },
+  "acceptance": {
+    "original_maven_tests": 840,
+    "original_local_launch_status": "PASS_PRESERVED",
+    "staff_quota": "BR-LAUNCH-STAFF-10 OUTSTANDING",
+    "expansion_capacity": "100 users OUTSTANDING; not PASS"
+  }
+}

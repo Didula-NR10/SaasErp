@@ -10,7 +10,10 @@ import java.util.stream.Collectors;
 /** Canonical external origins are operator configuration, never inferred from forwarded headers. */
 public final class HostPolicy {
     private final Map<String, String> origins;
-    public HostPolicy(String configuredOrigins) {
+    private final com.saaserp.erp.platform.identity.application.PublishedTenantHosts published;
+    public HostPolicy(String configuredOrigins) { this(configuredOrigins, host -> false); }
+    public HostPolicy(String configuredOrigins, com.saaserp.erp.platform.identity.application.PublishedTenantHosts published) {
+        this.published=java.util.Objects.requireNonNull(published);
         origins = Arrays.stream(configuredOrigins.split(",")).filter(s -> !s.isBlank()).map(String::strip)
             .collect(Collectors.toUnmodifiableMap(HostPolicy::hostname, s -> s));
     }
@@ -36,16 +39,23 @@ public final class HostPolicy {
     }
     public String requireHost(HttpServletRequest request) {
         var headers = Collections.list(request.getHeaders("Host"));
-        if (headers.size() != 1 || !origins.containsKey(headers.getFirst()) || !request.isSecure()) {
+        if (headers.size() != 1 || !request.isSecure()) {
             throw new IllegalArgumentException("Invalid host");
         }
         // Forwarded headers have no authority. The connector itself must see TLS and canonical Host.
         String host = headers.getFirst();
+        String expectedOrigin=origins.get(host);
+        if(expectedOrigin==null) {
+            try {
+                if(host.length()>253 || !validHostname(host) || Arrays.stream(host.split("\\.")).anyMatch(label -> label.length()>63) || !published.approved(host)) throw new IllegalArgumentException("Invalid host");
+                expectedOrigin="https://"+host;
+            } catch(RuntimeException unavailable) { throw new IllegalArgumentException("Invalid host"); }
+        }
         var origin = Collections.list(request.getHeaders("Origin"));
         boolean safe = request.getMethod().equals("GET") || request.getMethod().equals("HEAD")
             || request.getMethod().equals("OPTIONS");
         if (origin.size() > 1 || (!safe && origin.size() != 1)
-                || (!origin.isEmpty() && !origins.get(host).equals(origin.getFirst()))) {
+                || (!origin.isEmpty() && !expectedOrigin.equals(origin.getFirst()))) {
             throw new IllegalArgumentException("Invalid origin");
         }
         return host;

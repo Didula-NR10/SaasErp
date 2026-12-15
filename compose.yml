@@ -50,6 +50,55 @@ services:
       - data
 
 
+  web-runtime:
+    image: eclipse-temurin:21-jre
+    profiles: ["restricted-runtime"]
+    user: "10001:10001"
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:size=64m,noexec,nosuid"]
+    command: ["java", "-jar", "/app/erp.jar"]
+    volumes:
+      - ./Backend/target/erp-0.0.1-SNAPSHOT.jar:/app/erp.jar:ro
+      - ${REDIS_RUNTIME_DIRECTORY:-/run/hich/redis-runtime}:/run/redis-runtime:ro
+      - ${REDIS_CA_DIRECTORY:-/run/hich/redis-ca}:/run/redis-ca:ro
+    environment:
+      HICH_EXECUTION_MODE: web
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:?Set DB_NAME}
+      DB_RUNTIME_USER: ${DB_RUNTIME_USER:?Set DB_RUNTIME_USER}
+      DB_RUNTIME_PASSWORD: ${DB_RUNTIME_PASSWORD:?Set DB_RUNTIME_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_TLS_PORT: 6380
+      REDIS_RUNTIME_DIRECTORY: /run/redis-runtime
+      REDIS_CA_FILE: /run/redis-ca/ca.crt
+      SESSION_KEYRING_FILE: /run/redis-runtime/session-keyring.properties
+    networks: [data]
+
+  central-migration:
+    image: eclipse-temurin:21-jre
+    profiles: ["central-migration"]
+    user: "10002:10002"
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:size=64m,noexec,nosuid"]
+    command: ["java", "-jar", "/app/erp.jar"]
+    volumes:
+      - ./Backend/target/erp-0.0.1-SNAPSHOT.jar:/app/erp.jar:ro
+    environment:
+      HICH_EXECUTION_MODE: central-migrate
+      MIGRATION_DATABASE: ${DB_NAME:?Set DB_NAME}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:?Set DB_NAME}
+      DB_MIGRATION_USER: ${DB_MIGRATION_USER:?Set DB_MIGRATION_USER}
+      DB_MIGRATION_PASSWORD: ${DB_MIGRATION_PASSWORD:?Set DB_MIGRATION_PASSWORD}
+    networks: [data]
+
   # ==========================================
   # POSTGRESQL DATABASE
   # ==========================================
@@ -148,3 +197,5 @@ volumes:
   npm_cache:
     external: true
     name: saas2_npm_cache
+# Commands use the existing application artifact, never the developer workspace mount.
+# The workspace is trusted developer tooling; it is not the restricted runtime.

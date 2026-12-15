@@ -1,0 +1,2 @@
+artifact_sha256=8e7b659103876e76a75348d9ebf882989a5da0e3bea93744feb2f6cb08b8a6ca
+PASS artifact migration bytes match source; checked=85; V49 and test-only helpers/keys absent

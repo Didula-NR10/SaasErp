@@ -1,0 +1,51 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    mem_limit: 4g
+    memswap_limit: 4g
+    environment:
+      POSTGRES_USER: hich_dev
+      POSTGRES_DB: hich_erp_test
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres
+    volumes:
+      - ./state/postgres-password:/run/secrets/postgres:ro
+      - postgres:/var/lib/postgresql/data
+    networks:
+      data:
+        aliases: [saas2-sonar-verification-db]
+    command: ["postgres", "-c", "max_connections=100", "-c", "shared_buffers=128MB", "-c", "work_mem=4MB", "-c", "cluster_name=phase07-isolated"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "hich_dev", "-d", "hich_erp_test"]
+      interval: 2s
+      retries: 30
+  redis:
+    image: redis:7.4-alpine
+    mem_limit: 384m
+    memswap_limit: 384m
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 30
+  runner:
+    build:
+      context: .
+      args:
+        RUNNER_UID: "${PHASE07_RUNNER_UID:-10001}"
+        RUNNER_GID: "${PHASE07_RUNNER_GID:-10001}"
+    mem_limit: 8g
+    memswap_limit: 8g
+    networks: [data, tooling]
+    volumes:
+      - ../../..:/workspace
+      - maven:/home/hich/.m2
+    env_file: ./state/environment
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+networks:
+  data: {internal: true}
+  tooling: {}
+volumes:
+  postgres:
+  maven:

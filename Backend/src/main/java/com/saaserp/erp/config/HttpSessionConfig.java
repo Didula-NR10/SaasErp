@@ -1,14 +1,11 @@
 package com.saaserp.erp.config;
 
 import com.saaserp.erp.platform.identity.infrastructure.AtomicRedisSessionRepository;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.data.redis.serializer.RedisSerializer;
 import org.springframework.session.config.annotation.web.http.EnableSpringHttpSession;
 import org.springframework.session.web.http.CookieHttpSessionIdResolver;
 import org.springframework.session.web.http.CookieSerializer;
@@ -19,16 +16,13 @@ import jakarta.servlet.http.HttpServletResponse;
 @Configuration(proxyBeanMethods = false)
 @EnableSpringHttpSession
 public class HttpSessionConfig {
-    @Bean AtomicRedisSessionRepository sessionRepository(RedisConnectionFactory connections,
+    @Bean AtomicRedisSessionRepository sessionRepository(RedisTemplate<String,Object> redis,
             @Value("${app.security.session-namespace:hich:auth:sessions}") String namespace,
-            @Qualifier("springSessionDefaultRedisSerializer") ObjectProvider<RedisSerializer<Object>> serializer) {
-        var redis = new RedisTemplate<String,Object>();
-        redis.setConnectionFactory(connections);
-        redis.setKeySerializer(RedisSerializer.string());
-        redis.setHashKeySerializer(RedisSerializer.string());
-        redis.setDefaultSerializer(serializer.getIfAvailable(RedisSerializer::java));
-        redis.afterPropertiesSet();
-        return new AtomicRedisSessionRepository(redis, namespace);
+            @Qualifier("sessionSecurityEpoch") String epoch,
+            com.saaserp.erp.platform.identity.infrastructure.session.AuthenticatedSessionCodec codec,
+            @Value("${app.security.session-keyring-file}") java.nio.file.Path manifest) {
+        return new AtomicRedisSessionRepository(redis,namespace+":v2:"+epoch,codec,
+            () -> epoch.equals(ScopedRedisConnections.readPrivate(manifest).getProperty("epoch")));
     }
 
     @Bean HttpSessionIdResolver httpSessionIdResolver(AtomicRedisSessionRepository sessions, CookieSerializer cookies) {

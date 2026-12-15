@@ -1,0 +1,136 @@
+--- Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantResourceQueries.java
++++ observed/Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantResourceQueries.java
+@@ -21,10 +21,11 @@
+     @FunctionalInterface public interface SqlWork<T>{T execute(Connection connection,String validatedSchema)throws Exception;}
+     /** Internal server repository callback only. No HTTP endpoint accepts SQL, permissions, tenant IDs or callbacks. */
+     public <T>T execute(SessionGrant principal,String product,String permission,SqlWork<T> work) {
++        com.saaserp.erp.shared.tenant.infrastructure.credential.Phase07Capacity.discoveryCategory(null);
+         try(var operation=fence.begin(principal,product,permission);var admitted=admit(principal.companyId())) {
+             var tenant=new TenantId(principal.companyId());String identifier=tenant.toString();Connection c=null;
+             try(var context=TenantContextHolder.bind(new TenantContext(tenant))) {
+-                c=provider.getConnection(identifier);
++                try{c=provider.getConnection(identifier);}catch(Exception failure){com.saaserp.erp.shared.tenant.infrastructure.credential.Phase07Capacity.discoveryCategory("pool");throw failure;}
+                 try {
+                     c.setAutoCommit(false);
+                     try(var q=c.prepareStatement("SELECT tenant_admission.authorize_tenant_operation(?)")) {
+@@ -33,7 +34,7 @@
+                     T result=work.execute(c,TenantSchemaIdentifier.from(tenant).value());
+                     c.commit(); // The deferred authority trigger and server deadline participate in this commit.
+                     return result;
+-                }catch(Exception failure){try{if(!c.isClosed())c.rollback();}catch(SQLException ignored){}throw denied();}
++                }catch(Exception failure){if(failure instanceof SQLException){com.saaserp.erp.shared.tenant.infrastructure.credential.Phase07Capacity.discoveryCategory("database");}com.saaserp.erp.shared.tenant.infrastructure.credential.Phase07DiscoveryMetrics.sql(failure);try{if(!c.isClosed())c.rollback();}catch(SQLException ignored){}throw denied();}
+                 finally{try{if(!c.isClosed())c.setAutoCommit(true);}finally{provider.releaseConnection(identifier,c);}}
+             }
+         }catch(Exception unavailable){throw denied();}
+@@ -47,14 +48,14 @@
+         });
+     }
+     private AutoCloseable admit(java.util.UUID company) {
+-        if(!outstanding.tryAcquire())throw denied();
++        if(!outstanding.tryAcquire()){com.saaserp.erp.shared.tenant.infrastructure.credential.Phase07Capacity.discoveryCategory("admission");throw denied();}
+         var accepted=new java.util.concurrent.atomic.AtomicBoolean();
+         perCompany.compute(company,(id,count)->{
+             int used=count==null?0:count;
+             if(used>=MAX_IN_FLIGHT_PER_COMPANY)return count;
+             accepted.set(true);return used+1;
+         });
+-        if(!accepted.get()){outstanding.release();throw denied();}
++        if(!accepted.get()){outstanding.release();com.saaserp.erp.shared.tenant.infrastructure.credential.Phase07Capacity.discoveryCategory("admission");throw denied();}
+         var closed=new java.util.concurrent.atomic.AtomicBoolean();
+         return ()->{if(closed.compareAndSet(false,true)){perCompany.computeIfPresent(company,(id,count)->count==1?null:count-1);outstanding.release();}};
+     }
+--- Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantOperationFence.java
++++ observed/Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantOperationFence.java
+@@ -53,7 +53,7 @@
+     @FunctionalInterface private interface Row<T>{T read(ResultSet row)throws SQLException;}
+     private <T>T call(String sql,Duration remaining,Row<T> read,Object...args) {
+         long deadline=System.nanoTime()+Math.min(remaining.toNanos(),Duration.ofSeconds(2).toNanos());
+-        try(var c=control.getConnection()) {
++        try(var c=com.saaserp.erp.shared.tenant.infrastructure.credential.Phase07DiscoveryMetrics.checkout(control,"JdbcTenantOperationFence")) {
+             long left=deadline-System.nanoTime();if(left<=0||!c.getAutoCommit())throw denied();
+             c.setNetworkTimeout(Runnable::run,(int)Math.max(1,left/1_000_000));
+             try(var q=c.prepareStatement(sql)){q.setQueryTimeout(1);for(int i=0;i<args.length;i++)q.setObject(i+1,args[i]);try(var r=q.executeQuery()){if(!r.next())throw denied();return read.read(r);}}
+--- Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/pool/JdbcTenantConnectionAdmission.java
++++ observed/Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/pool/JdbcTenantConnectionAdmission.java
+@@ -53,7 +53,7 @@
+                     }
+                     @Override public void bind(Connection connection)throws SQLException{
+                         try(var q=connection.prepareStatement("SELECT tenant_admission.bind_runtime_connection(?)")){q.setQueryTimeout(1);q.setObject(1,physical);q.execute();}
+-                        catch(SQLException failure){throw rejected();}
++                        catch(SQLException failure){com.saaserp.erp.shared.tenant.infrastructure.credential.Phase07DiscoveryMetrics.sql(failure);throw rejected();}
+                     }
+                     @Override public void releaseAfterClose()throws SQLException{
+                         long deadline=System.nanoTime()+Duration.ofSeconds(2).toNanos();
+@@ -73,7 +73,7 @@
+     private Object call(String sql,Duration remaining,Object...parameters)throws SQLException{
+         long deadline=System.nanoTime()+Math.min(remaining.toNanos(),Duration.ofSeconds(2).toNanos());
+         while(true){
+-            try(var c=control.getConnection()){
++            try(var c=com.saaserp.erp.shared.tenant.infrastructure.credential.Phase07DiscoveryMetrics.checkout(control,"JdbcTenantConnectionAdmission")){
+                 Duration left=left(deadline);
+                 c.setNetworkTimeout(Runnable::run,(int)Math.max(1,left.toMillis()));
+                 try(var q=c.prepareStatement(sql)){
+@@ -81,7 +81,7 @@
+                     for(int i=0;i<parameters.length;i++)q.setObject(i+1,parameters[i]);
+                     try(var rows=q.executeQuery()){if(!rows.next())throw rejected();return rows.getObject(1);}
+                 }
+-            }catch(SQLException failure){
++            }catch(SQLException failure){com.saaserp.erp.shared.tenant.infrastructure.credential.Phase07DiscoveryMetrics.sql(failure);
+                 if(!("55P03".equals(failure.getSQLState())||"53300".equals(failure.getSQLState()))||System.nanoTime()>=deadline)throw rejected();
+                 LockSupport.parkNanos(Duration.ofMillis(10).toNanos());
+                 if(Thread.currentThread().isInterrupted())throw rejected();
+--- Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/credential/JdbcRuntimeCredentialRepository.java
++++ observed/Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/credential/JdbcRuntimeCredentialRepository.java
+@@ -27,7 +27,7 @@
+     }
+     private record Row(EncryptedCredential envelope,boolean active){}
+     private Optional<Row> load(TenantId tenant,Long generation){
+-        try(var c=central.getConnection()){
++        try(var c=com.saaserp.erp.shared.tenant.infrastructure.credential.Phase07DiscoveryMetrics.checkout(central,"JdbcRuntimeCredentialRepository")){
+             if(!database.equals(c.getCatalog()))throw new SQLException();
+             try(var q=c.prepareStatement("SELECT * FROM platform.load_tenant_runtime_credential(?,?)")){
+                 q.setQueryTimeout(2);q.setObject(1,tenant.value());if(generation==null)q.setNull(2,Types.BIGINT);else q.setLong(2,generation);
+--- Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/credential/JdbcCredentialKeys.java
++++ observed/Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/credential/JdbcCredentialKeys.java
+@@ -25,7 +25,7 @@
+     @Override public String activeVersion(){return material.activeVersion();}
+     @Override public SecretKey resolve(String version){return material.resolve(version);}
+     @Override public byte[] reserveNonce(String version){
+-        try(var c=control.getConnection()){
++        try(var c=com.saaserp.erp.shared.tenant.infrastructure.credential.Phase07DiscoveryMetrics.checkout(control,"JdbcCredentialKeys")){
+             if(!database.equals(c.getCatalog())||!c.getAutoCommit())throw new SQLException();
+             var physical=c.unwrap(org.postgresql.core.BaseConnection.class);
+             if(physical.getTransactionState()!=org.postgresql.core.TransactionState.IDLE)throw new SQLException();
+@@ -36,7 +36,7 @@
+                 q.setQueryTimeout(2);q.setString(1,purpose.name());q.setString(2,version);
+                 try(var rows=q.executeQuery()){if(!rows.next())throw new SQLException();byte[] nonce=rows.getBytes(1);if(nonce==null||nonce.length!=12||physical.getTransactionState()!=org.postgresql.core.TransactionState.IDLE)throw new SQLException();return nonce;}
+             }
+-        }catch(SQLException failure){throw new IllegalStateException("Credential nonce unavailable");}
++        }catch(SQLException failure){com.saaserp.erp.shared.tenant.infrastructure.credential.Phase07DiscoveryMetrics.sql(failure);throw new IllegalStateException("Credential nonce unavailable");}
+     }
+     @Override public String toString(){return "JdbcCredentialKeys[REDACTED]";}
+ }
+--- Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/persistence/HikariTenantRuntimePoolFactory.java
++++ observed/Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/persistence/HikariTenantRuntimePoolFactory.java
+@@ -93,7 +93,7 @@
+             pool=new HikariDataSource(config);
+         }
+         @Override public Connection acquire()throws SQLException{
+-            if(retired.get())throw rejected();Connection connection=pool.getConnection();
++            if(retired.get())throw rejected();long waitStart=System.nanoTime();Connection connection=pool.getConnection();com.saaserp.erp.shared.tenant.infrastructure.credential.Phase07DiscoveryMetrics.time("hikari_wait",waitStart);com.saaserp.erp.shared.tenant.infrastructure.credential.Phase07DiscoveryMetrics.acquired(connection);
+             try{
+                 verify(connection,binding);PostgresSessionState.reset(connection,pool);
+                 String schema=TenantSchemaIdentifier.from(binding.tenant()).value();
+@@ -103,10 +103,10 @@
+         }
+         @Override public void release(Connection connection)throws SQLException{
+             if(connection.isClosed())throw rejected();
+-            try{PostgresSessionState.requireIdle(connection);verify(connection,binding);PostgresSessionState.reset(connection,pool);connection.close();}
++            try{PostgresSessionState.requireIdle(connection);verify(connection,binding);PostgresSessionState.reset(connection,pool);connection.close();com.saaserp.erp.shared.tenant.infrastructure.credential.Phase07DiscoveryMetrics.returned(connection);}
+             catch(Exception failure){invalidate(connection);throw rejected();}
+         }
+-        @Override public void invalidate(Connection connection){try{if(!connection.isClosed()){pool.evictConnection(connection);connection.close();}}catch(Exception ignored){pool.close();}}
++        @Override public void invalidate(Connection connection){com.saaserp.erp.shared.tenant.infrastructure.credential.Phase07DiscoveryMetrics.returned(connection);try{if(!connection.isClosed()){pool.evictConnection(connection);connection.close();}}catch(Exception ignored){pool.close();}}
+         @Override public void retire(){if(retired.compareAndSet(false,true))pool.getHikariPoolMXBean().softEvictConnections();}
+         @Override public boolean quiescent(){return physical.get()==0&&pool.getHikariPoolMXBean().getActiveConnections()==0&&pool.getHikariPoolMXBean().getThreadsAwaitingConnection()==0;}
+         @Override public int reclaimIdle(int maximum){

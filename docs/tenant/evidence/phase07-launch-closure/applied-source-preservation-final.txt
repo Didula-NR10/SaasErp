@@ -1,0 +1,17 @@
+Backend/src/main/resources/db/migration/billing/V26__billing_readiness_evidence_and_activation_fence.sql: OK
+Backend/src/main/resources/db/migration/billing/V27__billing_readiness_generation_fence.sql: OK
+Backend/src/main/resources/db/migration/billing/V28__billing_readiness_failure_fence.sql: OK
+Backend/src/main/resources/db/migration/billing/V29__billing_readiness_profile_alias_correction.sql: OK
+Backend/src/main/resources/db/migration/billing/V30__billing_readiness_row_alias_correction.sql: OK
+Backend/src/main/resources/db/migration/billing/V31__billing_readiness_claim_and_lock_fence.sql: OK
+Backend/src/main/resources/db/migration/billing/V32__billing_review_period_readiness_selection.sql: OK
+Backend/src/main/resources/db/migration/platform/V41__durable_provisioning_and_activation_metadata.sql: OK
+Backend/src/main/resources/db/migration/platform/V42__tenant_transaction_authority_and_routes.sql: OK
+Backend/src/main/resources/db/migration/billing/V33__atomic_tenant_activation.sql: OK
+Backend/src/main/resources/db/migration/platform/V43__current_tenant_context_and_renewal_locks.sql: OK
+Backend/src/main/resources/db/migration/platform/V44__tenant_assurance_commit_fence.sql: OK
+Backend/src/main/resources/db/migration/billing/V34__attested_worker_backend_identity.sql: OK
+Backend/src/main/resources/db/migration/billing/V35__bind_activation_evidence_to_execution_uuid.sql: OK
+Backend/src/main/resources/db/migration/platform/V45__release_ephemeral_tenant_contexts.sql: OK
+Backend/src/main/resources/db/migration/platform/V46__downstream_migration_execution_fence.sql: OK
+Backend/src/main/resources/db/migration/platform/V47__absolute_migration_step_budget.sql: OK

@@ -31,6 +31,10 @@ class RedisTenantCacheTest {
     private StringRedisTemplate redis;
     private ValueOperations<String, String> values;
     private TenantCache cache;
+    private org.springframework.data.redis.connection.RedisScriptingCommands scripts;
+    private byte[][] mutation;
+    private Long mutationResult;
+    private RuntimeException mutationFailure;
 
     @BeforeEach
     @SuppressWarnings("unchecked")
@@ -38,6 +42,19 @@ class RedisTenantCacheTest {
         redis = mock(StringRedisTemplate.class);
         values = mock(ValueOperations.class);
         when(redis.opsForValue()).thenReturn(values);
+        scripts = mock(org.springframework.data.redis.connection.RedisScriptingCommands.class);
+        var connection = mock(org.springframework.data.redis.connection.RedisConnection.class);
+        when(connection.scriptingCommands()).thenReturn(scripts);
+        mutationResult = 1L;
+        when(scripts.evalSha(org.mockito.ArgumentMatchers.any(byte[].class),
+                org.mockito.ArgumentMatchers.eq(org.springframework.data.redis.connection.ReturnType.INTEGER),
+                org.mockito.ArgumentMatchers.eq(3), org.mockito.ArgumentMatchers.any(byte[][].class))).thenAnswer(call -> {
+                    mutation = (byte[][]) call.getRawArguments()[3];
+                    if (mutationFailure != null) throw mutationFailure;
+                    return mutationResult;
+                });
+        when(redis.execute(org.mockito.ArgumentMatchers.<org.springframework.data.redis.core.RedisCallback<Long>>any()))
+                .thenAnswer(call -> ((org.springframework.data.redis.core.RedisCallback<Long>)call.getArgument(0)).doInRedis(connection));
         cache = new RedisTenantCache(redis);
     }
 
@@ -70,7 +87,8 @@ class RedisTenantCacheTest {
     void writeDelegatesValueAndTtlInOneSetOperation() {
         try (var scope = TenantContextHolder.bind(tenant)) {
             cache.put("catalog", "item", "value", Duration.ofSeconds(30));
-            verify(values).set(TenantCacheKey.current("catalog", "item"), "value", Duration.ofSeconds(30));
+            assertThat(new String(mutation[0], java.nio.charset.StandardCharsets.UTF_8)).isEqualTo(TenantCacheKey.current("catalog", "item"));
+            assertThat(new String(mutation[5], java.nio.charset.StandardCharsets.UTF_8)).isEqualTo("30000");
             verifyNoMoreInteractions(values);
         }
     }
@@ -80,7 +98,7 @@ class RedisTenantCacheTest {
         try (var scope = TenantContextHolder.bind(tenant)) {
             for (Duration ttl : new Duration[] {TenantCache.MIN_TTL, TenantCache.MAX_TTL}) {
                 cache.put("catalog", "item", "value", ttl);
-                verify(values).set(TenantCacheKey.current("catalog", "item"), "value", ttl);
+                assertThat(new String(mutation[5], java.nio.charset.StandardCharsets.UTF_8)).isEqualTo(Long.toString(ttl.toMillis()));
             }
         }
     }
@@ -130,24 +148,22 @@ class RedisTenantCacheTest {
         String firstKey;
         try (var scope = TenantContextHolder.bind(tenant)) {
             firstKey = TenantCacheKey.current("catalog", "item");
-            when(redis.delete(firstKey)).thenReturn(true);
+
             assertThat(cache.delete("catalog", "item")).isTrue();
         }
         try (var scope = TenantContextHolder.bind(new TenantContext(new TenantId(UUID.randomUUID())))) {
             String secondKey = TenantCacheKey.current("catalog", "item");
             assertThat(secondKey).isNotEqualTo(firstKey);
-            when(redis.delete(secondKey)).thenReturn(true);
+
             assertThat(cache.delete("catalog", "item")).isTrue();
-            verify(redis).delete(firstKey);
-            verify(redis).delete(secondKey);
-            verifyNoMoreInteractions(redis);
+            assertThat(new String(mutation[0], java.nio.charset.StandardCharsets.UTF_8)).isEqualTo(secondKey);
         }
     }
 
     @Test
     void deletingAnAbsentKeyReturnsFalse() {
         try (var scope = TenantContextHolder.bind(tenant)) {
-            when(redis.delete(TenantCacheKey.current("catalog", "item"))).thenReturn(false);
+            mutationResult = 0L;
             assertThat(cache.delete("catalog", "item")).isFalse();
         }
     }
@@ -183,10 +199,10 @@ class RedisTenantCacheTest {
         var failure = new DataAccessResourceFailureException("Redis write failed");
         try (var scope = TenantContextHolder.bind(tenant)) {
             String key = TenantCacheKey.current("catalog", "item");
-            doThrow(failure).when(values).set(key, "value", Duration.ofSeconds(1));
+            mutationFailure = failure;
             assertThat(assertThrows(DataAccessResourceFailureException.class,
                     () -> cache.put("catalog", "item", "value", Duration.ofSeconds(1)))).isSameAs(failure);
-            verify(values).set(key, "value", Duration.ofSeconds(1));
+            assertThat(new String(mutation[0], java.nio.charset.StandardCharsets.UTF_8)).isEqualTo(key);
             verifyNoMoreInteractions(values);
         }
     }
@@ -196,18 +212,37 @@ class RedisTenantCacheTest {
         var failure = new DataAccessResourceFailureException("Redis delete failed");
         try (var scope = TenantContextHolder.bind(tenant)) {
             String key = TenantCacheKey.current("catalog", "item");
-            when(redis.delete(key)).thenThrow(failure);
+            mutationFailure = failure;
             assertThat(assertThrows(DataAccessResourceFailureException.class,
                     () -> cache.delete("catalog", "item"))).isSameAs(failure);
-            verify(redis).delete(key);
-            verifyNoMoreInteractions(redis);
+            assertThat(new String(mutation[0], java.nio.charset.StandardCharsets.UTF_8)).isEqualTo(key);
         }
     }
 
     @Test
     void unconfirmedDeletionFailsClosed() {
         try (var scope = TenantContextHolder.bind(tenant)) {
-            when(redis.delete(TenantCacheKey.current("catalog", "item"))).thenReturn(null);
+            mutationResult = null;
+            assertThrows(IllegalStateException.class, () -> cache.delete("catalog", "item"));
+        }
+    }
+
+    @Test
+    void oversizedMultibyteValueIsRejectedBeforeRedisAccess() {
+        try (var scope = TenantContextHolder.bind(tenant)) {
+            assertThrows(IllegalArgumentException.class, () -> cache.put("catalog", "item", "茶".repeat(21846), Duration.ofSeconds(1)));
+            verifyNoInteractions(redis);
+        }
+    }
+
+    @Test
+    void capacityAndUnexpectedResponsesFailClosed() {
+        try (var scope = TenantContextHolder.bind(tenant)) {
+            for (Long result : new Long[] {-1L, 2L, null}) {
+                mutationResult = result;
+                assertThrows(IllegalStateException.class, () -> cache.put("catalog", "item", "", Duration.ofSeconds(1)));
+            }
+            mutationResult = 2L;
             assertThrows(IllegalStateException.class, () -> cache.delete("catalog", "item"));
         }
     }

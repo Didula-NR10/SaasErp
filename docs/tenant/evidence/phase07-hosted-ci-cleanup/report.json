@@ -1,0 +1,203 @@
+{
+  "schema": "phase07.hosted_cleanup_bootstrap.v1",
+  "updated_utc": "2026-12-14T04:58:35.183Z",
+  "status": "FOCUSED_LOCAL_PASS_HOSTED_BOOTSTRAP_PENDING",
+  "base_commit": "bd94f02b3ee5630a378f5a09058dcd44b4571665",
+  "failed_run": {
+    "url": "https://github.com/Didula-NR10/SaasErp/actions/runs/49214570019",
+    "job_id": 151401879060,
+    "step": "Verify memory before installing approved Phase 07 physical policy",
+    "first_causal_error": "Installed native cleanup predecessor changed",
+    "source": "infrastructure/postgres/tests/20_reconcile_provisioned_fixture_cleanup.sql:22",
+    "postgres_utc": "2026-12-14T04:47:06.599Z",
+    "exit_code": 3,
+    "complete_log_archive_sha256": "d62dadabc9008ac00c09b312d1d49326a8e8bc812ccb47ffaec5928a1e38d62a",
+    "complete_log_archive_bytes": 76703,
+    "prior_bootstrap_steps": "Roles, explicit V1 baselines, central migrations, native authority/fixtures and Redis initialization succeeded. Failure occurred before the memory workload and V49 activation."
+  },
+  "root_cause": {
+    "historical_predecessor": "2d524435ebe4ce727e8110b2d2dbc4d13817ba0d788dbf31211d2b24d4abbe45",
+    "fresh_script_16_and_final_script_20": "cf8ac3372a3747c556778b8f054e0c9e93d54603a2d5496ef10d8b2a0758637c",
+    "private_acl_helper": "2c4586c573b1305718f17238aabe0bc80b529da4cb762bf387e638fe086df6b4",
+    "explanation": "Script 16 already contains the final native cleanup body. Script 20 assumed only the historical upgrade predecessor and rejected the already-correct fresh state. Historically upgraded local acceptance did not exercise this fresh ordering."
+  },
+  "correction": {
+    "scope": "Only script 20 installer preflight and affected strict regression guards; no fresh bootstrap ordering change required.",
+    "accepted_cleanup_states": "Exactly the historical fingerprint and the already-correct fresh/final fingerprint; COALESCE(..., true) rejects null and unknown bodies.",
+    "security": "All existing TEST/admin identity, superuser, ownership, private ACL/grantability, helper hash, lock/statement timeouts and final postconditions preserved. Added preflight SECURITY DEFINER checks for both functions and fixed search_path check for the private helper.",
+    "runtime_cleanup_and_postconditions": "Entire CREATE OR REPLACE function and final postcondition tail byte-identical to base commit. No cleanup runtime behavior, DDL permissions, tenant scope or role revocation guard changed."
+  },
+  "verification": {
+    "guards": {
+      "command": "node --test .github/scripts/tenant-provisioning.test.mjs .github/scripts/tenant-authority.test.mjs .github/scripts/tenant-initialization.test.mjs .github/scripts/tenant-credential-pools.test.mjs",
+      "passed": 36,
+      "failed": 0,
+      "skipped": 0,
+      "log_sha256": "931ec7599ddd5bcb751ed26f51465dffee09fb242a0b10f3be428a64a1b20b4d"
+    },
+    "native_read_only": {
+      "status": "PASS",
+      "actual_sql_rejection_predicate_cases": 6,
+      "accepted": [
+        "exact fresh/final fingerprint",
+        "exact historical fingerprint"
+      ],
+      "rejected": [
+        "unknown hash",
+        "empty string",
+        "SQL NULL",
+        "one-character mutation"
+      ],
+      "installed_catalog_predicates": "PASS using existing restricted TEST migrator; metadata probes only, not administrator installation.",
+      "local_cleanup_hash": "cf8ac3372a3747c556778b8f054e0c9e93d54603a2d5496ef10d8b2a0758637c",
+      "local_helper_hash": "2c4586c573b1305718f17238aabe0bc80b529da4cb762bf387e638fe086df6b4",
+      "local_V49": "UNINSTALLED",
+      "transaction": "Read-only; explicitly rolled back; no fixtures or persistent modifications.",
+      "log_sha256": "4bcd20ecdfb0b01024fcb27bb79999fd62d48726ae6bde6bbd32b78c69e4cb0d",
+      "probe_sha256": "10b0d44a84449a95d4dee0331efbdda32d68dfb35c11c33b7558785230f8655a"
+    },
+    "fresh_install_audit": {
+      "reviewed_predecessors": [
+        {
+          "installer": "11_configure_provisioning_backend_attestation",
+          "function": "provisioning_security.prepare_tenant_attempt",
+          "expected": "19ff7057753071339776912a46e7aaaf2a9cfefeef8fdb4a595da5097f3783e8",
+          "actual": "19ff7057753071339776912a46e7aaaf2a9cfefeef8fdb4a595da5097f3783e8",
+          "pass": true
+        },
+        {
+          "installer": "11_configure_provisioning_backend_attestation",
+          "function": "provisioning_security.reap_tenant_workers",
+          "expected": "58142fb9b76bd05b9b9a5095f266cf7cbb6d7c306ae2676740b6f4f0568c422f",
+          "actual": "58142fb9b76bd05b9b9a5095f266cf7cbb6d7c306ae2676740b6f4f0568c422f",
+          "pass": true
+        },
+        {
+          "installer": "11_configure_provisioning_backend_attestation",
+          "function": "provisioning_security.prepare_runtime_renewal",
+          "expected": "2fdfc914c0eec799655479dd8c402f6958d260e14d83655e1eb4e8935239f9c0",
+          "actual": "2fdfc914c0eec799655479dd8c402f6958d260e14d83655e1eb4e8935239f9c0",
+          "pass": true
+        },
+        {
+          "installer": "11_configure_provisioning_backend_attestation",
+          "function": "provisioning_security.finalize_runtime_renewal",
+          "expected": "58ba6f45a88d80e6cd5d6df0a87981f2f5fa74695863048ee7b4a02d446160d0",
+          "actual": "58ba6f45a88d80e6cd5d6df0a87981f2f5fa74695863048ee7b4a02d446160d0",
+          "pass": true
+        },
+        {
+          "installer": "13_configure_provisioning_inspection",
+          "function": "provisioning_security.inspect_tenant_attempt",
+          "expected": "fd50113e38e311e70107c0834d41edd13df15c7b9932539e6c0f0ae951f4e40b",
+          "actual": "fd50113e38e311e70107c0834d41edd13df15c7b9932539e6c0f0ae951f4e40b",
+          "pass": true
+        },
+        {
+          "installer": "13_configure_provisioning_inspection",
+          "function": "provisioning_security.finalize_runtime_renewal",
+          "expected": "0da93986597efabc03eab88a084f34c3b4b97bda4fd3dfe73980982ef57f9256",
+          "actual": "0da93986597efabc03eab88a084f34c3b4b97bda4fd3dfe73980982ef57f9256",
+          "pass": true
+        },
+        {
+          "installer": "13_configure_provisioning_inspection",
+          "function": "provisioning_security.attempt_jobs",
+          "expected": "519ad466932cdfd00a264cfa34f8dd7cc54d4abe1184d39ee574e9d39c8129e5",
+          "actual": "519ad466932cdfd00a264cfa34f8dd7cc54d4abe1184d39ee574e9d39c8129e5",
+          "pass": true
+        },
+        {
+          "installer": "13_configure_provisioning_inspection",
+          "function": "provisioning_security.maintenance_jobs",
+          "expected": "3b501f0b5eb5afb93b92904fbf22f6bb5715cb26606953f168b0809573843fdc",
+          "actual": "3b501f0b5eb5afb93b92904fbf22f6bb5715cb26606953f168b0809573843fdc",
+          "pass": true
+        },
+        {
+          "installer": "13_configure_provisioning_inspection",
+          "function": "provisioning_security.reap_tenant_workers",
+          "expected": "54e97a4d66d3bd967b06b8cdd16b57b5a5da66dba94f5434edef1f414fdd9be5",
+          "actual": "54e97a4d66d3bd967b06b8cdd16b57b5a5da66dba94f5434edef1f414fdd9be5",
+          "pass": true
+        },
+        {
+          "installer": "13_configure_provisioning_inspection",
+          "function": "provisioning_security.prepare_runtime_renewal",
+          "expected": "3137742555bae2fdefff755410da0e7605c8e45891c0b256b12ca807acd99f15",
+          "actual": "3137742555bae2fdefff755410da0e7605c8e45891c0b256b12ca807acd99f15",
+          "pass": true
+        },
+        {
+          "installer": "17_correct_provisioning_history_fence",
+          "function": "provisioning_security.install_migration_history_fence",
+          "expected": "70a70134270f638d12239956f20b6588bbcfe165717cd6c70e3f6cd9fdfe3e7d",
+          "actual": "70a70134270f638d12239956f20b6588bbcfe165717cd6c70e3f6cd9fdfe3e7d",
+          "pass": true
+        },
+        {
+          "installer": "18_allow_exact_flyway_history_key",
+          "function": "provisioning_security.fence_migration_ddl",
+          "expected": "40aadf67aa02a8eefbb74ef0b31fb79112ef9d349bec00642b0df08a3c526930",
+          "actual": "40aadf67aa02a8eefbb74ef0b31fb79112ef9d349bec00642b0df08a3c526930",
+          "pass": true
+        },
+        {
+          "installer": "18_allow_exact_flyway_history_key",
+          "function": "provisioning_security.install_migration_history_fence",
+          "expected": "5f58e5abbb14e70ef1675066e41fb26ac98488af84cb2c5a8cd7dbf8acec7205",
+          "actual": "5f58e5abbb14e70ef1675066e41fb26ac98488af84cb2c5a8cd7dbf8acec7205",
+          "pass": true
+        },
+        {
+          "installer": "21_configure_tenant_resource_policy",
+          "function": "provisioning_security.manage_tenant_credential",
+          "expected": "e1ba83c231211b964fc0ffc7e75a545174a2653e2140dad75c1d6ce4c31c2da3",
+          "actual": "e1ba83c231211b964fc0ffc7e75a545174a2653e2140dad75c1d6ce4c31c2da3",
+          "pass": true
+        }
+      ],
+      "cleanup_14_to_16": "8abcc8ca673692bf24f3d8486c1b31d152a1a70edf4ce93a7d65c125985867e1 matches the producer and strict consumer.",
+      "fresh_16_to_20": "cf8ac337... is exact final body; replay convergence and exact two-state allowlist checked against independently pinned constants.",
+      "role_policy_21": "Exact e1ba83... issuer body produced by fresh bootstrap; exactly one bounded CASE job.purpose RUNTIME 2 -> 8 replacement site. No local role-policy installation.",
+      "ordering": "Reviewed 05,06,07,08,09,11,13,15,17,18,19 then TEST fixtures 10,12,14,16,20; memory PASS precedes V49 and role policy21. Existing hosted pre-failure steps succeeded.",
+      "limitations": "Source/body fingerprint and ordering audit plus actual SQL read-only predicates; not full isolated PostgreSQL installation or replay."
+    },
+    "full_fresh_install": "PENDING next hosted run: no local Docker/admin fixture. Neither local accepted database was reset or reinstalled.",
+    "maven_capacity_or_scanner_reruns": false,
+    "reused_security_CI": {
+      "url": "https://github.com/Didula-NR10/SaasErp/actions/runs/49214570012",
+      "conclusion": "success",
+      "head_commit": "bd94f02b3ee5630a378f5a09058dcd44b4571665"
+    }
+  },
+  "preservation": {
+    "preserved_pins": 202,
+    "mismatches": 0,
+    "cleanup_function_and_postconditions_unchanged": true,
+    "cleanup_tail_sha256": "6f4c60f5f5d6f3f428b87dc148cb8609617ea9200a197d9496a3c7207b6ece99",
+    "artifact_sha256": "8e7b659103876e76a75348d9ebf882989a5da0e3bea93744feb2f6cb08b8a6ca"
+  },
+  "acceptance": {
+    "historical_840_tests_and_launch_capacity": "PRESERVED; not rerun or represented as a new integrated acceptance.",
+    "installed_V48_limits": "UNCHANGED",
+    "local_V49": "Inactive; original memory and expansion acceptance gates mandatory.",
+    "BR_LAUNCH_STAFF_10": "OUTSTANDING",
+    "capacity_100_users": "OUTSTANDING",
+    "Phase08": "NOT STARTED"
+  },
+  "changed_files": [
+    {
+      "path": "infrastructure/postgres/tests/20_reconcile_provisioned_fixture_cleanup.sql",
+      "sha256": "993c7d5d801e8e04c807908d14fff547eadf3eed3b700c33fee96a4caa422a11"
+    },
+    {
+      "path": ".github/scripts/tenant-provisioning.test.mjs",
+      "sha256": "b061ba08c8a1fdd8055eefc09eff1edd597a61b5e6c2d99440940daef7e4620a"
+    },
+    {
+      "path": "docs/tenant/phase07-stage01-security-design.md",
+      "sha256": "a375d88901df11e50165559ad38c387acf0623cabc358e4e50491ce9053060f3"
+    }
+  ]
+}

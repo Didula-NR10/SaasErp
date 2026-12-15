@@ -1,0 +1,5 @@
+{
+  "date_utc": "2026-12-14",
+  "deferred_test_only": "TenantIdleReclamationPostgresTest",
+  "scope": "Local launch Maven verification only; assertions and mandatory V49 expansion CI execution preserved; no other exclusions authorized."
+}

@@ -26,7 +26,7 @@ class ManagementApiCoverageTest {
   controller.publish(auth,id,new OperationalManagementController.PublishRequest(3,null));controller.withdraw(auth,id,new OperationalManagementController.VersionRequest(3));verify(service).publishAnnouncement(session,id,3,null);verify(service).withdrawAnnouncement(session,id,3);
  }
  @Test void registrationDecisionsRequirePlatformPrincipalValidReasonAndDigest(){
-  var db=mock(JdbcTemplate.class);var controller=new PlatformCustomerAdminController(db);var valid=new PlatformCustomerAdminController.DecisionRequest(1,"APPROVED","a".repeat(64));
+  var db=mock(JdbcTemplate.class);var controller=new PlatformCustomerAdminController(new com.saaserp.erp.platform.administration.application.CustomerDecisionService(new com.saaserp.erp.platform.administration.infrastructure.JdbcCustomerDecisionRepository(db)));var valid=new PlatformCustomerAdminController.DecisionRequest(1,"APPROVED","a".repeat(64));
   for(var invalid:Arrays.asList(null,UsernamePasswordAuthenticationToken.authenticated("customer",null,List.of())))assertThatIllegalStateException().isThrownBy(()->controller.approve(invalid,id,valid));
   for(String digest:Arrays.asList(null,"short"))assertThatIllegalArgumentException().isThrownBy(()->controller.approve(auth,id,new PlatformCustomerAdminController.DecisionRequest(1,"APPROVED",digest)));
   for(String reason:Arrays.asList(null,"bad reason"))assertThatIllegalArgumentException().isThrownBy(()->controller.approve(auth,id,new PlatformCustomerAdminController.DecisionRequest(1,reason,"a".repeat(64))));verifyNoInteractions(db);

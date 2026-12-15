@@ -13,7 +13,7 @@ import static org.mockito.Mockito.*;
 class AuthenticationStorageFailureTest {
     @Test void redisLimiterFailureDoesNotPermitAnAttempt() {
         var redis = mock(StringRedisTemplate.class);
-        when(redis.execute(any(org.springframework.data.redis.core.script.RedisScript.class), anyList()))
+        when(redis.execute(any(org.springframework.data.redis.core.RedisCallback.class)))
             .thenThrow(new RedisConnectionFailureException("Untrusted connection detail"));
         assertThatThrownBy(() -> new AuthenticationThrottle(redis,"test:auth").allow("source","account"))
             .isInstanceOf(RedisConnectionFailureException.class);

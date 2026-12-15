@@ -43,7 +43,10 @@ import org.springframework.web.cors.CorsConfiguration;
 public class AuthenticationConfig {
     @Bean IdentityRepository identityRepository(JdbcTemplate jdbc) { return new JdbcIdentityRepository(jdbc); }
     @Bean Clock securityClock() { return Clock.systemUTC(); }
-    @Bean HostPolicy hostPolicy(@Value("${app.security.origins:}") String origins) { return new HostPolicy(origins); }
+    @Bean HostPolicy hostPolicy(@Value("${app.security.origins:}") String origins, JdbcTemplate jdbc,
+            @Value("${app.tenant-runtime.enabled:false}") boolean tenantRuntime) {
+        return tenantRuntime ? new HostPolicy(origins,new com.saaserp.erp.platform.tenancy.infrastructure.JdbcPublishedTenantHosts(jdbc)) : new HostPolicy(origins);
+    }
     @Bean PasswordEncoder passwordEncoder() {
         // Argon2id: 16-byte salt, 32-byte hash, 64 MiB, 3 iterations, 1 lane; calibrate before release.
         return new Argon2PasswordEncoder(16, 32, 1, 65536, 3);

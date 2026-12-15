@@ -1,0 +1,39 @@
+{
+  "method": "Projection from original Sonar CPD blocks after exact exclusions and shared cleanup; not a new Sonar analysis",
+  "original_new_lines": 15115,
+  "excluded_original_new_lines": 3212,
+  "removed_duplicate_cleanup_lines": 206,
+  "modeled_duplicated_lines": 213,
+  "modeled_new_lines": 11697,
+  "modeled_percent": 1.8209797383944601,
+  "files": [
+    {
+      "path": "infrastructure/postgres/19_allow_issuer_billing_finalization.sql",
+      "modeled_duplicated_lines": 20
+    },
+    {
+      "path": "infrastructure/postgres/17_correct_provisioning_history_fence.sql",
+      "modeled_duplicated_lines": 30
+    },
+    {
+      "path": "infrastructure/postgres/15_configure_provisioning_execution_fence.sql",
+      "modeled_duplicated_lines": 10
+    },
+    {
+      "path": "infrastructure/postgres/tests/10_configure_provisioning_test_controls.sql",
+      "modeled_duplicated_lines": 54
+    },
+    {
+      "path": "infrastructure/postgres/tests/14_reconcile_provisioning_fixture_cleanup.sql",
+      "modeled_duplicated_lines": 56
+    },
+    {
+      "path": "infrastructure/postgres/tests/functions/cleanup_provisioning_company.sql",
+      "modeled_duplicated_lines": 28
+    },
+    {
+      "path": "infrastructure/postgres/tests/16_reconcile_provisioning_fixture_acl.sql",
+      "modeled_duplicated_lines": 15
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "reviewStatus": "owner review required before publication",
+  "scope": "CPD only; issue/security analysis unchanged; no wildcard paths",
+  "additionalPaths": [
+    {
+      "path": "Backend/src/main/resources/db/migration/billing/V26__billing_readiness_evidence_and_activation_fence.sql",
+      "sha256": "1cc207f5735db7fb5b6d5a80d659d574790e62e1a576de1e095f4a30d3270761",
+      "reason": "Immutable applied Flyway migration: historical additive function/authority corrections."
+    },
+    {
+      "path": "Backend/src/main/resources/db/migration/billing/V27__billing_readiness_generation_fence.sql",
+      "sha256": "364af68267d892c7b9708ab4ed0a5198e1762f488bd94f64680c177422950284",
+      "reason": "Immutable applied Flyway migration: historical additive function/authority corrections."
+    },
+    {
+      "path": "Backend/src/main/resources/db/migration/billing/V28__billing_readiness_failure_fence.sql",
+      "sha256": "5a75e6f00ff643f1fd86dbc82ab6668fec57b9b3cf2f0ed13ccedfb2438645d4",
+      "reason": "Immutable applied Flyway migration: historical additive function/authority corrections."
+    },
+    {
+      "path": "Backend/src/main/resources/db/migration/billing/V29__billing_readiness_profile_alias_correction.sql",
+      "sha256": "db274deb182ba42fdd7580f112c220ddbdcbaccb09e6681edb56f39682306296",
+      "reason": "Immutable applied Flyway migration: historical additive function/authority corrections."
+    },
+    {
+      "path": "Backend/src/main/resources/db/migration/billing/V30__billing_readiness_row_alias_correction.sql",
+      "sha256": "06060fc7fa9c99007818e66a1d9b401f313f935e16cccd9e9647120e1a6e1e65",
+      "reason": "Immutable applied Flyway migration: historical additive function/authority corrections."
+    },
+    {
+      "path": "Backend/src/main/resources/db/migration/billing/V31__billing_readiness_claim_and_lock_fence.sql",
+      "sha256": "e77ad35fbad83bda0209de903931ed3567d5420c17b1e89f376721110f349e71",
+      "reason": "Immutable applied Flyway migration: historical additive function/authority corrections."
+    },
+    {
+      "path": "Backend/src/main/resources/db/migration/billing/V32__billing_review_period_readiness_selection.sql",
+      "sha256": "342e4af4ca689bc45707dcf3888d601ba7af3d5ec56ca653e7c2ddf2f0ad0682",
+      "reason": "Immutable applied Flyway migration: historical additive function/authority corrections."
+    },
+    {
+      "path": "Backend/src/main/resources/db/migration/billing/V33__atomic_tenant_activation.sql",
+      "sha256": "3dab868a73e7f38b98ee5d05661eaf301915df440fc539df5140fff7e55e4542",
+      "reason": "Immutable applied Flyway migration: historical additive function/authority corrections."
+    },
+    {
+      "path": "Backend/src/main/resources/db/migration/billing/V34__attested_worker_backend_identity.sql",
+      "sha256": "188fcb7d27ea87a6b29894146484b0e89d111881dc2ee78ac9d121d6a5758b5c",
+      "reason": "Immutable applied Flyway migration: historical additive function/authority corrections."
+    },
+    {
+      "path": "Backend/src/main/resources/db/migration/billing/V35__bind_activation_evidence_to_execution_uuid.sql",
+      "sha256": "b3300babcf926bf8df48b4af76b3635ec5df3c148f5800279fbfe4de0a6f53a1",
+      "reason": "Immutable applied Flyway migration: historical additive function/authority corrections."
+    },
+    {
+      "path": "Backend/src/main/resources/db/migration/platform/V39__credential_nonce_and_tenant_connection_admission.sql",
+      "sha256": "75e47b2eed9c6b28365ce421ab29f077df74d39fe073f7ad2afe72916fd0bb55",
+      "reason": "Immutable applied Flyway migration: historical additive function/authority corrections."
+    },
+    {
+      "path": "Backend/src/main/resources/db/migration/platform/V40__tenant_registry_and_initialization_contracts.sql",
+      "sha256": "f958c4b60e61de6a14223b8ed12acd25104111e80aa3c011fca6103b6101562d",
+      "reason": "Immutable applied Flyway migration: historical additive function/authority corrections."
+    },
+    {
+      "path": "Backend/src/main/resources/db/migration/platform/V41__durable_provisioning_and_activation_metadata.sql",
+      "sha256": "949c2926d51252463f31f8fbee7ba7502b9a9d4d6c8ac9c7675fa6b0808a45ac",
+      "reason": "Immutable applied Flyway migration: historical additive function/authority corrections."
+    },
+    {
+      "path": "Backend/src/main/resources/db/migration/platform/V42__tenant_transaction_authority_and_routes.sql",
+      "sha256": "b0ccc3539e6caa85a164b9c62c4b778a50a5e9e72543e2155730ce3c5e0cfb0c",
+      "reason": "Immutable applied Flyway migration: historical additive function/authority corrections."
+    },
+    {
+      "path": "Backend/src/main/resources/db/migration/platform/V43__current_tenant_context_and_renewal_locks.sql",
+      "sha256": "f5b256c8ace9987fafa20e96dd1bdb594d8b006101b7e500364d1881aedeaa9c",
+      "reason": "Immutable applied Flyway migration: historical additive function/authority corrections."
+    },
+    {
+      "path": "Backend/src/main/resources/db/migration/platform/V44__tenant_assurance_commit_fence.sql",
+      "sha256": "1f81cb9862bff2a5f506ed95d980333502c90aa24e0c47b62523ce3ee94af41a",
+      "reason": "Immutable applied Flyway migration: historical additive function/authority corrections."
+    },
+    {
+      "path": "Backend/src/main/resources/db/migration/platform/V48__bounded_tenant_generation_capacity.sql",
+      "sha256": "4dcf43096a66c10b5e86f6731e89af4a4526097e2f98fc39a76dc86ebe05cce9",
+      "reason": "Immutable applied Flyway migration: historical additive function/authority corrections."
+    },
+    {
+      "path": "infrastructure/postgres/tenant_provisioning_capabilities.sql",
+      "sha256": "df28c1e3f9d4bd80cbbccc2e52ff20fc290a8d8d232322f90ca45fd2c7737ba2",
+      "reason": "Historical versioned capability definition: downstream administrator installers independently pin exact pg_proc.prosrc SHA-256, authority, ACL and search_path. Shared textual rewriting would change installed predecessor definitions."
+    },
+    {
+      "path": "infrastructure/postgres/tenant_provisioning_recovery_capabilities.sql",
+      "sha256": "e0779caf6014998b827c288fd6e93cf4c0ceecb8c7fbeec87d43abc142ee7d1a",
+      "reason": "Historical versioned capability definition: downstream administrator installers independently pin exact pg_proc.prosrc SHA-256, authority, ACL and search_path. Shared textual rewriting would change installed predecessor definitions."
+    },
+    {
+      "path": "infrastructure/postgres/tenant_provisioning_inspection_capabilities.sql",
+      "sha256": "e13dfb66cd5e40484adfccd78fabbda1b6fbd5b92bce9235edfd9b19170240f2",
+      "reason": "Historical versioned capability definition: downstream administrator installers independently pin exact pg_proc.prosrc SHA-256, authority, ACL and search_path. Shared textual rewriting would change installed predecessor definitions."
+    },
+    {
+      "path": "infrastructure/postgres/tenant_provisioning_execution_capabilities.sql",
+      "sha256": "e54b58e78034ac7047e605be9d9c319ae1951aabdf39d05a0483729b647612cf",
+      "reason": "Historical versioned capability definition: downstream administrator installers independently pin exact pg_proc.prosrc SHA-256, authority, ACL and search_path. Shared textual rewriting would change installed predecessor definitions."
+    }
+  ]
+}

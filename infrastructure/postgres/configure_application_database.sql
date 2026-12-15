@@ -78,7 +78,7 @@ BEGIN
 
     IF EXISTS (
         SELECT 1 FROM pg_namespace
-        WHERE nspname IN ('platform', 'billing')
+        WHERE nspname IN ('platform', 'billing', 'tenant_admission')
           AND pg_get_userbyid(nspowner) NOT IN ('hich_dev', migration_role)
     ) THEN
         RAISE EXCEPTION 'Unexpected owner of platform or billing schema';
@@ -127,6 +127,21 @@ CREATE SCHEMA IF NOT EXISTS platform AUTHORIZATION :"hich_migration_role";
 CREATE SCHEMA IF NOT EXISTS billing AUTHORIZATION :"hich_migration_role";
 ALTER SCHEMA platform OWNER TO :"hich_migration_role";
 ALTER SCHEMA billing OWNER TO :"hich_migration_role";
+
+-- Stage 02D: narrow physical-session admission gateway, not central data access.
+CREATE SCHEMA IF NOT EXISTS tenant_admission AUTHORIZATION :"hich_migration_role";
+ALTER SCHEMA tenant_admission OWNER TO :"hich_migration_role";
+REVOKE ALL ON SCHEMA tenant_admission FROM PUBLIC, hich_runtime, hich_runtime_dev,
+    hich_runtime_test, hich_provisioner, :"hich_other_migration_role";
+DO $admission_schema_acl$
+BEGIN
+    IF EXISTS (SELECT FROM pg_catalog.pg_namespace n
+        CROSS JOIN LATERAL pg_catalog.aclexplode(COALESCE(n.nspacl,pg_catalog.acldefault('n',n.nspowner))) a
+        WHERE n.nspname='tenant_admission' AND a.privilege_type='CREATE' AND a.grantee<>n.nspowner) THEN
+        RAISE EXCEPTION 'Unexpected CREATE authority on tenant admission schema';
+    END IF;
+END;
+$admission_schema_acl$;
 
 ALTER TABLE IF EXISTS platform.flyway_schema_history OWNER TO :"hich_migration_role";
 ALTER TABLE IF EXISTS billing.flyway_schema_history OWNER TO :"hich_migration_role";

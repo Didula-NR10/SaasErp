@@ -1,0 +1,4 @@
+PASS preserved restricted Redis TLS identity and endpoint
+PASS reviewed script available via separate TLS ACL-operations identity; SHA=826cc0a23198bfeac87dcb3180bde9b7db5fea2d
+PASS reviewed script available via separate TLS ACL-operations identity; SHA=50c7508861747ae3edc649ba4af40dfa0963e2ef
+PASS restricted TLS monitor, 256 MiB/noeviction policy; used_bytes=1267032

@@ -9,14 +9,15 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 
 /** Infrastructure wiring only; this does not enable Spring caching or cache business data. */
 @Configuration(proxyBeanMethods = false)
+@org.springframework.context.annotation.Import(RedisSecurityConfig.class)
 public class RedisTenantCacheConfig {
 
     @Bean
-    TenantCache tenantCache(RedisConnectionFactory connectionFactory) {
-        // Dedicated template: all serializers are UTF-8 strings; transaction participation is disabled.
-        // Do not inject a generic RedisTemplate with Java object serialization or external mutable settings.
-        StringRedisTemplate template = new StringRedisTemplate(connectionFactory);
-        template.setEnableTransactionSupport(false);
-        return new RedisTenantCache(template);
+    TenantCache tenantCache(ScopedRedisConnections connections) {
+        return new RedisTenantCache(tenant -> {
+            var template=new StringRedisTemplate(connections.connection("tenant_"+tenant));
+            template.setEnableTransactionSupport(false);
+            return template;
+        });
     }
 }

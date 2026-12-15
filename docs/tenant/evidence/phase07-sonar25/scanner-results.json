@@ -1,0 +1,20 @@
+{
+  "schema": "phase07.sonar25.scanner.v1",
+  "trivy_version": "0.76.2",
+  "jar_dependencies": 115,
+  "strict_inventory_validation": "PASS",
+  "jar_high_critical_findings": 0,
+  "filesystem_high_critical_findings": 0,
+  "config_high_critical_findings": 0,
+  "dependency_bytes_equal_accepted_artifact": true,
+  "jar_report_sha256": "572d9dd0627d62bc26cda5c6e430840b8aab7e210d04a50809473a344fc8699f",
+  "filesystem_report_sha256": "76002c627406824145ab3a982918a47e0ed461bd6dcbb6a91cd944ee21d47bf8",
+  "gitleaks_head_history": {
+    "commits": 25,
+    "findings": 0
+  },
+  "gitleaks_final_prospective": {
+    "files": 63,
+    "findings": 0
+  }
+}

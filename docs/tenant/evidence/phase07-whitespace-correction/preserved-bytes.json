@@ -1,0 +1,810 @@
+[
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/launch20-two-companies-companies-2.txt",
+    "sha256": "e494acbf77789d259edfdbc7c0e9ea5baf62183d45eca834400f9b3515103c11"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/artifact-audit.txt",
+    "sha256": "00c08c71cbb7ccc40ec47ac4993a47f92fc1080d0520f76bd5b26efd1dedfbae"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/launch20-two-companies-companies-2-resources.csv",
+    "sha256": "7a814da8607d7cedd9c6930c853f8934b68fec9f2122d37298e1d0442aecc726"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/applied-source-preservation-final.txt",
+    "sha256": "637ef8738ed7b25a20a4c887aa5d6b70a905ce734aaa90c15a22442150c043e4"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/launch20-two-companies-cleanup.marker",
+    "sha256": "abf2654cc504453274cfb4e3f57f8e714c8b00d48d14e3893f8867b1642d241f"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/launch20-twenty-companies-companies-20.txt",
+    "sha256": "cf1ede08ff09555e4649e1e51c62eb9236931ffa1b0d98f4a7e3b197ed5f6b94"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/launch20-twenty-companies-companies-20-resources.csv",
+    "sha256": "dbe59698187547bb0d2b8544e88617794d283fbfc7d7b21cc4d2550e07482cde"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/launch20-twenty-companies-cleanup.marker",
+    "sha256": "abf2654cc504453274cfb4e3f57f8e714c8b00d48d14e3893f8867b1642d241f"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/interrupted-fixture-cleanup-state.txt",
+    "sha256": "6375b8a75f8aa31d6f059108e67d8eeca8d7d92135e80698a9a7e5b967a8611d"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/integrated-test-scope-audit.json",
+    "sha256": "14d6f1f4310826ea65e6d15fd473c41c70ee4d55606b7ee2193ac8527d1401d0"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/integrated-maven-summary.txt",
+    "sha256": "a8d3242335961a0586170da62687cd96614f5785ca4f1b86b8e4c29861d926da"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/installed-policy-final.txt",
+    "sha256": "54c04e60e4ea716d5912c01cb5a8e40505368310c0f0922b51c8995ba648ff47"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/gitleaks-result.json",
+    "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/execution-boundary-pass.txt",
+    "sha256": "7c2bca53a67b8bd9553c40bed4596c64ee2effbf93072a5f4a5944a6f1c7632b"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/execution-boundary-initial-failure.txt",
+    "sha256": "487c88be275b0d6676f2fe0e6f160bed1b1734d2388ac660c6357ec0533b03a6"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/current-source-hashes.json",
+    "sha256": "b1787b41be00d3d9a6887b2773c567e8c69add928fc0f58283f2f473ef7199f3"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/boundary-assertion-equivalence.txt",
+    "sha256": "d5bc36df36e4d65dbafdf3ea90c4d8138ffb3f04f0f9ac7eeaf5a5e1107f6ad5"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/postflight-state.txt",
+    "sha256": "6375b8a75f8aa31d6f059108e67d8eeca8d7d92135e80698a9a7e5b967a8611d"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/postflight-extra-state.txt",
+    "sha256": "a893b176233e74f7064d8db025ff5e5aba0de34762352682b63835ae06db42c0"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/owner-stage-paths.txt",
+    "sha256": "8875280eea656a672a2a987fb0c55bf74858e38609f419ec9e577fda23c24e2a"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/owner-scope-approval.json",
+    "sha256": "76db0af309b9be3cbc7aa75b069f6a6559e3778e719ac7415650a6a09d6b21c2"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/owner-git-commands.sh",
+    "sha256": "bda92e549b39df045d1ef9c8c55a8cc3dd649fce24e1011045684f3845d8a6e7"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/migration-history-resume.txt",
+    "sha256": "3436de6fa9a7de57636fde279d80b5b429ed0054f7707099c2e3a0a91b00aff9"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/migration-history-before.txt",
+    "sha256": "3436de6fa9a7de57636fde279d80b5b429ed0054f7707099c2e3a0a91b00aff9"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/migration-history-after.txt",
+    "sha256": "3436de6fa9a7de57636fde279d80b5b429ed0054f7707099c2e3a0a91b00aff9"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/redis-readiness.txt",
+    "sha256": "a8a1f3a0bcbd8461c47e4f9ae2babc78fc599baa8f72e7f19eb5eac3fae55ba8"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/redis-preserved-material-checks.txt",
+    "sha256": "b7abd60b4b2a6a267027c99c90ac974bc3c42eac24ab19d0f80bc88e82fb2aee"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/redis-material-final-checks.txt",
+    "sha256": "b7abd60b4b2a6a267027c99c90ac974bc3c42eac24ab19d0f80bc88e82fb2aee"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/secret-scan-summary.txt",
+    "sha256": "212259f65953b9b16248c974ab03d057e098bddaad9dcc60d1727ee0647b138b"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/preserved-capacity-hashes.json",
+    "sha256": "881c614469fd5b102519a9faccd3aa9a428ba9a4f71e611f9a4e8e274fa8c772"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/verification-summary.txt",
+    "sha256": "efdb20864bceb4991ae7e9a358289563c1d8daae88ba5687a7852230deaa730f"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-launch-closure/report.json",
+    "sha256": "019d53c37c508eab234148c1fb07194380a6a18e5205adf73b010343754486e4"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V25__administrator_cryptographic_ceremonies.sql",
+    "sha256": "773eb06c480581bd521fb3cf155567df7126d1b4cd5d979c318f8c09f1d3878b"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V24__harden_policy_approval_and_bootstrap.sql",
+    "sha256": "ce30c28f250435a0274c5d4c1e1e15591c3d5a9386937639f5a0fd9a9eee260a"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V23__registration_policy_independent_dual_approval.sql",
+    "sha256": "bfb46b4b18694866bdff3567dd77caf276b414d6f68d32b223d73b395a0c6b29"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V22__bind_platform_admin_login_credentials.sql",
+    "sha256": "78024dc4fe6e1bbe56856b23c823a08a0d5a6d93c7d83c2c060988d2dab6c086"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V21__platform_administrator_login_challenges.sql",
+    "sha256": "985284ca3a346d09dc95ccdb9e235ede59628dbfea26ae1b458538bd2262c29f"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V20__platform_administrator_bootstrap_enrollment_sessions_policy.sql",
+    "sha256": "cee4811d220df066d4b25f32e9be9ced33e4a75f69b53a28b07c7f46f07115b3"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V1__create_platform_schema.sql",
+    "sha256": "2d51e6e0974528f6908eaff8200ee2a4b74c893fa3f0b5d63de86070ea84bc59"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V19__bound_customer_support_to_current_membership.sql",
+    "sha256": "3b7576247ea693ad5083bf6d949c95f32303ebd01cee476f5744bef023c4b89d"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V18__harden_stage06_support_authorization.sql",
+    "sha256": "472e17e85c6b155fd9bf181484cd823dfcbde351b9ceab31589a5e35eb3c958c"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V17__secure_stage06_mutations.sql",
+    "sha256": "134941ef3d970729dcead0c923a300c3d2c14416817f5e73908ec8702f84fdd5"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V16__operational_management_support_notifications_announcements.sql",
+    "sha256": "beab35f3fc10f19a92845b309c11bd3c3ac455614c26ac51c28462cd561c969a"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V15__membership_lifecycle_and_invitations.sql",
+    "sha256": "80b85619abbfbb0560bf37ceedb7680ce2d8c856e77a8ec3df73506c7ef93268"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V14__product_catalog_and_versioned_plans.sql",
+    "sha256": "4f69ea5fdb3bffb33b0515bf765da9be71a32a40c018a8ae7887e57866708171"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V13__bind_registration_snapshot_to_policy_history.sql",
+    "sha256": "bc48095122492c7eb0c001bfdca703e231640c8f817135e375fa60a45c6953b9"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V12__require_verification_delivery_for_customer_registration.sql",
+    "sha256": "f116d1148252d3736fbb6b99b40c9657ecf546b407c8564f630ca4412054300c"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V11__customer_registration_lifecycle_and_company_foundation.sql",
+    "sha256": "bf42c2d90c159563a529557b2811b45af02843e20143828ccb463b47ed763e2d"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V10__platform_admin_authenticator_trust.sql",
+    "sha256": "639c25d2001b8beb225836d4ad1665295fdf43fd256f01beca27df1b9b3c8896"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V3__mfa_and_account_protection.sql",
+    "sha256": "53dedf679dbb2081cb1276662476fba4602cb017da862c929bd31c2f76e12b7c"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V26__billing_readiness_evidence_and_activation_fence.sql",
+    "sha256": "1cc207f5735db7fb5b6d5a80d659d574790e62e1a576de1e095f4a30d3270761"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V39__credential_nonce_and_tenant_connection_admission.sql",
+    "sha256": "75e47b2eed9c6b28365ce421ab29f077df74d39fe073f7ad2afe72916fd0bb55"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V38__central_runtime_compatibility.sql",
+    "sha256": "6079b22b0904e233ac8a73a3d20a14790684d01c8be016c491d7a13a7d944204"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V37__billing_administration_audit.sql",
+    "sha256": "a08606bcc6d317a4f16ed3b5e480bacd3c898d6e519dbd84342d2f4c3db1e685"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V36__platform_billing_permissions.sql",
+    "sha256": "319021bf9aaedb6c904ffcd762e950e0fdc5c491ebe4be97fb11b082c78aaa5b"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V35__subscription_audit_target_width.sql",
+    "sha256": "bb724ff6a689e9c6abcca89af4e957f3c7b27a96cdef1abd1c77120d417394d6"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V34__authoritative_subscription_access.sql",
+    "sha256": "ed3f148bd49db3ff14fcae6bcc1bef5528f6f2bb95fc1d57f26b389630fd37a5"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V33__billing_simulator_audit_actions.sql",
+    "sha256": "d8aa8bdd199a93819080e8ae0d5b851082230c72a68ac4db359511306ef02bb1"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V32__align_mfa_token_membership_status.sql",
+    "sha256": "c38ce4d0a5906d527a0638be68ad2a80fb6ba9b3bd63474e3b4e3ae5bb19a9c3"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V31__catalogue_result_contract_and_step_up_publication.sql",
+    "sha256": "90a4d2da7f4046f007ac04cf2c5d7c9b9a7a46e83212eefe3f0e1ced332c16a5"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V30__allow_entitlement_independent_billing_sessions.sql",
+    "sha256": "4c8207df9c807dc17cd0f80edc680ed1e1ffbd96c83e86fd2226a7906a925a2b"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V25__central_runtime_compatibility.sql",
+    "sha256": "d800ba9fe6c9800951dbadbc3f24f9ca5b9ae12503091f63213c847cf6bd61eb"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V24__evidence_bound_case_resolution.sql",
+    "sha256": "d1c08c2caaaf2b36fc2b129be2af7bdc749db82b8834ffb2333ad1ca46332c55"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V23__investigate_verified_capture_reconciliation.sql",
+    "sha256": "2ec25de6cb69b4369ec3e542e6918c1939741c8dd8ea63ae38bf755e8e0c43d1"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V22__preserve_refund_observations.sql",
+    "sha256": "25411c76581a6d532ea2c14633a7d60007a0154797973305c691e425c539af95"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V21__administration_audit_and_refund_conflict_checks.sql",
+    "sha256": "4bbe4336ac0f34b316d5503e15126eea96ce189005bf0028920bb755da342694"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V20__billing_administration_and_refunds.sql",
+    "sha256": "651c0c6d5456d420dc932f40064204b825c0258afddf242fff1c5eb870208ff2"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V1__create_billing_schema.sql",
+    "sha256": "d660164935f6c1f19f8595cdb72198a5a9480b71e8534617c6d8ed3111906eab"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V19__current_provisioning_eligibility.sql",
+    "sha256": "4484951c6f56806cbb43ab6f183ff8027e7f191cdd59225bd7ee1b4a5d4ac7c1"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V18__catalogue_limit_entitlement_decisions.sql",
+    "sha256": "ab9747a0ab21864f4ad75f197f15a3d968a8e93a8e6c673a03eecff2500a44db"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V17__durable_verified_payment_eligibility.sql",
+    "sha256": "9d8dbe0c32727206cf9cd52c080b8113ad8cd0ab7bcf7488b0535b3b84423847"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V16__subscriptions_periods_and_provisioning_contract.sql",
+    "sha256": "d74316808ffb148e52343439505c2f9ca7ba7b2ce08dcacf016065d7aa14ceb7"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V15__revalidate_payhere_discovery_clock_and_leases.sql",
+    "sha256": "723da21563198a4d8eed559d6cd0fbdf179d30e2180b3f9682502e792a84db51"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V14__payhere_retrieval_and_reconciliation.sql",
+    "sha256": "7e5aa1aaea24ae241a06dc3684833bac76abe8218192e32b0c26ee494d8aa5d6"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V13__payhere_sandbox_checkout_and_notifications.sql",
+    "sha256": "dae76a776309ace6aca05eeb798987aaeade6669d36d87e63785128ef07c108f"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V12__materialize_payment_event_claim_candidates.sql",
+    "sha256": "03d11cf200a06194de992513f8d4c20133c635796b55057cb0b3128d8d917f5d"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V11__bind_payment_event_receipts_to_attempts.sql",
+    "sha256": "bd1a061748e0276e3607f6d5fc2f8590e33a36f3b5c51ca5cd5c559cc92437d5"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V10__qualify_payment_attempt_number.sql",
+    "sha256": "9c130cb12f9a8c936a059153fb3c55ac16905e5f97df0b6fb5332877224ba8e7"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V34__attested_worker_backend_identity.sql",
+    "sha256": "188fcb7d27ea87a6b29894146484b0e89d111881dc2ee78ac9d121d6a5758b5c"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V33__atomic_tenant_activation.sql",
+    "sha256": "3dab868a73e7f38b98ee5d05661eaf301915df440fc539df5140fff7e55e4542"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V32__billing_review_period_readiness_selection.sql",
+    "sha256": "342e4af4ca689bc45707dcf3888d601ba7af3d5ec56ca653e7c2ddf2f0ad0682"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V31__billing_readiness_claim_and_lock_fence.sql",
+    "sha256": "e77ad35fbad83bda0209de903931ed3567d5420c17b1e89f376721110f349e71"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V30__billing_readiness_row_alias_correction.sql",
+    "sha256": "06060fc7fa9c99007818e66a1d9b401f313f935e16cccd9e9647120e1a6e1e65"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V2__billing_orders_and_idempotency.sql",
+    "sha256": "5ae30cc960162e82c64eb661d8766879390d42d99430d617f5efe92ea6111edf"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V29__billing_readiness_profile_alias_correction.sql",
+    "sha256": "db274deb182ba42fdd7580f112c220ddbdcbaccb09e6681edb56f39682306296"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V28__billing_readiness_failure_fence.sql",
+    "sha256": "5a75e6f00ff643f1fd86dbc82ab6668fec57b9b3cf2f0ed13ccedfb2438645d4"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V27__billing_readiness_generation_fence.sql",
+    "sha256": "364af68267d892c7b9708ab4ed0a5198e1762f488bd94f64680c177422950284"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V5__allow_locked_authorization_in_order_reads.sql",
+    "sha256": "908f8b20b2a8611718fb8c187bada5e80135bec8274830276b0bbc31431f694d"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V4__commit_expired_order_cancellation_outcomes.sql",
+    "sha256": "03f754f534f7e7a1005b95b799d279df6906484a78f7ebc7064dd8a1ba468890"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V3__billing_order_idempotency_reservation.sql",
+    "sha256": "d4b5cebd4ba890b2703abca70a9b148541d5a4fbe51d25382fb0ca7493b4f881"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V35__bind_activation_evidence_to_execution_uuid.sql",
+    "sha256": "b3300babcf926bf8df48b4af76b3635ec5df3c148f5800279fbfe4de0a6f53a1"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V7__fix_create_order_feature_snapshot_coalesce.sql",
+    "sha256": "18b655cf932e34b6a2a3b7c460bcc3ecc5776717abd52ac081825596535dc957"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V6__cast_order_read_results_to_text.sql",
+    "sha256": "fcc0e9ab4b779d89f7b9266702472d242046c26fd92454b5e25116698bec6564"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V8__simulated_payment_attempts_and_event_inbox.sql",
+    "sha256": "93f6f0f4590b3b6d43fa34bda6228f9ec5f5116ffa6bd8af3d450fcc8d935107"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/billing/V9__fix_payment_event_claim_ordering.sql",
+    "sha256": "b1547a4045ba2dd76217e8d1a8d509491e602108483715656b78ce6f70f73e16"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V27__administrator_enrollment_authorization.sql",
+    "sha256": "ba8290c7a0e03f7e87d0d6ba8f9f030743683c6542b68734360886aec7c4969c"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V26__administrator_session_timestamp_consistency.sql",
+    "sha256": "8d60c0895ea0087cc1a88d15e273a0c468c2b44ecb64650efe033141eba26d42"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V28__persist_verified_administrator_registration_evidence.sql",
+    "sha256": "2814b88ab87d71b4b0f9fbb2386001a44e087ec2077c860609ee0bb1f4851fd0"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V29__billing_order_authorization_and_audit.sql",
+    "sha256": "83fd4fd309a1195e6f1369c3578a91838f2e3f903a63582aa0c328a835efda24"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V47__absolute_migration_step_budget.sql",
+    "sha256": "e3ab97c474f234c180b28bd5151625788df13dd546e3fae877397cece307f191"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V46__downstream_migration_execution_fence.sql",
+    "sha256": "d684b2587b2d7608d573d01253ad8c2cfe94f497743c67959b34ee37c4cf290f"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V45__release_ephemeral_tenant_contexts.sql",
+    "sha256": "74f50057a50703d18dca03aee76ed8cc105184b58daf57b40f8812afedf6629c"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V44__tenant_assurance_commit_fence.sql",
+    "sha256": "1f81cb9862bff2a5f506ed95d980333502c90aa24e0c47b62523ce3ee94af41a"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V43__current_tenant_context_and_renewal_locks.sql",
+    "sha256": "f5b256c8ace9987fafa20e96dd1bdb594d8b006101b7e500364d1881aedeaa9c"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V42__tenant_transaction_authority_and_routes.sql",
+    "sha256": "b0ccc3539e6caa85a164b9c62c4b778a50a5e9e72543e2155730ce3c5e0cfb0c"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V41__durable_provisioning_and_activation_metadata.sql",
+    "sha256": "949c2926d51252463f31f8fbee7ba7502b9a9d4d6c8ac9c7675fa6b0808a45ac"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V40__tenant_registry_and_initialization_contracts.sql",
+    "sha256": "f958c4b60e61de6a14223b8ed12acd25104111e80aa3c011fca6103b6101562d"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V6__authorization_audit_correlation.sql",
+    "sha256": "f89c6ec7e7887b2511568177fd20c0272ee51a4519ff7ff69d8f5c481e64d020"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V5__authorization_step_up_approval_audit.sql",
+    "sha256": "c9671974463034b94a4cc88804ba64f3e64326d3df6d04f6d7b3ccce306ad035"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V4__mfa_lock_and_webauthn_options.sql",
+    "sha256": "ecab73dd81c9273764b30ce794cb1c64293596474bfc71b3a54b92b633d0e6bd"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V48__bounded_tenant_generation_capacity.sql",
+    "sha256": "4dcf43096a66c10b5e86f6731e89af4a4526097e2f98fc39a76dc86ebe05cce9"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V8__platform_authorization_and_role_assignment.sql",
+    "sha256": "88d7cf581806be91a275a094a88a04419838bc6e221bbfef1c0fdbebd0213ca9"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V7__expire_dual_approval_on_consumption.sql",
+    "sha256": "1e66fad29829cb03cb9e4674692fbd6e951aa273967875fde9b87ea7ac28d421"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V9__bind_authorization_operations_and_retire_obsolete_functions.sql",
+    "sha256": "1c81dc4bcedca360aa2e7a9c1038f825d6bb96eb841d0cc1fd027ca2da5f6a50"
+  },
+  {
+    "path": "Backend/src/main/resources/db/migration/platform/V2__authentication_foundation.sql",
+    "sha256": "669073d18a9a97363b06adb99d19721eb46062da2f3c7ef86d2c6bbc6732977d"
+  },
+  {
+    "path": "Backend/src/main/resources/db/tenant-migration/foundation/V1__tenant_resource_manifest.sql",
+    "sha256": "7d80baded653c7e1a15fc58c252f73733fd74d81fadeb65de87a1551a94472fd"
+  },
+  {
+    "path": "Backend/src/main/resources/db/tenant-migration/foundation/V2__tenant_activation_contract.sql",
+    "sha256": "07c12eb265d171a3f832d5355e3c633aa56ef97afab06caa56f51c515c0e6b3b"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/preflight-state.txt",
+    "sha256": "faa4f5583dc975bce5fb40d9b92166ef77f3e94b66e335ce007614a81b12d489"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/postflight-state.txt",
+    "sha256": "6375b8a75f8aa31d6f059108e67d8eeca8d7d92135e80698a9a7e5b967a8611d"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/report.json",
+    "sha256": "29c59beb7fecc2c8d190969af022c386a92579ccce1051492486a44c408b7619"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-15/companies-1.txt",
+    "sha256": "9da2efb7550ea13fcfe1c867cd4cf0ba7a08fc2900286dd0ed4a5cd4303efd32"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-15/companies-1-resources.csv",
+    "sha256": "eb7895ce59d8261707b8bd7f96707deb1e700d28a75fc41e3f128131ae084ea6"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-15/cleanup.marker",
+    "sha256": "abf2654cc504453274cfb4e3f57f8e714c8b00d48d14e3893f8867b1642d241f"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-40-sustained/companies-10.txt",
+    "sha256": "8e4360d0757a6c3632dc592cf9ddd630cbba3cb60cd1752cf8d93670816173e1"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-40-sustained/companies-10-resources.csv",
+    "sha256": "979d9b29b033d9675d3b80e01974cc3feeba1c47061272c3454ea1f09f7c3b8c"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-40-sustained/cleanup.marker",
+    "sha256": "abf2654cc504453274cfb4e3f57f8e714c8b00d48d14e3893f8867b1642d241f"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-50/companies-10-resources.csv",
+    "sha256": "ebeffb01919d4a6b08888b3f8f3e3f2fd2a5d0b726c6711ac32d7255f07c1124"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-50/cleanup.marker",
+    "sha256": "abf2654cc504453274cfb4e3f57f8e714c8b00d48d14e3893f8867b1642d241f"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-50/companies-10.txt",
+    "sha256": "8a133413a4078b8eb658785fff81fea396e94cf3cfe9cab027bbc2319bcf76d2"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-75/companies-10-resources.csv",
+    "sha256": "b49d27839d22deac146a7c935ab8bf33c3c1a5b88368ef7ae2ac2e413a5d56fc"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-75/cleanup.marker",
+    "sha256": "abf2654cc504453274cfb4e3f57f8e714c8b00d48d14e3893f8867b1642d241f"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-75/companies-10.txt",
+    "sha256": "63afbd9b2fe3e69b24bfbda342b7c3b6b246873a03cef115c6bd5401c2a095d7"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-30/companies-10.txt",
+    "sha256": "c9716b8e2dbbc8380ddf961b981ef775a807ac6ac94333df429c9454e0a82293"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-30/companies-10-resources.csv",
+    "sha256": "9ed898f77992d18f5b741b7795836f4292b6816204064819546fe452f0423f8c"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-30/cleanup.marker",
+    "sha256": "abf2654cc504453274cfb4e3f57f8e714c8b00d48d14e3893f8867b1642d241f"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-75-failure-confirm/companies-1.txt",
+    "sha256": "0bd8e83ea249a48d407091ac48ad5243fcda2641076dffaca8e3e32e0f38ad79"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-75-failure-confirm/companies-1-resources.csv",
+    "sha256": "ee1fddc72097f5c3f10667f443c143a41baf3c633bf113a384e3ec80d536f53d"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-75-failure-confirm/cleanup.marker",
+    "sha256": "abf2654cc504453274cfb4e3f57f8e714c8b00d48d14e3893f8867b1642d241f"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-40/companies-10.txt",
+    "sha256": "4561b0ead0f72b314bda269c90d602e0e8872c0a064b38847314d744ecb3dcfe"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-40/companies-10-resources.csv",
+    "sha256": "74f6a648d92b8506d3c96ec17352f40a757afa21a6c6d673164dca76f0c6ce83"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-40/cleanup.marker",
+    "sha256": "abf2654cc504453274cfb4e3f57f8e714c8b00d48d14e3893f8867b1642d241f"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-15/companies-10.txt",
+    "sha256": "1d1178179b0e2cc6e39fd72b7c98365c9526a22aa8842a1cba7cb8d3515a5e56"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/instrumentation/run-sustained.sh",
+    "sha256": "44a5e70be77766e94ab113afc9ffc9229ab35a7d84e9783aa921a18d406393b0"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-15/companies-10-resources.csv",
+    "sha256": "7a8c84bf9873f0496db3b901b6e46f96647834ef5cb5a2975da22e17cd8aaa60"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-15/cleanup.marker",
+    "sha256": "abf2654cc504453274cfb4e3f57f8e714c8b00d48d14e3893f8867b1642d241f"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-50-sustained/companies-10.txt",
+    "sha256": "78419a038aa15ce3407861d993bf316b09ed534a2fbf7d05f6b9a89a5b7c1f77"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-50-sustained/companies-10-resources.csv",
+    "sha256": "d9d580d5a29c76ea9460d0ec7ae6581f75280d34b1e9c7f785c6d7e5b5a7e60d"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-50-sustained/cleanup.marker",
+    "sha256": "abf2654cc504453274cfb4e3f57f8e714c8b00d48d14e3893f8867b1642d241f"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-5/companies-5-resources.csv",
+    "sha256": "659331aa0e1f7bbc246faf62def1d6dfe3a6ea5a929495e9f60bd32dd236bdda"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-5/cleanup.marker",
+    "sha256": "abf2654cc504453274cfb4e3f57f8e714c8b00d48d14e3893f8867b1642d241f"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-5/companies-5.txt",
+    "sha256": "e576f769517d680f2ec68cf72f7ca477c3ed231818025cab5a2368bbc71b172e"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/instrumentation/run-short.sh",
+    "sha256": "8ba97a36e8ec4a713de8389e4aa76863943b12e182f6de5275c79bb6406fc7e4"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/instrumentation/progressive.mjs",
+    "sha256": "30b1429155716249ef812d6f13a371a63b120c57c70c56dc09f5879bb48c0b65"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/instrumentation/Phase07DiscoveryMetrics.java",
+    "sha256": "c78cd08efd871725eb1171aaa41173f01c62741b62a208848c8813fd74e622a2"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/instrumentation/Phase07Capacity-sustained.java.txt",
+    "sha256": "8935bd9c156a02eada5ca8920ee90d31eb88af3559598ee890b43b952a354614"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/instrumentation/Phase07Capacity-short.java.txt",
+    "sha256": "bee06d627b9d6dbc0d200ba25b02c9ef3521c03395aeb17e7810d9946fd021b1"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/instrumentation/observation.patch",
+    "sha256": "3672620721e45ac32b68e35036a8df7f16fef9d3be79e6469dff8e9f06fb1620"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/instrumentation/manifest.json",
+    "sha256": "4fa296d422bea6c048a2f5965390128d80f0f95eeec805acf9028dd1b877418a"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-10/companies-1.txt",
+    "sha256": "00aee53f042302f3d21178c9413533af583df20f62841178ca8bd2baa8b19acc"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/instrumentation/host-observe.mjs",
+    "sha256": "c77fa6ad9c93d52fd71c0c284e4b1745f781a83253acbd3693a5116d8f4f0c78"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/instrumentation/confirm-distributed.mjs",
+    "sha256": "f518a7a9327cbc9aba0c9dca93ab5ab89f853fa57aa5b40413a63140d5796856"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/installed-policy.txt",
+    "sha256": "54c04e60e4ea716d5912c01cb5a8e40505368310c0f0922b51c8995ba648ff47"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/host-safety.jsonl",
+    "sha256": "d0bfcf0295dd1185b0f6be2e2d125d86699311476b1d1184085a09e87dea90dc"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/host-safety-40.jsonl",
+    "sha256": "3bdf0c64568a5bf0d55e7cd54eb39faa15cd64c94506ac15570055f702affdb7"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-10/cleanup.marker",
+    "sha256": "abf2654cc504453274cfb4e3f57f8e714c8b00d48d14e3893f8867b1642d241f"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-10/companies-1-resources.csv",
+    "sha256": "04295b13ddb4c06e512f41acc0e92d7717c475705cf524a3ecb491900ef87a84"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-30/companies-1.txt",
+    "sha256": "445bcd7cbc9b7468e31809ab29e4e49e9fb73ca58794d3aed469af779e12bf5f"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-30/companies-1-resources.csv",
+    "sha256": "2db09a5e9dd4d09cb8640e83724b4739f999b2b68f0386802f47863e1a4040aa"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-30/cleanup.marker",
+    "sha256": "abf2654cc504453274cfb4e3f57f8e714c8b00d48d14e3893f8867b1642d241f"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-40/companies-1-resources.csv",
+    "sha256": "bdc7930a78506c08f7ad899e51413e9bb729cc29bda53a7dff9c5bb273c17d5e"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-40/cleanup.marker",
+    "sha256": "abf2654cc504453274cfb4e3f57f8e714c8b00d48d14e3893f8867b1642d241f"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-40/companies-1.txt",
+    "sha256": "217ee927117795661555f6218b29b25f93034a6a0cf3e6f1d2f95651e1be6b83"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-50/companies-1-resources.csv",
+    "sha256": "d90e30713efe54afd948c11fc0aa1edcde3e0b16cd27e8dfd8b34112089131c4"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-50/cleanup.marker",
+    "sha256": "abf2654cc504453274cfb4e3f57f8e714c8b00d48d14e3893f8867b1642d241f"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-50/companies-1.txt",
+    "sha256": "fe0540af609c24e72b89e7ad6ce727bf761450bd29fb6f4147712501f67c44ee"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-75/companies-1-resources.csv",
+    "sha256": "30b425ff438cc44925bf8cc842dcc01d9786ca13192f768d5c6db8f5a272a28a"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-75/cleanup.marker",
+    "sha256": "abf2654cc504453274cfb4e3f57f8e714c8b00d48d14e3893f8867b1642d241f"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-75/companies-1.txt",
+    "sha256": "e618bb282cff19923349c47f7806c420b31ab4ad759f473349d620cd00e78761"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-25/companies-10-resources.csv",
+    "sha256": "cd68372d09218958f0c99f59f97710e0651ae0acf291da4fd8fdd5061c8feae7"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-25/cleanup.marker",
+    "sha256": "abf2654cc504453274cfb4e3f57f8e714c8b00d48d14e3893f8867b1642d241f"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-25/companies-10.txt",
+    "sha256": "807820f113d0363aa75c7265d35dbd7e2881f679972f220c6bea20fe3e7b396e"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-5/companies-1-resources.csv",
+    "sha256": "401c60c251cdd1036bb3bab0d44676f346c4994162ed67a3964208e920259e5f"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-5/cleanup.marker",
+    "sha256": "abf2654cc504453274cfb4e3f57f8e714c8b00d48d14e3893f8867b1642d241f"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-5/companies-1.txt",
+    "sha256": "fc32b8af01844f66ef4761a2f81df44fb132f80aab214616c0b47439d9f506fe"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-20/companies-1-resources.csv",
+    "sha256": "2c62c2da13a1b59899ad22dee22b19c0b214526310bf43b69001195b12e9639f"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-20/cleanup.marker",
+    "sha256": "abf2654cc504453274cfb4e3f57f8e714c8b00d48d14e3893f8867b1642d241f"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-25/companies-1-resources.csv",
+    "sha256": "e1ddb0a2aa8b3f1e471e7095198999204585bd10f3f0ca5c00cf199f3bd19202"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-25/cleanup.marker",
+    "sha256": "abf2654cc504453274cfb4e3f57f8e714c8b00d48d14e3893f8867b1642d241f"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-25/companies-1.txt",
+    "sha256": "677305c56bbd92e3a50a7655c83cc0158df01016b4502cf7a56b2fe3da0ad58a"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-20/companies-1.txt",
+    "sha256": "062a75e53e99fecb46d2f1d86962959776e9600e5d28cb2b8341e1b47caa05f9"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-10/companies-10-resources.csv",
+    "sha256": "4c98ee3c6215db80820093656fa5c7ee07138ebb3ed2938f9d917e6aa491b5a2"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-10/cleanup.marker",
+    "sha256": "abf2654cc504453274cfb4e3f57f8e714c8b00d48d14e3893f8867b1642d241f"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-10/companies-10.txt",
+    "sha256": "f8b44f370fde2535507ba525738654b0090533364c91c579c0c786224705b7f3"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-20/companies-10-resources.csv",
+    "sha256": "40f91a96181bcf6112897e38f6b1a112ac0753ea0cfb4d4b617c8b1b86e3af60"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-20/cleanup.marker",
+    "sha256": "abf2654cc504453274cfb4e3f57f8e714c8b00d48d14e3893f8867b1642d241f"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-20/companies-10.txt",
+    "sha256": "b8b81cc50ae992c60fdcde86b85e13439b48d7e00ae967022c5a8539e4247322"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-75-failure-confirm/companies-10-resources.csv",
+    "sha256": "af8a9c7251292b9bcab76aa4fa61fd859a3280c110fa3dbb9441abf2a102a314"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-75-failure-confirm/cleanup.marker",
+    "sha256": "abf2654cc504453274cfb4e3f57f8e714c8b00d48d14e3893f8867b1642d241f"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/distributed-75-failure-confirm/companies-10.txt",
+    "sha256": "44e6910dabae23c69726b96d78ed37069ea975f91d166858e9a8ef8a460e6f6d"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-50-failure-confirm/companies-1-resources.csv",
+    "sha256": "3db3f2b4188408f5f655f587d1f16c7f02765b93e60e88dcf8871c3534821b1d"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-50-failure-confirm/cleanup.marker",
+    "sha256": "abf2654cc504453274cfb4e3f57f8e714c8b00d48d14e3893f8867b1642d241f"
+  },
+  {
+    "path": "docs/tenant/evidence/phase07-local-capacity/single-50-failure-confirm/companies-1.txt",
+    "sha256": "b05491ccbafa9e0c38c00c88bb81478e8b1106a5a519c3adf1ed83a6672aa26a"
+  }
+]

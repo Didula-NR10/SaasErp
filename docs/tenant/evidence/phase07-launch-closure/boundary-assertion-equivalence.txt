@@ -1,0 +1,2 @@
+PASS: diagnostic verifier differs only by private failure-log retention in cleanup. Every original check, assertion, runtime allowlist and credential cleanup is byte-identical.
+Initial startup failure retained; unchanged complete recheck passed; initial cause was not reproduced.

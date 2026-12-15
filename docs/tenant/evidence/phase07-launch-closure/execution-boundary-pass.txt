@@ -1,0 +1,1 @@
+PASS: separate uid; compatible web started; privileged files denied; invalid/conflicting modes rejected; no Flyway; clean environment and logs

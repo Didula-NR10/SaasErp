@@ -1,4 +1,5 @@
 import './security-ci.test.mjs';
+import './phase07-ci.test.mjs';
 import './frontend-auth-coverage.test.mjs';
 import test from 'node:test';
 // Include browser-state regressions in the existing CI test/LCOV entrypoint.
@@ -20,6 +21,7 @@ const pins={
  'actions/setup-java':'b6effb05e454b25005698d916606bdc6ffcbf961',
  'actions/setup-node':'249970729cb0ef3589644e2896645e5dc5ba9c38',
  'actions/cache/restore':'0057852bfaa89a56745cba8c7296529d2fc39830',
+ 'actions/upload-artifact':'ea165f8d65b6e75b540449e92b4886f43607fa02',
  'actions/cache/save':'0057852bfaa89a56745cba8c7296529d2fc39830',
  'SonarSource/sonarqube-scan-action':'70bad232163b09d998ea0707ee80c0ec80798c16',
 };
@@ -29,7 +31,7 @@ test('all and only reviewed CI workflows use independently verified immutable Ac
  for(const name of workflows)for(const match of read('.github/workflows/'+name).matchAll(/uses:\s*([^@\s]+)@([^\s]+)/g)){
   assert.match(match[2],/^[a-f0-9]{40}$/);assert.equal(match[2],pins[match[1]],match[1]);total++;
  }
- assert.equal(total,10);
+ assert.equal(total,13);
 });
 test('CI remains read-only and has no production deployment or unsafe PR trigger',()=>{
  for(const name of workflows){const text=read('.github/workflows/'+name);
@@ -41,9 +43,14 @@ test('CI remains read-only and has no production deployment or unsafe PR trigger
 });
 test('backend preserves bootstrap, clean certificates and full tests with bounded headroom',()=>{
  const text=read('.github/workflows/backend-ci.yml');
- assert.match(text,/timeout-minutes: 25/);assert.match(text,/Build and run tests\n        timeout-minutes: 20\n        run: mvn -B -ntp verify/);
+ // Preserve main's timed verify-step contract with Stage 02B's multiline secret sourcing.
+ const buildStep=text.match(/- name: Build and run tests\n([\s\S]*?)(?=\n      - name:|$)/)?.[1];
+ assert.ok(buildStep);assert.match(buildStep,/timeout-minutes: 20/);
+ assert.ok(text.includes("name: Setup Node 22 for CI guards and LCOV"));assert.ok(text.includes("node-version: '22'"));
+ assert.match(buildStep,/^\s+node \.\.\/\.github\/scripts\/verify-phase07-ci\.mjs$/m);
+ assert.ok(text.includes("timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && inputs.verification_scope == 'expansion' && 90 || 25 }}"));assert.ok(buildStep.includes('source "$RUNNER_TEMP/hich-migration.env"'));
  assert.ok(text.indexOf('mvn -B -ntp clean')<text.indexOf('generate-admin-test-authenticator-certificates.sh'));
- assert.ok(text.indexOf('generate-admin-test-authenticator-certificates.sh')<text.indexOf('run: mvn -B -ntp verify'));
+ assert.ok(text.indexOf('generate-admin-test-authenticator-certificates.sh')<text.indexOf('          node ../.github/scripts/verify-phase07-ci.mjs'));
  for(const item of ['00_create_roles.sql','02_configure_hich_erp_test.sql','04_create_test_tenant_fixtures.sql','--baseline-central-v1'])assert.ok(text.includes(item));
  assert.doesNotMatch(text,/skipTests|maven\.test\.skip/);
 });
@@ -76,11 +83,11 @@ test('Trivy guard job independently checks out full history for immutable except
 });
 test('Sonar reuses compiled Java, frontend source and exact existing settings with a blocking quality gate',()=>{
  const text=read('.github/workflows/backend-ci.yml');
- for(const item of ['sonar.test.inclusions=Backend/src/test/**,.github/scripts/*.test.mjs','sonar.java.binaries=Backend/target/classes','sonar.java.libraries=Backend/target/sonar-libraries/*.jar','project.settings=.sonarcloud.properties','sonar.qualitygate.wait=true','sonar.qualitygate.timeout=300'])assert.ok(text.includes(item));
- for(const property of ['sonar.scanner.autoconfig.enabled=false','sonar.sources=.','sonar.tests=Backend/src/test,.github/scripts'])
+ for(const item of ['sonar.test.inclusions=Backend/src/test/**,.github/scripts/*.test.mjs,infrastructure/phase07/isolated/test_*.py,infrastructure/phase07/isolated/check_memory_budget.py,infrastructure/phase07/isolated/coverage.py','sonar.java.binaries=Backend/target/classes','sonar.java.libraries=Backend/target/sonar-libraries/*.jar','project.settings=.sonarcloud.properties','sonar.qualitygate.wait=true','sonar.qualitygate.timeout=300'])assert.ok(text.includes(item));
+ for(const property of ['sonar.scanner.autoconfig.enabled=false','sonar.sources=.','sonar.tests=Backend/src/test,.github/scripts,infrastructure/phase07/isolated'])
   assert.ok(text.split('\n').some(line=>line.trim()===`-D${property}`),`Missing exact Sonar property: ${property}`);
  assert.doesNotMatch(text,/sonar\.(?:exclusions|cpd.exclusions|coverage.exclusions)=|continue-on-error/);
- assert.ok(text.indexOf('mvn -B -ntp verify')<text.indexOf('SonarCloud and enforce quality gate'));
+ assert.ok(text.indexOf('node ../.github/scripts/verify-phase07-ci.mjs')<text.indexOf('SonarCloud and enforce quality gate'));
 });
 test('Sonar missing config and untrusted forks fail closed without exposing tokens',()=>{
  const good={SONAR_TRUSTED_CONTEXT:'true',SONAR_PROJECT_KEY:'hich_project',SONAR_ORGANIZATION:'hich',SONAR_TOKEN:'unit-test'};
@@ -104,15 +111,25 @@ test('Maven records forked unit and integration tests and CI requires the import
 test('approved exceptions bind only reviewed immutable synthetic or public source lines',async()=>{
  const {createHash}=await import('node:crypto');const {spawnSync}=await import('node:child_process');
  const review=JSON.parse(read('.github/gitleaks-reviewed-findings.json'));
- assert.equal(review.findings.length,30);
+ assert.equal(review.findings.length,31);
  const proof=historicalProofEnvironment();
  try {for(const f of review.findings){
   const [commit,path,rule,line]=f.fingerprint.split(':');assert.equal(rule,'generic-api-key');assert.equal(path,f.file);assert.equal(Number(line),f.line);
   assert.match(commit,/^[a-f0-9]{40}$/);assert.match(f.lineSha256,/^[a-f0-9]{64}$/);
-  assert.ok(path.startsWith('Backend/src/test/')||['docs/security/phase04-authentication-foundation.md','docs/security/security-acceptance-criteria.md'].includes(path));
+  if(f.approvalReference==='phase07-ci-stabilization-source-digest'){
+   assert.equal(f.fingerprint,'1fe42764d9a21ba2f3ceecaf348c8045466f1b6c:.github/scripts/tenant-provisioning.test.mjs:generic-api-key:171');
+   assert.equal(f.lineSha256,'e424a607b43c3a30f1b4397af8f3098d170ebcf52a0070812a63cd1ed6597fac');
+  } else assert.ok(path.startsWith('Backend/src/test/')||['docs/security/phase04-authentication-foundation.md','docs/security/security-acceptance-criteria.md'].includes(path));
   const result=spawnSync('git',['show',commit+':'+path],{encoding:'utf8',maxBuffer:4*1024*1024,env:proof.env});assert.equal(result.status,0,'Full Git history and verified historical proofs are required to verify exceptions');
   const source=result.stdout.split('\n')[f.line-1];assert.equal(createHash('sha256').update(source).digest('hex'),f.lineSha256);
-  if(f.classification.startsWith('public idempotency'))assert.ok(/^\s*\.header\("Idempotency-Key",/.test(source),'Idempotency classification failed; source withheld');
+  if(f.approvalReference==='phase07-ci-stabilization-source-digest'){
+   assert.equal(f.classification,'cryptographic source fingerprint, not an authentication credential');
+   const sql=spawnSync('git',['show',commit+':infrastructure/postgres/tenant_credential_capabilities.sql'],{env:proof.env,encoding:'utf8'});assert.equal(sql.status,0);
+   const body=sql.stdout.match(/AS \$credential\$([\s\S]*?)\$credential\$/)?.[1];assert.ok(body);
+   const digest=createHash('sha256').update(body).digest('hex');
+   assert.ok(result.stdout.split('\n')[f.line].includes(digest),'SQL digest provenance differs; source withheld');
+   assert.deepEqual(review.phase07DigestApproval.fingerprints,[f.fingerprint]);
+  } else if(f.classification.startsWith('public idempotency'))assert.ok(/^\s*\.header\("Idempotency-Key",/.test(source),'Idempotency classification failed; source withheld');
   else if(f.classification.startsWith('explicit synthetic'))assert.ok(/synthetic|stage0|test|example|fixture|placeholder/i.test(source),'Synthetic classification failed; source withheld');
   else {
    assert.equal(f.classification,'identical to existing owner-reviewed documentation example');
@@ -315,8 +332,25 @@ test('protected Maven rejects library substitution, added files and manifest ide
  }
 });
 
+test('central migration secrets stay out of ordinary step exports and web container mounts',()=>{
+ const text=read('.github/workflows/backend-ci.yml');
+ const exports=text.match(/\{\n([\s\S]*?)\} >> "\$GITHUB_ENV"/)?.[1];
+ assert.ok(exports);assert.doesNotMatch(exports,/MIGRATION_PASSWORD/);
+ assert.match(exports,/DB_RUNTIME_PASSWORD/);assert.match(exports,/TEST_DB_RUNTIME_PASSWORD/);
+ assert.match(text,/umask 077/);assert.match(text,/run-central-migrations\.sh/);
+ assert.match(text,/verify-execution-boundary\.sh/);assert.match(text,/if: always\(\)/);
+ const compose=read('compose.yml').replaceAll('\r','');
+ const web=compose.split('  web-runtime:')[1]?.split('  central-migration:')[0];
+ assert.ok(web);assert.match(web,/user: "10001:10001"/);
+ assert.match(web,/read_only: true/);assert.match(web,/no-new-privileges:true/);
+ assert.doesNotMatch(web,/MIGRATION|docker\.sock|env_file|\.:\/workspace|\.env/);
+ assert.match(web,/erp-0\.0\.1-SNAPSHOT\.jar:\/app\/erp\.jar:ro/);
+ const migration=compose.split('  central-migration:')[1]?.split('# POSTGRESQL DATABASE')[0];
+ assert.ok(migration);assert.doesNotMatch(migration,/RUNTIME_PASSWORD|docker\.sock|env_file|\.:\/workspace/);
+});
 
-test('all 34 Gitleaks exceptions have an explicit reviewed approval mechanism',async()=>{
+
+test('all 35 Gitleaks exceptions have an explicit reviewed approval mechanism',async()=>{
  const {createHash}=await import('node:crypto');const {spawnSync}=await import('node:child_process');
  const review=JSON.parse(read('.github/gitleaks-reviewed-findings.json'));
  const originalDocumentation=[
@@ -325,9 +359,9 @@ test('all 34 Gitleaks exceptions have an explicit reviewed approval mechanism',a
   ['c37dab57a60697d5a2c32065200481cbafec813e:docs/security/phase04-authentication-foundation.md:generic-api-key:107','aff80dd22062af401e88a425b576e2f994a72b6fba13bc9a4cc2e4b38db6cb2f'],
   ['c37dab57a60697d5a2c32065200481cbafec813e:docs/security/security-acceptance-criteria.md:generic-api-key:191','af6eceef83638c6a036ecb487d1768cc8dcb4eae5f823db1e3ed67bc36d6efad'],
  ];
- assert.equal(review.findings.length,30);
+ assert.equal(review.findings.length,31);
  const mechanisms=[...originalDocumentation.map(([fingerprint])=>fingerprint),...review.findings.map(f=>f.fingerprint)];
- assert.equal(mechanisms.length,34);assert.equal(new Set(mechanisms).size,34);
+ assert.equal(mechanisms.length,35);assert.equal(new Set(mechanisms).size,35);
  assert.deepEqual(mechanisms.sort(),read('.gitleaksignore').trim().split('\n').sort());
  assert.equal(review.postSquashApproval.id,'main-ci-recovery-task01-post-squash');
  assert.equal(review.postSquashApproval.commit,'414ec640936e187b62f94078392911fb755500ce');

@@ -1,0 +1,457 @@
+{
+  "method": "local PR-base diff + JaCoCo/V8/generic trace; remote Sonar reconciliation required",
+  "base": "3f12f1edb0ed8a29b95a0f1b840a8bffd3566013",
+  "covered": 2957,
+  "units": 3449,
+  "coverage_percent": 85.7349956509133,
+  "files": [
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/session/AuthenticatedSessionCodec.java",
+      "lines": 121,
+      "covered_lines": 119,
+      "conditions": 125,
+      "covered_conditions": 119
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/credential/TenantCredentialCipher.java",
+      "lines": 48,
+      "covered_lines": 48,
+      "conditions": 38,
+      "covered_conditions": 27
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/credential/TenantCredentialIssuer.java",
+      "lines": 17,
+      "covered_lines": 16,
+      "conditions": 4,
+      "covered_conditions": 3
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/credential/JdbcCredentialKeys.java",
+      "lines": 19,
+      "covered_lines": 19,
+      "conditions": 22,
+      "covered_conditions": 21
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/credential/FencedRuntimeCredentialAuthority.java",
+      "lines": 25,
+      "covered_lines": 24,
+      "conditions": 22,
+      "covered_conditions": 15
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/credential/JdbcRuntimeCredentialRepository.java",
+      "lines": 26,
+      "covered_lines": 26,
+      "conditions": 46,
+      "covered_conditions": 43
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/credential/JdbcTenantCredentialControl.java",
+      "lines": 52,
+      "covered_lines": 50,
+      "conditions": 50,
+      "covered_conditions": 45
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/credential/FileCredentialMaterial.java",
+      "lines": 38,
+      "covered_lines": 37,
+      "conditions": 62,
+      "covered_conditions": 50
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/application/credential/EncryptedCredential.java",
+      "lines": 11,
+      "covered_lines": 11,
+      "conditions": 14,
+      "covered_conditions": 8
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/application/credential/TenantRuntimeAuthority.java",
+      "lines": 2,
+      "covered_lines": 2,
+      "conditions": 4,
+      "covered_conditions": 2
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/application/credential/CredentialSecret.java",
+      "lines": 8,
+      "covered_lines": 8,
+      "conditions": 8,
+      "covered_conditions": 5
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/application/credential/CredentialBinding.java",
+      "lines": 9,
+      "covered_lines": 9,
+      "conditions": 10,
+      "covered_conditions": 10
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/application/credential/TenantOperationFence.java",
+      "lines": 1,
+      "covered_lines": 0,
+      "conditions": 0,
+      "covered_conditions": 0
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/administration/infrastructure/JdbcCustomerDecisionRepository.java",
+      "lines": 4,
+      "covered_lines": 4,
+      "conditions": 0,
+      "covered_conditions": 0
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/api/TenantResourceController.java",
+      "lines": 2,
+      "covered_lines": 0,
+      "conditions": 0,
+      "covered_conditions": 0
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/shared/cache/infrastructure/redis/RedisTenantCache.java",
+      "lines": 25,
+      "covered_lines": 25,
+      "conditions": 14,
+      "covered_conditions": 14
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/TenantMigrationManifest.java",
+      "lines": 10,
+      "covered_lines": 7,
+      "conditions": 10,
+      "covered_conditions": 8
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantResourceQueries.java",
+      "lines": 32,
+      "covered_lines": 32,
+      "conditions": 26,
+      "covered_conditions": 20
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/TenantMigrationExecutor.java",
+      "lines": 51,
+      "covered_lines": 49,
+      "conditions": 30,
+      "covered_conditions": 27
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantInitializationRepository.java",
+      "lines": 39,
+      "covered_lines": 39,
+      "conditions": 40,
+      "covered_conditions": 34
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcPublishedTenantHosts.java",
+      "lines": 2,
+      "covered_lines": 2,
+      "conditions": 0,
+      "covered_conditions": 0
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/TenantProvisioningManifest.java",
+      "lines": 11,
+      "covered_lines": 11,
+      "conditions": 6,
+      "covered_conditions": 5
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantOperationFence.java",
+      "lines": 32,
+      "covered_lines": 32,
+      "conditions": 64,
+      "covered_conditions": 61
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantProvisioningStore.java",
+      "lines": 110,
+      "covered_lines": 109,
+      "conditions": 114,
+      "covered_conditions": 95
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/config/ScopedRedisConnections.java",
+      "lines": 26,
+      "covered_lines": 26,
+      "conditions": 20,
+      "covered_conditions": 18
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/config/SchemaCompatibilityConfig.java",
+      "lines": 10,
+      "covered_lines": 10,
+      "conditions": 6,
+      "covered_conditions": 6
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/config/AuthenticationConfig.java",
+      "lines": 1,
+      "covered_lines": 1,
+      "conditions": 2,
+      "covered_conditions": 1
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/config/TenantRuntimeConfig.java",
+      "lines": 23,
+      "covered_lines": 23,
+      "conditions": 32,
+      "covered_conditions": 31
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/config/CentralSchemaBootstrap.java",
+      "lines": 1,
+      "covered_lines": 1,
+      "conditions": 0,
+      "covered_conditions": 0
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/config/CentralMigrations.java",
+      "lines": 66,
+      "covered_lines": 66,
+      "conditions": 60,
+      "covered_conditions": 51
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/config/HttpSessionConfig.java",
+      "lines": 2,
+      "covered_lines": 2,
+      "conditions": 0,
+      "covered_conditions": 0
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/config/RedisSecurityConfig.java",
+      "lines": 17,
+      "covered_lines": 17,
+      "conditions": 4,
+      "covered_conditions": 2
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/config/TenantProvisioningCommand.java",
+      "lines": 38,
+      "covered_lines": 29,
+      "conditions": 68,
+      "covered_conditions": 53
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/config/LegacyReadinessUpgrade.java",
+      "lines": 39,
+      "covered_lines": 39,
+      "conditions": 28,
+      "covered_conditions": 27
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/config/RedisTenantCacheConfig.java",
+      "lines": 4,
+      "covered_lines": 4,
+      "conditions": 0,
+      "covered_conditions": 0
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/ErpApplication.java",
+      "lines": 20,
+      "covered_lines": 15,
+      "conditions": 24,
+      "covered_conditions": 24
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/application/TenantProvisioningStore.java",
+      "lines": 10,
+      "covered_lines": 10,
+      "conditions": 2,
+      "covered_conditions": 2
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/application/TenantResourceQueries.java",
+      "lines": 1,
+      "covered_lines": 1,
+      "conditions": 0,
+      "covered_conditions": 0
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/application/TenantInitializationRepository.java",
+      "lines": 1,
+      "covered_lines": 1,
+      "conditions": 0,
+      "covered_conditions": 0
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/application/TenantProvisioningWorker.java",
+      "lines": 54,
+      "covered_lines": 53,
+      "conditions": 33,
+      "covered_conditions": 31
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/AuthenticationThrottle.java",
+      "lines": 5,
+      "covered_lines": 5,
+      "conditions": 0,
+      "covered_conditions": 0
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/HostPolicy.java",
+      "lines": 10,
+      "covered_lines": 10,
+      "conditions": 20,
+      "covered_conditions": 17
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/identity/infrastructure/AtomicRedisSessionRepository.java",
+      "lines": 67,
+      "covered_lines": 65,
+      "conditions": 50,
+      "covered_conditions": 40
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/administration/application/CustomerDecisionService.java",
+      "lines": 8,
+      "covered_lines": 8,
+      "conditions": 14,
+      "covered_conditions": 13
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/domain/TenantProductState.java",
+      "lines": 2,
+      "covered_lines": 2,
+      "conditions": 0,
+      "covered_conditions": 0
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/domain/TenantFoundationState.java",
+      "lines": 2,
+      "covered_lines": 2,
+      "conditions": 0,
+      "covered_conditions": 0
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/administration/PlatformCustomerAdminController.java",
+      "lines": 2,
+      "covered_lines": 2,
+      "conditions": 0,
+      "covered_conditions": 0
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/pool/TenantConnectionAdmission.java",
+      "lines": 4,
+      "covered_lines": 2,
+      "conditions": 6,
+      "covered_conditions": 3
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/pool/TenantRuntimePool.java",
+      "lines": 1,
+      "covered_lines": 0,
+      "conditions": 0,
+      "covered_conditions": 0
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/pool/JdbcTenantConnectionAdmission.java",
+      "lines": 55,
+      "covered_lines": 54,
+      "conditions": 50,
+      "covered_conditions": 46
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/pool/BoundedTenantConnectionProvider.java",
+      "lines": 142,
+      "covered_lines": 132,
+      "conditions": 202,
+      "covered_conditions": 149
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/persistence/HikariTenantRuntimePoolFactory.java",
+      "lines": 84,
+      "covered_lines": 71,
+      "conditions": 78,
+      "covered_conditions": 72
+    },
+    {
+      "path": "infrastructure/phase07/isolated/memory.py",
+      "lines": 153,
+      "covered_lines": 151,
+      "conditions": 0,
+      "covered_conditions": 0
+    },
+    {
+      "path": "infrastructure/phase07/isolated/memory_budget.py",
+      "lines": 54,
+      "covered_lines": 53,
+      "conditions": 0,
+      "covered_conditions": 0
+    },
+    {
+      "path": "infrastructure/phase07/isolated/private_state.py",
+      "lines": 68,
+      "covered_lines": 66,
+      "conditions": 0,
+      "covered_conditions": 0
+    },
+    {
+      "path": "infrastructure/phase07/isolated/release_digest.py",
+      "lines": 33,
+      "covered_lines": 32,
+      "conditions": 0,
+      "covered_conditions": 0
+    },
+    {
+      "path": "infrastructure/phase07/isolated/step.py",
+      "lines": 41,
+      "covered_lines": 38,
+      "conditions": 0,
+      "covered_conditions": 0
+    },
+    {
+      "path": ".github/scripts/verify-phase07-ci.mjs",
+      "lines": 43,
+      "covered_lines": 40,
+      "conditions": 31,
+      "covered_conditions": 29
+    },
+    {
+      "path": "infrastructure/postgres/tests/create_tenant_fixture_keys.mjs",
+      "lines": 19,
+      "covered_lines": 19,
+      "conditions": 2,
+      "covered_conditions": 1
+    },
+    {
+      "path": "infrastructure/postgres/tests/phase07-memory-gate.ps1",
+      "lines": 144,
+      "covered_lines": 0,
+      "conditions": 0,
+      "covered_conditions": 0
+    },
+    {
+      "path": "docs/tenant/evidence/phase07-local-capacity/instrumentation/progressive.mjs",
+      "lines": 28,
+      "covered_lines": 0,
+      "conditions": 0,
+      "covered_conditions": 0
+    },
+    {
+      "path": "docs/tenant/evidence/phase07-local-capacity/instrumentation/Phase07DiscoveryMetrics.java",
+      "lines": 17,
+      "covered_lines": 0,
+      "conditions": 0,
+      "covered_conditions": 0
+    },
+    {
+      "path": "docs/tenant/evidence/phase07-local-capacity/instrumentation/confirm-distributed.mjs",
+      "lines": 14,
+      "covered_lines": 0,
+      "conditions": 0,
+      "covered_conditions": 0
+    },
+    {
+      "path": "docs/tenant/evidence/phase07-local-capacity/instrumentation/host-observe.mjs",
+      "lines": 4,
+      "covered_lines": 0,
+      "conditions": 0,
+      "covered_conditions": 0
+    }
+  ]
+}
