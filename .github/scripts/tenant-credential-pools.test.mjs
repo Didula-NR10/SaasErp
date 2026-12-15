@@ -262,3 +262,23 @@ esac
  const calls=readFileSync(log,'utf8');assert.match(calls,/usermod --home \/home\/hich --gid 1000 existing/);assert.doesNotMatch(calls,/useradd|groupadd/);
  assert.match(calls,/install -d -m 700 -o 1000 -g 1000 \/home\/hich\/\.m2/);
 });
+
+test('test key generator refuses path overrides, shared parents, symlinks and existing keys',()=>{
+ const directory=mkdtempSync(join(tmpdir(),'phase07-key-input-'));
+ try{
+  const script=new URL('../../infrastructure/postgres/tests/create_tenant_fixture_keys.mjs',import.meta.url);
+  const run=(parent,args=[])=>spawnSync(process.execPath,[script.pathname,...args],{env:{...process.env,HICH_FIXTURE_DIRECTORY:parent},encoding:'utf8'});
+  assert.notEqual(run(directory,[join(directory,'override')]).status,0);
+  chmodSync(directory,0o755);assert.notEqual(run(directory).status,0);
+  chmodSync(directory,0o700);
+  const link=join(directory,'alias');symlinkSync(directory,link);assert.notEqual(run(link).status,0);
+  const first=run(directory);assert.equal(first.status,0,first.stderr);
+  const runtime=readFileSync(join(directory,'keys/runtime.key'));
+  const migration=readFileSync(join(directory,'keys/migration.key'));
+  assert.equal(Buffer.from(runtime.toString(),'base64').length,32);
+  assert.equal(Buffer.from(migration.toString(),'base64').length,32);
+  assert.notDeepEqual(runtime,migration);
+  assert.equal(first.stdout,'PASS purpose-separated private test key files generated\n');
+  assert.notEqual(run(directory).status,0);assert.deepEqual(readFileSync(join(directory,'keys/runtime.key')),runtime);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});

@@ -1,5 +1,17 @@
 # Phase 07 — accepted security design and Stage 02A register
 
+## PR25 SonarCloud closure - final local correction receipt
+
+2026-12-15 UTC: **PASS - final local launch-scope verification.** Final integrated Maven **912 tests, zero failures/errors/skips**, final packaged execution boundary PASS, both restricted V48/V35 postflights PASS and scoped fixture/operation/generation/physical/queue/budget state clean. Python **19/19** plus eight budget and six classification checks PASS; Node guards **207/207**, actionlint and all seven rendered bootstrap bodies PASS. Final local new-code estimate **85.73% (2,957/3,449)**; original-block duplication projection **1.82%**. Remote Sonar measurements/ratings are not yet PASS.
+
+Trivy config, POM/npm filesystem and strict **115/115 embedded JAR** checks PASS, zero HIGH/CRITICAL. The final artifact matches the scanned production-correction artifact byte-for-byte; original dependency bytes and all **202 historical pins** remain unchanged. Gitleaks full HEAD ancestry (25 commits) PASS; final prospective-file refresh covers the exact owner manifest. All existing scanner dispositions remain intact.
+
+Nineteen actionable findings are corrected; ten exact historical/protocol/validated-identifier dispositions require individual owner review. Complete original inventory: 29 issues, 73 duplication groups and 93 source pages. Exact CPD additions are 17 immutable migrations and four hash-pinned historical capability-definition files, independently asserted; owner review precedes publication. No blanket source/issue/coverage exclusions. See [the consolidated 29-issue matrix](../security/phase07-sonarcloud-quality-gate.md), [final receipt](evidence/phase07-sonar25/verification.json), [workflow matrix](evidence/phase07-sonar25/workflow-matrix.json) and [owner-only Git commands](evidence/phase07-sonar25/owner-commands.md).
+
+The owner restored PostgreSQL; authenticated connections verified original databases, cluster and address. Redis had lost volatile TLS/ACL setup; guarded approved restoration retained every credential/keyring byte and data count, with 256 MiB/noeviction and both restricted TLS identities verified. The intermediate integrated attempt exposed a test-phase race: caller timeout precedes durable admission cleanup. The corrected bounded read-only barrier observed queue 1 -> 0 before the independent 64-slot assertion; the original 65th-slot rejection, connection caps and all deadlines remain unchanged. Final integrated 912/912 PASS includes this correction. No further local verification is necessary unless source changes.
+
+**Remote closure remains BLOCKED** on owner review/authorized Sonar dispositions and reanalysis, plus hosted-only fresh Docker/protected-tool execution. No remote issue state was changed. Installed V48, inactive V49, original 840-test acceptance and all 20/40-user evidence are preserved. No capacity tests, resource-policy increases, Windows diagnostics or Git mutations occurred. BR-LAUNCH-STAFF-10 and mandatory 100-user/V49 expansion (including TenantIdleReclamationPostgresTest) remain outstanding; no production or Phase 08 approval.
+
 ## Current handoff - revised local launch acceptance
 
 Updated 2026-12-14 UTC. **PASS - revised local launch acceptance.** Final secret scan of

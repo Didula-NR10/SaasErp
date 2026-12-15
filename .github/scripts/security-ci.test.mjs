@@ -355,20 +355,21 @@ test('all 114 embedded dependencies must be identified, including the final arch
 test('analysis configuration classifies tests, imports coverage and excludes only exact immutable migrations from duplication', () => {
   const settings = readFileSync('.sonarcloud.properties', 'utf8').split('\n')
     .filter(line => line.trim() && !line.startsWith('#'));
-  assert.equal(settings.length, 10);
-  assert.deepEqual(settings.slice(0,9), [
+  assert.equal(settings.length, 11);
+  assert.deepEqual(settings.slice(0,10), [
     'sonar.scanner.autoconfig.enabled=false',
     'sonar.sources=.',
-    'sonar.tests=Backend/src/test,.github/scripts',
-    'sonar.test.inclusions=Backend/src/test/**,.github/scripts/*.test.mjs',
+    'sonar.tests=Backend/src/test,.github/scripts,infrastructure/phase07/isolated',
+    'sonar.test.inclusions=Backend/src/test/**,.github/scripts/*.test.mjs,infrastructure/phase07/isolated/test_*.py,infrastructure/phase07/isolated/check_memory_budget.py,infrastructure/phase07/isolated/coverage.py',
     'sonar.java.binaries=Backend/target/classes',
     'sonar.java.test.binaries=Backend/target/test-classes',
     'sonar.junit.reportPaths=Backend/target/surefire-reports',
     'sonar.coverage.jacoco.xmlReportPaths=Backend/target/site/jacoco/jacoco.xml',
     'sonar.javascript.lcov.reportPaths=Backend/target/site/node/lcov.info',
+    'sonar.coverageReportPaths=Backend/target/site/python/coverage.xml',
   ]);
-  assert.ok(settings[9].startsWith('sonar.cpd.exclusions='));
-  const paths = settings[9].slice('sonar.cpd.exclusions='.length).split(',');
+  assert.ok(settings[10].startsWith('sonar.cpd.exclusions='));
+  const paths = settings[10].slice('sonar.cpd.exclusions='.length).split(',');
   const expected = [
     'Backend/src/main/resources/db/migration/billing/V1__create_billing_schema.sql',
     'Backend/src/main/resources/db/migration/billing/V4__commit_expired_order_cancellation_outcomes.sql',
@@ -417,11 +418,38 @@ test('analysis configuration classifies tests, imports coverage and excludes onl
     'Backend/src/main/resources/db/migration/billing/V3__billing_order_idempotency_reservation.sql',
     'Backend/src/main/resources/db/migration/billing/V8__simulated_payment_attempts_and_event_inbox.sql',
     'Backend/src/main/resources/db/migration/billing/V9__fix_payment_event_claim_ordering.sql',
+    'Backend/src/main/resources/db/migration/billing/V26__billing_readiness_evidence_and_activation_fence.sql',
+    'Backend/src/main/resources/db/migration/billing/V27__billing_readiness_generation_fence.sql',
+    'Backend/src/main/resources/db/migration/billing/V28__billing_readiness_failure_fence.sql',
+    'Backend/src/main/resources/db/migration/billing/V29__billing_readiness_profile_alias_correction.sql',
+    'Backend/src/main/resources/db/migration/billing/V30__billing_readiness_row_alias_correction.sql',
+    'Backend/src/main/resources/db/migration/billing/V31__billing_readiness_claim_and_lock_fence.sql',
+    'Backend/src/main/resources/db/migration/billing/V32__billing_review_period_readiness_selection.sql',
+    'Backend/src/main/resources/db/migration/billing/V33__atomic_tenant_activation.sql',
+    'Backend/src/main/resources/db/migration/billing/V34__attested_worker_backend_identity.sql',
+    'Backend/src/main/resources/db/migration/billing/V35__bind_activation_evidence_to_execution_uuid.sql',
+    'Backend/src/main/resources/db/migration/platform/V39__credential_nonce_and_tenant_connection_admission.sql',
+    'Backend/src/main/resources/db/migration/platform/V40__tenant_registry_and_initialization_contracts.sql',
+    'Backend/src/main/resources/db/migration/platform/V41__durable_provisioning_and_activation_metadata.sql',
+    'Backend/src/main/resources/db/migration/platform/V42__tenant_transaction_authority_and_routes.sql',
+    'Backend/src/main/resources/db/migration/platform/V43__current_tenant_context_and_renewal_locks.sql',
+    'Backend/src/main/resources/db/migration/platform/V44__tenant_assurance_commit_fence.sql',
+    'Backend/src/main/resources/db/migration/platform/V48__bounded_tenant_generation_capacity.sql',
+    'infrastructure/postgres/tenant_provisioning_capabilities.sql',
+    'infrastructure/postgres/tenant_provisioning_recovery_capabilities.sql',
+    'infrastructure/postgres/tenant_provisioning_inspection_capabilities.sql',
+    'infrastructure/postgres/tenant_provisioning_execution_capabilities.sql',
   ];
-  assert.equal(paths.length, 47);
+  assert.equal(paths.length, 68);
   assert.deepEqual(paths, expected);
   assert.equal(new Set(paths).size, paths.length);
-  assert.ok(paths.every(path => /^Backend\/src\/main\/resources\/db\/migration\/(platform|billing)\/V[1-9][0-9]*__[^/]+\.sql$/.test(path)));
+  const pinnedHistoricalCapabilities = [
+    'infrastructure/postgres/tenant_provisioning_capabilities.sql',
+    'infrastructure/postgres/tenant_provisioning_recovery_capabilities.sql',
+    'infrastructure/postgres/tenant_provisioning_inspection_capabilities.sql',
+    'infrastructure/postgres/tenant_provisioning_execution_capabilities.sql',
+  ];
+  assert.ok(paths.every(path => pinnedHistoricalCapabilities.includes(path) || /^Backend\/src\/main\/resources\/db\/migration\/(platform|billing)\/V[1-9][0-9]*__[^/]+\.sql$/.test(path)));
   assert.ok(paths.every(path => !/[?*]/.test(path)));
 });
 

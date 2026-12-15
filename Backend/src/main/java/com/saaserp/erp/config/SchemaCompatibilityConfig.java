@@ -19,7 +19,7 @@ public class SchemaCompatibilityConfig {
             var jdbc = new JdbcTemplate(source);
             for (String schema : new String[]{"platform", "billing"}) {
                 if (!Boolean.TRUE.equals(jdbc.queryForObject(
-                        "SELECT " + schema + ".runtime_schema_compatible(?)", Boolean.class,
+                        schema.equals("platform") ? "SELECT platform.runtime_schema_compatible(?)" : "SELECT billing.runtime_schema_compatible(?)", Boolean.class,
                         CentralMigrations.manifest(schema)))) throw new IllegalStateException();
             }
             return new Object();

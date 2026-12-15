@@ -106,10 +106,16 @@ jobs:
           cache: maven
           cache-dependency-path: Backend/pom.xml
 
+      - name: Provision independently verified protected Maven
+        run: |
+          set -euo pipefail
+          /usr/bin/sudo /usr/bin/env -i /usr/local/bin/node ../.github/scripts/provision-maven.mjs
+          echo "/hich-maven-tools/bin" >> "$GITHUB_PATH"
+
       - name: Verify Java and Maven
         run: |
           java -version
-          mvn -version
+          /hich-maven-tools/bin/mvn -version
 
       - name: Declare launch versus expansion acceptance scope
         run: |
@@ -209,7 +215,7 @@ jobs:
           umask 077
           export HICH_FIXTURE_DIRECTORY="$RUNNER_TEMP/hich-tenant-fixture"
           mkdir -m 700 "$HICH_FIXTURE_DIRECTORY"
-          node ../infrastructure/postgres/tests/create_tenant_fixture_keys.mjs "$HICH_FIXTURE_DIRECTORY/keys"
+          node ../infrastructure/postgres/tests/create_tenant_fixture_keys.mjs
           export HICH_FIXTURE_KEY_VERSION="$(cat "$HICH_FIXTURE_DIRECTORY/keys/key-version")"
           export HICH_FIXTURE_CLUSTER_ID="$(psql -X -w -h localhost -U hich_dev -d hich_erp_test -Atc 'SHOW cluster_name')"
           export HICH_FIXTURE_ADMIN_HOST=localhost HICH_FIXTURE_HOST=localhost
@@ -370,13 +376,19 @@ jobs:
       - name: Require generated JaCoCo XML coverage
         run: test -s target/site/jacoco/jacoco.xml
 
+      - name: Record genuine isolated verifier coverage
+        run: |
+          set -euo pipefail
+          python3 ../infrastructure/phase07/isolated/coverage.py
+          test -s target/site/python/coverage.xml
+
       - name: Record genuine CI guard coverage
         working-directory: .
         run: |
           mkdir -p Backend/target/site/node
           # Native-child environment guards run uninstrumented in Security CI.
           # V8 coverage injects NODE_V8_COVERAGE into native-child fixtures.
-          node --test --experimental-test-coverage --test-reporter=tap --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=Backend/target/site/node/lcov.info .github/scripts/provision-ci-tools.test.mjs .github/scripts/provision-gitleaks.test.mjs .github/scripts/devsecops-foundation.test.mjs .github/scripts/tenant-authority.test.mjs .github/scripts/tenant-credential-pools.test.mjs .github/scripts/tenant-initialization.test.mjs .github/scripts/tenant-provisioning.test.mjs
+          node --test --experimental-test-coverage --test-reporter=tap --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=Backend/target/site/node/lcov.info .github/scripts/provision-ci-tools.test.mjs .github/scripts/provision-gitleaks.test.mjs .github/scripts/devsecops-foundation.test.mjs .github/scripts/tenant-authority.test.mjs .github/scripts/tenant-credential-pools.test.mjs .github/scripts/tenant-initialization.test.mjs .github/scripts/tenant-provisioning.test.mjs .github/scripts/phase07-ci.test.mjs
           test -s Backend/target/site/node/lcov.info
 
       - name: Determine supported SonarCloud Free-plan analysis scope
@@ -410,15 +422,16 @@ jobs:
             -Dproject.settings=.sonarcloud.properties
             -Dsonar.scanner.autoconfig.enabled=false
             -Dsonar.sources=.
-            -Dsonar.tests=Backend/src/test,.github/scripts
+            -Dsonar.tests=Backend/src/test,.github/scripts,infrastructure/phase07/isolated
             -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
             -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
-            -Dsonar.test.inclusions=Backend/src/test/**,.github/scripts/*.test.mjs
+            -Dsonar.test.inclusions=Backend/src/test/**,.github/scripts/*.test.mjs,infrastructure/phase07/isolated/test_*.py,infrastructure/phase07/isolated/check_memory_budget.py,infrastructure/phase07/isolated/coverage.py
             -Dsonar.java.binaries=Backend/target/classes
             -Dsonar.java.test.binaries=Backend/target/test-classes
             -Dsonar.junit.reportPaths=Backend/target/surefire-reports
             -Dsonar.coverage.jacoco.xmlReportPaths=Backend/target/site/jacoco/jacoco.xml
             -Dsonar.javascript.lcov.reportPaths=Backend/target/site/node/lcov.info
+            -Dsonar.coverageReportPaths=Backend/target/site/python/coverage.xml
             -Dsonar.java.libraries=Backend/target/sonar-libraries/*.jar
             -Dsonar.java.test.libraries=Backend/target/sonar-libraries/*.jar
             -Dsonar.qualitygate.wait=true

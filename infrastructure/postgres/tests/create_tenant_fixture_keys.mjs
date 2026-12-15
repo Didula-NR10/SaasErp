@@ -1,9 +1,13 @@
 // Isolated/CI TEST KEYS ONLY. No production key source, fallback, or environment export.
 import {randomBytes,randomUUID} from 'node:crypto';
-import {mkdirSync,writeFileSync} from 'node:fs';
-import {isAbsolute,join} from 'node:path';
-const directory=process.argv[2];
-if(!directory||!isAbsolute(directory))throw new Error('Absolute private fixture directory required');
+import {lstatSync,mkdirSync,realpathSync,writeFileSync} from 'node:fs';
+import {isAbsolute,join,resolve} from 'node:path';
+if(process.argv.length!==2)throw new Error('Fixture destination overrides are not accepted');
+const parent=process.env.HICH_FIXTURE_DIRECTORY;
+if(!parent||!isAbsolute(parent)||resolve(parent)!==realpathSync(parent))throw new Error('Canonical private fixture directory required');
+const info=lstatSync(parent);
+if(!info.isDirectory()||info.uid!==process.getuid()||(info.mode&0o077)!==0)throw new Error('Private owned fixture directory required');
+const directory=join(parent,'keys');
 mkdirSync(directory,{mode:0o700}); // Refuse to reset existing key material/counters.
 const runtime=randomBytes(32);let migration=randomBytes(32);
 while(migration.equals(runtime))migration=randomBytes(32);

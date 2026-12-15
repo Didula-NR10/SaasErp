@@ -22,17 +22,11 @@ public final class TenantMigrationExecutor {
         if (binding.purpose() != CredentialBinding.Purpose.MIGRATION || !Duration.ofSeconds(15).equals(maximumStep)) throw rejected();
         TenantProvisioningManifest.verify();
         long deadline = Math.min(wholeDeadline,System.nanoTime() + maximumStep.toNanos());
-        var watchdog = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().name("tenant-migration-deadline").factory());
-        java.util.concurrent.atomic.AtomicReference<Connection> executing = new java.util.concurrent.atomic.AtomicReference<>();
-        var expired = new java.util.concurrent.atomic.AtomicBoolean();
-        var timeout = watchdog.schedule(() -> {
-            expired.set(true); var c = executing.get();
-            if (c != null) try { c.abort(Runnable::run); } catch (SQLException ignored) { /* Caller must prove database quiescence. */ }
-        }, Math.max(0,deadline-System.nanoTime()), TimeUnit.NANOSECONDS);
+        try (var watchdog = new MigrationDeadline(deadline)) {
         char[] password = secret.copy();
         try (var c = connector.open(binding, password)) {
-            executing.set(c);
-            if (expired.get() || !c.getAutoCommit()) throw rejected();
+            watchdog.executing.set(c);
+            if (watchdog.expired.get() || !c.getAutoCommit()) throw rejected();
             c.setNetworkTimeout(Runnable::run, remaining(deadline));
             try (var q = c.prepareStatement("SELECT current_user=session_user AND current_user=?,current_database()=?")) {
                 q.setString(1,binding.login()); q.setString(2,binding.database());
@@ -45,7 +39,7 @@ public final class TenantMigrationExecutor {
             String schema = TenantSchemaIdentifier.from(binding.tenant()).value();
             String owner = binding.login().replace("_m_","_o_").replaceFirst("_g[0-9]+$","");
             if(!owner.matches("hich_[dt]_o_[0-9a-f]{32}")) throw rejected();
-            try(var q=c.createStatement()) { q.execute("SET ROLE \""+owner+"\""); }
+            try(var q=c.prepareStatement("SELECT pg_catalog.set_config('role',?,false)")) { q.setString(1,owner); q.execute(); }
             var source = new SingleConnectionDataSource(c,true);
             var flyway = Flyway.configure().dataSource(source).locations(TenantMigrationManifest.LOCATION)
                     .schemas(schema).defaultSchema(schema).createSchemas(false).baselineOnMigrate(false)
@@ -59,12 +53,29 @@ public final class TenantMigrationExecutor {
             }
             if(!history) flyway.baseline();
             remaining(deadline); flyway.migrate(); remaining(deadline); flyway.validate();
-            if(flyway.info().pending().length!=0 || expired.get()) throw rejected();
+            if(flyway.info().pending().length!=0 || watchdog.expired.get()) throw rejected();
             remaining(deadline);
         } catch(Exception failure) { throw rejected(); }
         finally {
-            java.util.Arrays.fill(password,'\0'); timeout.cancel(false); watchdog.shutdownNow();
+            java.util.Arrays.fill(password,'\0');
         }
+        }
+    }
+    private static final class MigrationDeadline implements AutoCloseable {
+        private final ScheduledExecutorService executor;
+        private final ScheduledFuture<?> timeout;
+        private final java.util.concurrent.atomic.AtomicReference<Connection> executing = new java.util.concurrent.atomic.AtomicReference<>();
+        private final java.util.concurrent.atomic.AtomicBoolean expired = new java.util.concurrent.atomic.AtomicBoolean();
+        MigrationDeadline(long deadline) {
+            executor=Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().name("tenant-migration-deadline").factory());
+            try {
+                timeout=executor.schedule(() -> {
+                    expired.set(true);var connection=executing.get();
+                    if(connection!=null)try{connection.abort(Runnable::run);}catch(SQLException ignored){/* Reconciliation must prove quiescence. */}
+                },Math.max(0,deadline-System.nanoTime()),TimeUnit.NANOSECONDS);
+            }catch(RuntimeException failure){executor.shutdownNow();throw failure;}
+        }
+        @Override public void close(){timeout.cancel(false);executor.shutdownNow();}
     }
     private static int remaining(long deadline) throws SQLException {
         long nanos=deadline-System.nanoTime(); if(nanos<=0)throw new SQLException("Tenant migration deadline expired");

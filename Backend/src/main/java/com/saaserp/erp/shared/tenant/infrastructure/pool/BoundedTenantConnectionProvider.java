@@ -67,7 +67,8 @@ public final class BoundedTenantConnectionProvider implements MultiTenantConnect
                     leases.put(connection,new Borrowed(entry,pool,verified));
                     if(!result.complete(connection)){leases.remove(connection);throw rejected();}
                     transferred=true;
-                }catch(Exception failure){result.completeExceptionally(rejected());}
+                }catch(InterruptedException failure){Thread.currentThread().interrupt();result.completeExceptionally(rejected());}
+                catch(Exception failure){result.completeExceptionally(rejected());}
                 finally{
                     if(!transferred){if(connection!=null&&pool!=null)pool.invalidate(connection);if(entry!=null)synchronized(pools){if(acquiringCounted)entry.acquiring--;if(counted)entry.borrowers--;reap();}if(verified!=null)try{verified.close();}catch(Exception ignored){}}
                     waiting.release();
@@ -96,7 +97,7 @@ public final class BoundedTenantConnectionProvider implements MultiTenantConnect
     private TenantRuntimeAuthority.Lease authorize(TenantRuntimeAuthority.Preparation prepared,TenantId tenant,long deadline)throws SQLException{
         TenantRuntimeAuthority.Lease lease=null;
         try{lease=prepared.authorize(remaining(deadline));validate(lease,tenant);remaining(deadline);return lease;}
-        catch(Exception failure){if(lease!=null)try{lease.close();}catch(Exception ignored){}throw rejected();}
+        catch(Exception failure){if(failure instanceof InterruptedException)Thread.currentThread().interrupt();if(lease!=null)try{lease.close();}catch(Exception ignored){}throw rejected();}
     }
     private Entry entry(EncryptedCredential credential,long deadline)throws Exception{
         Entry entry;boolean create=false;
@@ -127,9 +128,9 @@ public final class BoundedTenantConnectionProvider implements MultiTenantConnect
         if(create){
             try{
                 entry.generation=admission.reserveGeneration(entry.binding,remaining(deadline));
-                TenantRuntimePool pool=factory.create(credential,entry.generation);
-                if(closed.get()||entry.retired){pool.retire();pool.close();}
-                entry.pool.complete(pool);
+                // Publish ownership before retirement: failed closure must remain charged and retryable.
+                entry.pool.complete(factory.create(credential,entry.generation));
+                if(closed.get()||entry.retired){entry.pool.join().retire();entry.pool.join().close();}
             }catch(Exception failure){entry.retired=true;entry.pool.completeExceptionally(rejected());synchronized(pools){reap();}throw failure;}
         }
         return entry;
@@ -166,11 +167,18 @@ public final class BoundedTenantConnectionProvider implements MultiTenantConnect
     private static Duration remaining(long deadline)throws SQLException{long n=deadline-System.nanoTime();if(n<=0)throw rejected();return Duration.ofNanos(n);}
     @Override public void releaseConnection(String identifier,Connection connection)throws SQLException{
         Borrowed borrowed=leases.remove(connection);if(borrowed==null)throw rejected();
+        SQLException failure=null;
         try{
             if(!borrowed.entry.binding.tenant().toString().equals(identifier)||!borrowed.authority.current())throw rejected();
             borrowed.pool.release(connection);
-        }catch(Exception failure){borrowed.pool.invalidate(connection);throw rejected();}
-        finally{try{borrowed.authority.close();}catch(Exception failure){throw rejected();}finally{synchronized(pools){borrowed.entry.borrowers--;reap();}}}
+        }catch(Exception unavailable){
+            failure=rejected();
+            try{borrowed.pool.invalidate(connection);}catch(Exception cleanup){failure.addSuppressed(rejected());}
+        }
+        try{borrowed.authority.close();}catch(Exception cleanup){
+            if(failure==null)failure=rejected();else failure.addSuppressed(rejected());
+        }finally{synchronized(pools){borrowed.entry.borrowers--;reap();}}
+        if(failure!=null)throw failure;
     }
     @Override public Connection getAnyConnection()throws SQLException{throw new SQLException("Tenant metadata requires separately reviewed catalog-only authority");}
     @Override public void releaseAnyConnection(Connection connection)throws SQLException{throw rejected();}

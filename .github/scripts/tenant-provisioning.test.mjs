@@ -31,7 +31,7 @@ test('worker launcher uses dedicated UID and an exact environment allowlist',()=
 });
 
 test('isolated fixture cleanup revokes object ACLs as their issuer without impersonating a grantor',()=>{
- const sql=read('infrastructure/postgres/tests/16_reconcile_provisioning_fixture_acl.sql');
+ const sql=expandedInstaller('infrastructure/postgres/tests/16_reconcile_provisioning_fixture_acl.sql');
  assert.ok(sql.includes('ALTER FUNCTION tenant_admission.test_revoke_provisioning_acl(uuid) OWNER TO hich_security_owner_test'));
  assert.ok(sql.includes('REVOKE ALL ON FUNCTION tenant_admission.test_revoke_provisioning_acl(uuid) FROM PUBLIC'));
  assert.ok(sql.includes('REVOKE CONNECT ON DATABASE %I FROM %I GRANTED BY %I'));
@@ -53,7 +53,7 @@ test('isolated fixture cleanup revokes object ACLs as their issuer without imper
  assert.ok(sql.includes("company_id=p_company AND business_name='Phase07 native fixture'"));
  assert.doesNotMatch(sql,/EXECUTE format\('REVOKE (?:ALL|USAGE|EXECUTE)[^\n]+ GRANTED BY/);
  assert.doesNotMatch(sql.split('\n').filter(line=>!line.trim().startsWith('--')).join('\n'),/SET ROLE|GRANT EXECUTE ON FUNCTION tenant_admission\.test_revoke_provisioning_acl/);
- const provisioned=read('infrastructure/postgres/tests/20_reconcile_provisioned_fixture_cleanup.sql');
+ const provisioned=expandedInstaller('infrastructure/postgres/tests/20_reconcile_provisioned_fixture_cleanup.sql');
  assert.match(provisioned,/NOT IN \('2d524435ebe4ce727e8110b2d2dbc4d13817ba0d788dbf31211d2b24d4abbe45',\s*'cf8ac3372a3747c556778b8f054e0c9e93d54603a2d5496ef10d8b2a0758637c'\), true\)/);
  assert.ok(provisioned.includes("c.relname='tenant_resource_manifest'"));
  assert.ok(provisioned.includes("a.privilege_type='SELECT' AND NOT a.is_grantable"));
@@ -193,5 +193,5 @@ test('fresh central capability bootstrap satisfies every downstream predecessor 
  assert.equal((read('infrastructure/postgres/tenant_credential_capabilities.sql').match(/CASE job.purpose WHEN 'RUNTIME' THEN 2 ELSE 1 END/g)||[]).length,1);
  const cleanup=installerBodies('infrastructure/postgres/tests/14_reconcile_provisioning_fixture_cleanup.sql').get('tenant_admission.test_cleanup_provisioning_company');
  assert.equal(cleanup,'8abcc8ca673692bf24f3d8486c1b31d152a1a70edf4ce93a7d65c125985867e1');
- assert.ok(read('infrastructure/postgres/tests/16_reconcile_provisioning_fixture_acl.sql').includes(cleanup));
+ assert.ok(expandedInstaller('infrastructure/postgres/tests/16_reconcile_provisioning_fixture_acl.sql').includes(cleanup));
 });

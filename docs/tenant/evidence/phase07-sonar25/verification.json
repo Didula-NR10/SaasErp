@@ -1,0 +1,265 @@
+{
+  "schema": "phase07.sonar25.verification.v1",
+  "date_utc": "2026-12-15",
+  "head_before_owner_commit": "7aaa4b24e1fef31cd6e1bbd346e649ac26fc25d6",
+  "branch": "feat/tenant-provisioning",
+  "local_final_status": "PASS",
+  "integrated_maven": {
+    "tests": 912,
+    "suites": 103,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "scope": "launch; sole owner-deferred TenantIdleReclamationPostgresTest remains mandatory expansion gate",
+    "command": "mvn -o -B -ntp -DexcludedGroups=phase07-expansion verify",
+    "log_sha256": "396a546e4d3d39a0f03faf546807626d3a9881100d7f5b750d3568597de51ce6"
+  },
+  "python_tests": 19,
+  "python_existing_budget_cases": 8,
+  "python_existing_failure_classification_cases": 6,
+  "node_guards": 207,
+  "source_issue_corrections": 19,
+  "individual_owner_dispositions_pending": 10,
+  "coverage_local_estimate_percent": 85.7349956509133,
+  "coverage_covered_units": 2957,
+  "coverage_units": 3449,
+  "duplication_original_block_projection_percent": 1.8209797383944601,
+  "artifact_sha256": "080d63be5be131f41e90a9b89e74ea4866b17e1cb51039af63d110a338dbd422",
+  "artifact_identical_to_874_test_production_correction": true,
+  "packaged_boundary": "PASS",
+  "postflight_both_databases": "PASS; platform48/billing35; zero scoped fixtures, operations, generations, physical reservations, queues and budget instances",
+  "preserved_historical_byte_pins": 202,
+  "redis_authenticated_tls": "PASS auth and limiter; original credential/keyring bytes and data count unchanged",
+  "trivy": "PASS config, POM/npm filesystem and 115/115 embedded JAR inventory; zero HIGH/CRITICAL",
+  "gitleaks_head_history": "PASS 25 commits; HEAD unchanged",
+  "gitleaks_prospective": "PASS exact final 63-file owner manifest; zero findings; no new allowlist entries",
+  "remote_sonar_status": "PENDING_OWNER_REVIEW_AND_REANALYSIS",
+  "hosted_only_checks": [
+    "Fresh Docker service initialization cannot be executed locally; reviewed bootstrap bodies and strict predecessor guards PASS",
+    "Live protected tool provisioning on GitHub-hosted runner",
+    "Authoritative SonarCloud coverage/duplication/reliability/security ratings and individual issue dispositions"
+  ],
+  "outstanding_expansion_and_production_gates": [
+    "BR-LAUNCH-STAFF-10",
+    "V49 memory approval and controlled installation; remains inactive",
+    "100-user expansion acceptance including TenantIdleReclamationPostgresTest",
+    "Existing production deployment/security gates"
+  ],
+  "tested_source_files": [
+    {
+      "path": ".gitattributes",
+      "sha256": "b6d8f9f10736bcd8369a8a61080172ef990781f8d0cf89da517f09e091719b18"
+    },
+    {
+      "path": ".github/scripts/devsecops-foundation.test.mjs",
+      "sha256": "8f15d5c5f94b8411587eac93d08673a5bf278208f8c66f5bdcdd40ec720e53d2"
+    },
+    {
+      "path": ".github/scripts/phase07-ci.test.mjs",
+      "sha256": "2e00076fc53b2a11adb412b27c7273b7ec6ba8a9ab4a2af77268371fc234dee4"
+    },
+    {
+      "path": ".github/scripts/scan-boot-jar.mjs",
+      "sha256": "cb4abc4b6eb4dec462ed66ba9874eb3cb6b5ef82880161e0feb35f67c8924815"
+    },
+    {
+      "path": ".github/scripts/security-ci.test.mjs",
+      "sha256": "996a0f3b9c7447311fc48f2408a2081ce7384080a2eae54f5b901e08169fef59"
+    },
+    {
+      "path": ".github/scripts/tenant-credential-pools.test.mjs",
+      "sha256": "f68574811ed51257afddfa33c7b95448cd96e077efd7342d76aecf66a4bf960e"
+    },
+    {
+      "path": ".github/scripts/tenant-provisioning.test.mjs",
+      "sha256": "92ce8bb4f91852a85f508591651dfc44f1e98ad61862855786d36360ac69167e"
+    },
+    {
+      "path": ".github/scripts/verify-phase07-ci.mjs",
+      "sha256": "fd735bc1da2148ee505bade35365ff6f7491dbf175795aa3d916483454e84536"
+    },
+    {
+      "path": ".github/workflows/backend-ci.yml",
+      "sha256": "31d08e398ddb446b9387c78c6e34b18e21a6e4a90545006cba6ecee8630ec0fb"
+    },
+    {
+      "path": ".github/workflows/security-ci.yml",
+      "sha256": "3aac2f34a38e07e1689832ed75eeb4b12e85196e7c039b7dcb0bd3a630e0d969"
+    },
+    {
+      "path": ".gitleaksignore",
+      "sha256": "3f808634945c75b96331f8c83c7935965dbee4afe6fca7f26aaa68939660e1bd"
+    },
+    {
+      "path": ".sonarcloud.properties",
+      "sha256": "27c7319730d7505055b03e6415ed2a2717433f12bf8e81c9b3baa45c098bb616"
+    },
+    {
+      "path": "AGENTS.md",
+      "sha256": "6dd3789989ef1d9e29d536a8fd035325dbbdfb08b470d154e23dca22ef7f05ae"
+    },
+    {
+      "path": "Backend/pom.xml",
+      "sha256": "d356f8be27f20153f7ec905e740bd857b0c3a4f8bd6251538d05e36266edab15"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/ErpApplication.java",
+      "sha256": "81c70a8c8c1241afdbfc27bcbf193fe939edf0fa1328fd0a5e141f95b000c671"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/config/CentralMigrations.java",
+      "sha256": "5a096b4493eda5ec865d0dd9bb7b02799db7b5b87a40f4429c92428775f44c30"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/config/SchemaCompatibilityConfig.java",
+      "sha256": "adaac4fe5d15c76da55f5e185b9f219c7f60ce0cb305ea399304e9e498eea91a"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/config/TenantProvisioningCommand.java",
+      "sha256": "e461fab3613a7fa390e629e45f2980259e5763c72b786ea896172d26adf334ba"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/TenantMigrationExecutor.java",
+      "sha256": "2106f3d4b4be5aca27ffcc284cfd14b2cd42e78c86419fcb94e8cf1df5c05948"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/credential/JdbcTenantCredentialControl.java",
+      "sha256": "655941f3358e26abb574cd60ac4d08e7c4a3e4edc8885b2d8933e7911fa5d0d4"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/persistence/HikariTenantRuntimePoolFactory.java",
+      "sha256": "ef233e524e8b4b427432ea3438b3acc237be03d0f610bc6eb84ad3c619593921"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/pool/BoundedTenantConnectionProvider.java",
+      "sha256": "169fbf5c211e5031321bd82a58755a06327e63296a73187b2ca2135bf19ec80d"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/ExecutionDispatchTest.java",
+      "sha256": "b868768a1bdc57ed04c6bae57a8a8d3498b59cd16ffd42d7d581f0804c37c0ab"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/config/TenantProvisioningCommandTest.java",
+      "sha256": "2541e63d3688c60f2f4e19adc66f3e473bd17f49f03726d236e7fc71ef74c8fb"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/config/TenantRuntimePolicyTest.java",
+      "sha256": "835e96cc5c0ea94ff96e74c8567a0da51083077344c741c84af8165e5fdc6339"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/platform/identity/infrastructure/session/AuthenticatedSessionCodecTest.java",
+      "sha256": "5298768d7c52afb39cb4a1a7ee932b9f8d9650432564af5082511b49302e6ad3"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantOperationFenceTest.java",
+      "sha256": "5a0e7895e591c5af18f9c3b29c2bde6f82ad392dd1b1a14c5c4cd61cceaae4c7"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantProvisioningStoreTest.java",
+      "sha256": "56e56f0608d0c34263c85c611fcef3b560a13d989d89ce2d533587045a79f991"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/platform/tenancy/infrastructure/TenantMigrationExecutorTest.java",
+      "sha256": "9c43c96aa7ccf1ef51eb1d460de33e6efea4e9ddd989e0bb97686a5ca6aa6aa7"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/JdbcCredentialKeysTest.java",
+      "sha256": "680ade07e7e278b8d584f1d6ea97dccc260df3bd3e75e72d6f58c3bd89c97e62"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/JdbcRuntimeCredentialRepositoryTest.java",
+      "sha256": "cdf1a235e6718bbb4a0b9ea9193aaf37c54b0294d839bff0784ef4e53b352b7a"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/JdbcTenantCredentialControlTest.java",
+      "sha256": "6cfa3a18f3a1295d1ae5a082602d259c3de801547729c3459d16fe2f77e290ac"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/TenantCredentialPostgresTest.java",
+      "sha256": "f8bd38ff4c5f9dd6103fd06138aa81bab8dc351130783f3676a2e6065c5aa6ba"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/TenantIdleReclamationPostgresTest.java",
+      "sha256": "0bf01241a790fee7ad6fc8438ea04d0353309f36a29dbb02e7e7a3bc4ce88602"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/persistence/HikariTenantRuntimePoolFactoryTest.java",
+      "sha256": "bcb6a7befd9a7b1d658b4e8bc8b636c708f5e8e2c0692028c71678a539bd52a8"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/pool/BoundedTenantConnectionProviderTest.java",
+      "sha256": "37eb0cd27504cf3cdcb2b995bfcabd687d84f5f69123e58a9b59b37a71349920"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/pool/JdbcTenantConnectionAdmissionTest.java",
+      "sha256": "4ca2553d86f0d335276395bf19dadd6a3c3bbc9ceb65307812014d64be9a5ebb"
+    },
+    {
+      "path": "infrastructure/phase07/isolated/accept.sh",
+      "sha256": "07b6d79c4c527905657c74188e5058db4105758fa7899e54f70c1181d7035f2e"
+    },
+    {
+      "path": "infrastructure/phase07/isolated/coverage.py",
+      "sha256": "66348e090e88ceba071a51bf933c530468e23afdfebddebd266acd1aaa0da40d"
+    },
+    {
+      "path": "infrastructure/phase07/isolated/exec.sh",
+      "sha256": "a1812eb13d2cd3906322be8ff8dca64b0ba4f2367093091e71facc5572038612"
+    },
+    {
+      "path": "infrastructure/phase07/isolated/memory.py",
+      "sha256": "ce8ce1317f1ca8c54b7985057f603796fa686b1ee4ad7d28f5c5adfc7b3281eb"
+    },
+    {
+      "path": "infrastructure/phase07/isolated/private_state.py",
+      "sha256": "92e6ab3ba5cc7783807b92c518d7d8d0f28805ab0695fa6ea627ddeb35070112"
+    },
+    {
+      "path": "infrastructure/phase07/isolated/release_digest.py",
+      "sha256": "2cf4816b9403a26823e975c9e6f4836cdf30d0ff9b839905c5fc657254fd2199"
+    },
+    {
+      "path": "infrastructure/phase07/isolated/step.py",
+      "sha256": "12e91e9d35833dd18439c948d519960ed9ca86f9f31f58028c28da0a55dfaddf"
+    },
+    {
+      "path": "infrastructure/phase07/isolated/test_attestation.py",
+      "sha256": "84c22ccc04f7b9826a4b3fcb8eeca4b412f6c1e7e3d38652d2832f8b3a15f332"
+    },
+    {
+      "path": "infrastructure/phase07/isolated/test_coverage_report.py",
+      "sha256": "692f577946775fcf36859d22f258dbd152264b203c06336e11fdb236ef70e81f"
+    },
+    {
+      "path": "infrastructure/phase07/isolated/test_memory.py",
+      "sha256": "9a5584a036372a8f5d88f97ef4ebc61ede4b3d6d17ae1d1665f0f40e16214861"
+    },
+    {
+      "path": "infrastructure/phase07/isolated/test_private_state.py",
+      "sha256": "0fd8f342fbd3e82bba9fe28781a8b8995c4e5450a361b4c9089cb9380138a685"
+    },
+    {
+      "path": "infrastructure/phase07/pending/V49__bounded_physical_capacity.sql",
+      "sha256": "0c685bdf20c2a95171ceca69725e3a277ecd150fe80018ba43a57e9004f40f66"
+    },
+    {
+      "path": "infrastructure/postgres/tests/16_reconcile_provisioning_fixture_acl.sql",
+      "sha256": "12f4e3a55c43c56c2409cbc301faaba67a1609d4a59d5165fcec43f673ecadfb"
+    },
+    {
+      "path": "infrastructure/postgres/tests/20_reconcile_provisioned_fixture_cleanup.sql",
+      "sha256": "22f3f9a005271ea9593dbbf1b42bb5cf3a740789072649b0128ab3c102fcbb3b"
+    },
+    {
+      "path": "infrastructure/postgres/tests/create_tenant_fixture_keys.mjs",
+      "sha256": "469888012345242c49508eb1fcaa8c4de6a650a8f26dcb601a1317e94dbce7c7"
+    },
+    {
+      "path": "infrastructure/postgres/tests/functions/cleanup_provisioning_company.sql",
+      "sha256": "cecaef3f0b646c584d921b15ad62cbbe2b183c9e7bb61d70bea72827808b7322"
+    }
+  ],
+  "owner_staging_files": 63,
+  "owner_manifest_sha256": "cf41d42ccf156c7fbb8f78570064e11961c835e1f643942bedbe79f7669c191a",
+  "finished_at_utc": "2026-12-15T01:47:56Z"
+}

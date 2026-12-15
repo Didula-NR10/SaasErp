@@ -55,7 +55,7 @@ public final class CentralMigrations {
                 try (var rows = statement.executeQuery()) {
                     rows.next();
                     if (rows.getBoolean(1)) try (var clear = c.createStatement()) {
-                        clear.executeUpdate("DELETE FROM " + schema + ".runtime_compatibility");
+                        clear.executeUpdate(schema.equals("platform") ? "DELETE FROM platform.runtime_compatibility" : "DELETE FROM billing.runtime_compatibility");
                     }
                 }
             }
@@ -71,10 +71,9 @@ public final class CentralMigrations {
         try (var c = source.getConnection()) {
             c.setAutoCommit(false);
             for (String schema : new String[]{"platform", "billing"}) {
-                try (var statement = c.prepareStatement("INSERT INTO " + schema
-                        + ".runtime_compatibility(singleton, manifest, history) VALUES(true, ?, "
-                        + schema + ".central_history_fingerprint()) ON CONFLICT(singleton) DO UPDATE "
-                        + "SET manifest=EXCLUDED.manifest, history=EXCLUDED.history")) {
+                try (var statement = c.prepareStatement(schema.equals("platform")
+                        ? "INSERT INTO platform.runtime_compatibility(singleton, manifest, history) VALUES(true, ?, platform.central_history_fingerprint()) ON CONFLICT(singleton) DO UPDATE SET manifest=EXCLUDED.manifest, history=EXCLUDED.history"
+                        : "INSERT INTO billing.runtime_compatibility(singleton, manifest, history) VALUES(true, ?, billing.central_history_fingerprint()) ON CONFLICT(singleton) DO UPDATE SET manifest=EXCLUDED.manifest, history=EXCLUDED.history")) {
                     statement.setString(1, manifest(schema));
                     statement.executeUpdate();
                 }

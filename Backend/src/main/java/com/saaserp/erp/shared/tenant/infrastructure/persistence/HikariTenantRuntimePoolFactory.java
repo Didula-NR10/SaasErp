@@ -70,7 +70,15 @@ public final class HikariTenantRuntimePoolFactory implements TenantRuntimePool.F
                         int backend=raw.unwrap(org.postgresql.PGConnection.class).getBackendPID();physical.incrementAndGet();physicalPermits.put(backend,held);
                         return (Connection)Proxy.newProxyInstance(Connection.class.getClassLoader(),new Class<?>[]{Connection.class},(proxy,method,args)->{
                             if((method.getName().equals("close")&&method.getParameterCount()==0)||method.getName().equals("abort")){
-                                if(closed.compareAndSet(false,true))try{if(method.getName().equals("abort"))underlying.abort((java.util.concurrent.Executor)args[0]);else underlying.close();}finally{physicalPermits.remove(backend,held);physical.decrementAndGet();try{held.releaseAfterClose();}catch(Exception failure){throw rejected();}}return null;
+                                if(closed.compareAndSet(false,true)){
+                                    SQLException failure=null;
+                                    try{if(method.getName().equals("abort"))underlying.abort((java.util.concurrent.Executor)args[0]);else underlying.close();}
+                                    catch(Exception unavailable){failure=rejected();}
+                                    physicalPermits.remove(backend,held);physical.decrementAndGet();
+                                    try{held.releaseAfterClose();}catch(Exception cleanup){if(failure==null)failure=rejected();else failure.addSuppressed(rejected());}
+                                    if(failure!=null)throw failure;
+                                }
+                                return null;
                             }
                             if(method.getName().equals("toString"))return "TenantPhysicalConnection[REDACTED]";
                             try{return method.invoke(underlying,args);}catch(InvocationTargetException failure){throw failure.getCause();}

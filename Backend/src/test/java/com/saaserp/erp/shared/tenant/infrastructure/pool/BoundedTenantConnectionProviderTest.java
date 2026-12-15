@@ -162,4 +162,67 @@ class BoundedTenantConnectionProviderTest {
   assertEquals("Deployment tenant admission unavailable",failure.getMessage());assertNull(failure.getCause());
  }
 
+ @Test void releaseFailureAndBothCleanupFailuresRemainSanitizedAndReturnBorrowerAccounting()throws Exception{
+  var t=tenant();var credential=envelope(t,1);var lease=org.mockito.Mockito.mock(TenantRuntimeAuthority.Lease.class);
+  org.mockito.Mockito.when(lease.credential()).thenReturn(credential);
+  org.mockito.Mockito.when(lease.activeAndCurrent()).thenReturn(true);org.mockito.Mockito.when(lease.current()).thenReturn(true);
+  org.mockito.Mockito.doThrow(new IllegalStateException("private authority canary")).when(lease).close();
+  TenantRuntimeAuthority authority=context->remaining->lease;
+  var pool=org.mockito.Mockito.mock(TenantRuntimePool.class);var connection=org.mockito.Mockito.mock(Connection.class);
+  org.mockito.Mockito.when(pool.acquire()).thenReturn(connection);org.mockito.Mockito.when(pool.quiescent()).thenReturn(true);
+  org.mockito.Mockito.doThrow(new SQLException("private pool canary")).when(pool).release(connection);
+  org.mockito.Mockito.doThrow(new IllegalStateException("private invalidation canary")).when(pool).invalidate(connection);
+  var admission=new Admission();
+  try(var provider=new BoundedTenantConnectionProvider(authority,admission,(c,g)->pool)){
+   var borrowed=borrow(provider,t);
+   var failure=assertThrows(SQLException.class,()->provider.releaseConnection(t.toString(),borrowed));
+   assertEquals("Tenant connection admission rejected",failure.getMessage());assertNull(failure.getCause());
+   assertEquals(2,failure.getSuppressed().length);
+   for(var suppressed:failure.getSuppressed())assertEquals("Tenant connection admission rejected",suppressed.getMessage());
+   provider.retire(t,1);assertEquals(0,admission.generations.get());
+   org.mockito.Mockito.verify(lease).close();org.mockito.Mockito.verify(pool).invalidate(connection);
+  }
+ }
+ @Test void failedRetirementOfLateCreatedPoolRetainsOwnershipUntilCloseCanBeConfirmed()throws Exception{
+  var a=new Authority();var t=tenant();a.active.put(t,envelope(t,1));var admission=new Admission();
+  var entered=new CountDownLatch(1);var unblock=new CountDownLatch(1);var pool=org.mockito.Mockito.mock(TenantRuntimePool.class);
+  org.mockito.Mockito.when(pool.quiescent()).thenReturn(true);
+  org.mockito.Mockito.doThrow(new IllegalStateException("synthetic retirement failure")).when(pool).retire();
+  var closeCalls=new AtomicInteger();
+  org.mockito.Mockito.doAnswer(call->{if(closeCalls.incrementAndGet()==1)throw new IllegalStateException("synthetic close failure");return null;}).when(pool).close();
+  var provider=new BoundedTenantConnectionProvider(a,admission,(c,g)->{entered.countDown();try{unblock.await();}catch(InterruptedException interrupted){Thread.currentThread().interrupt();throw new SQLException();}return pool;});
+  try(var threads=Executors.newSingleThreadExecutor()){
+   var checkout=threads.submit(()->assertThrows(SQLException.class,()->borrow(provider,t)));
+   assertTrue(entered.await(2,TimeUnit.SECONDS));provider.close();unblock.countDown();checkout.get(3,TimeUnit.SECONDS);
+   await(()->closeCalls.get()==1);assertEquals(1,admission.generations.get());
+   provider.close();await(provider::isLocallyDrained);assertEquals(0,admission.generations.get());
+   assertEquals(a.opened.get(),a.closed.get());assertTrue(closeCalls.get()>=2);
+  }finally{unblock.countDown();provider.close();}
+ }
+
+ @Test void invalidNullExpiredAndWrongTenantAuthorityNeverCreatesPhysicalPools()throws Exception{
+  for(String mode:new String[]{"null-lease","null-credential","expired","wrong-tenant","inactive"}){
+   var tenant=tenant();var lease=org.mockito.Mockito.mock(TenantRuntimeAuthority.Lease.class);
+   var credential=envelope(mode.equals("wrong-tenant")?tenant():tenant,1);
+   if(mode.equals("expired"))credential=new EncryptedCredential(new CredentialBinding(tenant,"hich_erp_test",CredentialBinding.Purpose.RUNTIME,1,Instant.now().minusSeconds(1)),"unit",new byte[12],new byte[16]);
+   org.mockito.Mockito.when(lease.credential()).thenReturn(mode.equals("null-credential")?null:credential);org.mockito.Mockito.when(lease.activeAndCurrent()).thenReturn(!mode.equals("inactive"));
+   TenantRuntimeAuthority authority=context->remaining->mode.equals("null-lease")?null:lease;var admission=new Admission();var factory=new Factory();
+   try(var provider=new BoundedTenantConnectionProvider(authority,admission,factory)){assertThrows(SQLException.class,()->borrow(provider,tenant));await(()->admission.queued.get()==0);assertEquals(0,factory.created.get());assertEquals(0,admission.generations.get());}
+   if(!mode.equals("null-lease"))org.mockito.Mockito.verify(lease).close();
+  }
+ }
+
+ @Test void changedKeyNonceOrCiphertextCannotReplaceALiveGenerationPool()throws Exception{
+  for(String changed:new String[]{"key","nonce","ciphertext"}){
+   var authority=new Authority();var tenant=tenant();var original=envelope(tenant,1);authority.active.put(tenant,original);var admission=new Admission();var factory=new Factory();
+   try(var provider=new BoundedTenantConnectionProvider(authority,admission,factory)){
+    var held=borrow(provider,tenant);var nonce=original.nonce();var ciphertext=original.ciphertext();if(changed.equals("nonce"))nonce[0]^=1;if(changed.equals("ciphertext"))ciphertext[0]^=1;
+    authority.active.put(tenant,new EncryptedCredential(original.binding(),changed.equals("key")?"rotated":original.keyVersion(),nonce,ciphertext));
+    assertThrows(SQLException.class,()->borrow(provider,tenant));assertEquals(1,factory.created.get());assertEquals(1,factory.active.get());assertEquals(1,admission.generations.get());
+    assertThrows(SQLException.class,()->provider.releaseConnection(tenant.toString(),held));await(()->admission.generations.get()==0);assertEquals(0,factory.active.get());assertEquals(1,factory.closed.get());
+   }
+   await(()->authority.opened.get()==authority.closed.get());
+  }
+ }
+
 }

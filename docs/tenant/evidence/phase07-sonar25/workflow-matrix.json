@@ -1,0 +1,66 @@
+{
+  "schema": "phase07.sonar25.preflight.v1",
+  "checks": [
+    {
+      "step": "pre-change Sonar inventory",
+      "result": "PASS",
+      "evidence": "29 issues; 266 components; 93 affected source pages; 73 CPD groups"
+    },
+    {
+      "step": "source and test classification; JaCoCo/V8/generic imports",
+      "result": "PASS local guards; remote import pending"
+    },
+    {
+      "step": "protected Maven provision and absolute execution",
+      "result": "PASS focused guards; live hosted provisioning pending"
+    },
+    {
+      "step": "fresh PostgreSQL bootstrap and predecessor ordering",
+      "result": "PASS all seven rendered shell bodies and independent 14 predecessor pins; Docker execution unavailable"
+    },
+    {
+      "step": "Redis TLS/ACL and certificate setup",
+      "result": "PASS authenticated restricted auth/limiter identities over verified TLS after guarded restoration; credentials/keyring/data count unchanged"
+    },
+    {
+      "step": "launch versus expansion selection",
+      "result": "PASS; V48 source unchanged; sole owner-deferred expansion tag preserved"
+    },
+    {
+      "step": "memory policy activation and diagnostic retention",
+      "result": "PASS unit orchestration/guards; no live collection or V49 installation; Docker unavailable"
+    },
+    {
+      "step": "architecture and focused source regressions",
+      "result": "PASS final integrated Maven 912 tests / 103 suites, zero failures/errors/skips"
+    },
+    {
+      "step": "packaged execution boundary and exact fixture postflight",
+      "result": "PASS final packaged separate-UID boundary and both restricted V48/V35 read-only postflights; clean fixture state"
+    },
+    {
+      "step": "Gitleaks HEAD history",
+      "result": "PASS 25 commits; zero findings; existing exact dispositions unchanged"
+    },
+    {
+      "step": "prospective-file Gitleaks",
+      "result": "PASS exact final 63-file manifest; zero findings; no added scanner exceptions"
+    },
+    {
+      "step": "Trivy infrastructure",
+      "result": "PASS zero HIGH/CRITICAL findings"
+    },
+    {
+      "step": "Trivy dependency databases",
+      "result": "PASS official Java DB downloaded; rootfs strict inventory 115/115; POM/npm filesystem and JAR scans zero HIGH/CRITICAL"
+    },
+    {
+      "step": "workflow parsing and shell syntax",
+      "result": "PASS actionlint plus all seven bootstrap scripts and modified entrypoints"
+    },
+    {
+      "step": "remote quality gate and ten individual issue dispositions",
+      "result": "PENDING owner review/authorized remote analysis"
+    }
+  ]
+}

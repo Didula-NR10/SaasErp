@@ -73,9 +73,10 @@ public final class JdbcTenantCredentialControl {
     private static void requireVerifiedTls(DataSource source,Connection connection)throws SQLException{
         if(!(source instanceof HikariDataSource hikari))throw new SQLException();
         Properties properties=hikari.getDataSourceProperties();String url=hikari.getJdbcUrl();
-        boolean verifyFull="verify-full".equals(properties.getProperty("sslmode"))||(url!=null&&url.matches(".*[?&]sslmode=verify-full(&.*)?"));
-        if(!verifyFull||properties.containsKey("sslfactory")||properties.containsKey("sslhostnameverifier")
-                ||url!=null&&(url.contains("sslfactory=")||url.contains("sslhostnameverifier=")))throw new SQLException();
+        Properties effective=url==null?properties:org.postgresql.Driver.parseURL(url,properties);
+        if(effective==null||!"verify-full".equals(effective.getProperty("sslmode"))
+                ||effective.containsKey("sslfactory")||effective.containsKey("sslhostnameverifier")
+                ||properties.containsKey("sslfactory")||properties.containsKey("sslhostnameverifier"))throw new SQLException();
         try(var q=connection.createStatement();var r=q.executeQuery("SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid()")){if(!r.next()||!r.getBoolean(1))throw new SQLException();}
     }
     private long deadline(int seconds){return Math.min(operationDeadline,System.nanoTime()+Duration.ofSeconds(seconds).toNanos());}

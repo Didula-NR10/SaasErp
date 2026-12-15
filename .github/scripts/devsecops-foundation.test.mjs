@@ -83,8 +83,8 @@ test('Trivy guard job independently checks out full history for immutable except
 });
 test('Sonar reuses compiled Java, frontend source and exact existing settings with a blocking quality gate',()=>{
  const text=read('.github/workflows/backend-ci.yml');
- for(const item of ['sonar.test.inclusions=Backend/src/test/**,.github/scripts/*.test.mjs','sonar.java.binaries=Backend/target/classes','sonar.java.libraries=Backend/target/sonar-libraries/*.jar','project.settings=.sonarcloud.properties','sonar.qualitygate.wait=true','sonar.qualitygate.timeout=300'])assert.ok(text.includes(item));
- for(const property of ['sonar.scanner.autoconfig.enabled=false','sonar.sources=.','sonar.tests=Backend/src/test,.github/scripts'])
+ for(const item of ['sonar.test.inclusions=Backend/src/test/**,.github/scripts/*.test.mjs,infrastructure/phase07/isolated/test_*.py,infrastructure/phase07/isolated/check_memory_budget.py,infrastructure/phase07/isolated/coverage.py','sonar.java.binaries=Backend/target/classes','sonar.java.libraries=Backend/target/sonar-libraries/*.jar','project.settings=.sonarcloud.properties','sonar.qualitygate.wait=true','sonar.qualitygate.timeout=300'])assert.ok(text.includes(item));
+ for(const property of ['sonar.scanner.autoconfig.enabled=false','sonar.sources=.','sonar.tests=Backend/src/test,.github/scripts,infrastructure/phase07/isolated'])
   assert.ok(text.split('\n').some(line=>line.trim()===`-D${property}`),`Missing exact Sonar property: ${property}`);
  assert.doesNotMatch(text,/sonar\.(?:exclusions|cpd.exclusions|coverage.exclusions)=|continue-on-error/);
  assert.ok(text.indexOf('node ../.github/scripts/verify-phase07-ci.mjs')<text.indexOf('SonarCloud and enforce quality gate'));

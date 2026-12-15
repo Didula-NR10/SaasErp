@@ -4,7 +4,8 @@ import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
-import {verificationArguments,verifyScope} from './verify-phase07-ci.mjs';
+import {sealMavenInstallation} from './provision-maven.mjs';
+import {verificationArguments,verifyScope,executeVerification} from './verify-phase07-ci.mjs';
 const read=p=>readFileSync(p,'utf8');
 const only='Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/TenantIdleReclamationPostgresTest.java';
 function fixture(t){const root=mkdtempSync(join(tmpdir(),'phase07-scope-'));t.after(()=>rmSync(root,{recursive:true,force:true}));mkdirSync(join(root,only,'..'),{recursive:true});writeFileSync(join(root,only),'@org.junit.jupiter.api.Tag("phase07-expansion") class TenantIdleReclamationPostgresTest {}');return root;}
@@ -23,14 +24,25 @@ test('source policy, native fixture flag and unique deferred class must agree',t
  writeFileSync(join(root,'Backend/src/test/java/OtherTest.java'),'@Tag( \n "phase07-expansion" ) class OtherTest {}');
  assert.throws(()=>verifyScope(root,'expansion',{HICH_TEST_BASELINE_POLICY:'false'}));
 });
-test('real launch selector forwards exact Maven arguments and preserves child failure',t=>{
- const dir=mkdtempSync(join(tmpdir(),'phase07-maven-args-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));const log=join(dir,'args');
- writeFileSync(join(dir,'mvn'),'#!/bin/sh\nprintf "%s\\n" "$@" > "$ARG_LOG"\nexit "${RESULT:-0}"\n',{mode:0o755});
- const env={PATH:dir+':'+process.env.PATH,HOME:process.env.HOME,HICH_PHASE07_CI_SCOPE:'launch',HICH_TEST_BASELINE_POLICY:'true',ARG_LOG:log};
+test('verification uses only sealed absolute Maven with fixed PATH and no implicit environment flags',t=>{
+ const root=fixture(t),maven=join(root,'sealed-maven'),policy={anchor:root,owner:process.getuid()};
+ for(const name of ['bin','boot','lib','conf'])mkdirSync(join(maven,name),{recursive:true});
+ for(const name of ['bin/mvn','bin/m2.conf','boot/runtime.jar','lib/core.jar','conf/settings.xml'])writeFileSync(join(maven,name),'synthetic sealed tool',{mode:name==='bin/mvn'?0o755:0o644});
+ sealMavenInstallation(maven,policy);
+ const environment={HICH_TEST_BASELINE_POLICY:'true',PATH:'/untrusted',MAVEN_ARGS:'-DskipTests',MAVEN_OPTS:'-javaagent:untrusted',JAVA_TOOL_OPTIONS:'-DskipTests',DB_MIGRATION_PASSWORD:'synthetic-harness-value'};
+ let calls=0;
+ const execute=(file,args,options)=>{calls++;assert.equal(file,join(maven,'bin/mvn'));assert.deepEqual(args,verificationArguments('launch'));assert.equal(options.env.PATH,'/usr/bin:/bin');assert.equal(options.env.MAVEN_SKIP_RC,'1');assert.equal(options.env.MAVEN_ARGS,undefined);assert.equal(options.env.JAVA_TOOL_OPTIONS,undefined);assert.equal(options.env.MAVEN_OPTS,undefined);assert.equal(options.env.DB_MIGRATION_PASSWORD,environment.DB_MIGRATION_PASSWORD);assert.equal(options.shell,false);return{status:0};};
+ assert.equal(executeVerification(root,'launch',environment,execute,{root:maven,policy}),0);assert.equal(calls,1);
+ assert.equal(executeVerification(root,'launch',environment,()=>({status:7}),{root:maven,policy}),7);
+ for(const result of [{signal:'SIGTERM'},{error:new Error('synthetic spawn failure')}])assert.throws(()=>executeVerification(root,'launch',environment,()=>result,{root:maven,policy}));
+ writeFileSync(join(maven,'lib/core.jar'),'tampered');
+ assert.throws(()=>executeVerification(root,'launch',environment,()=>assert.fail('tampered Maven executed'),{root:maven,policy}));
  const script=resolve('.github/scripts/verify-phase07-ci.mjs');
- let r=spawnSync(process.execPath,[script],{env,encoding:'utf8'});assert.equal(r.status,0,r.stderr);assert.deepEqual(read(log).trim().split('\n'),verificationArguments('launch'));
- r=spawnSync(process.execPath,[script],{env:{...env,RESULT:'7'},encoding:'utf8'});assert.equal(r.status,7);
- r=spawnSync(process.execPath,[script,'--skipTests'],{env,encoding:'utf8'});assert.notEqual(r.status,0);
+ assert.notEqual(spawnSync(process.execPath,[script,'--skipTests'],{encoding:'utf8'}).status,0);
+});
+test('implicit Maven project overrides cannot add exclusions or skip tests',t=>{
+ const root=fixture(t);mkdirSync(join(root,'Backend/.mvn'),{recursive:true});writeFileSync(join(root,'Backend/.mvn/maven.config'),'-DskipTests');
+ assert.throws(()=>verifyScope(root,'launch',{HICH_TEST_BASELINE_POLICY:'true'}));
 });
 const workflow=read('.github/workflows/backend-ci.yml');
 function step(name){const start=workflow.indexOf('      - name: '+name+'\n');assert.ok(start>=0,name);const next=workflow.indexOf('      - name: ',start+10);return workflow.slice(start,next<0?undefined:next);}

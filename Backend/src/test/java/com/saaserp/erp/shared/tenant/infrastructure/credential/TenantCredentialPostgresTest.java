@@ -121,6 +121,12 @@ class TenantCredentialPostgresTest {
         var left=f.provider(a);var right=f.provider(b);
         var leftHeld=new ArrayList<Connection>();var rightHeld=new ArrayList<Connection>();for(int i=0;i<TenantCredentialDatabaseFixture.companyPhysicalLimit()/2;i++){leftHeld.add(TenantCredentialDatabaseFixture.borrow(left,job.binding().tenant()));rightHeld.add(TenantCredentialDatabaseFixture.borrow(right,job.binding().tenant()));}
         assertEquals(TenantCredentialDatabaseFixture.companyPhysicalLimit(),snapshot()[2]);assertThrows(SQLException.class,()->TenantCredentialDatabaseFixture.borrow(right,job.binding().tenant()));
+        // Caller timeout precedes the admission worker's finally/SQL queue release.
+        // Observe that cleanup before the separate 64-slot saturation assertion.
+        long queued=snapshot()[3],initialQueued=queued;long cleanupDeadline=System.nanoTime()+Duration.ofSeconds(2).toNanos();
+        while(queued!=0&&System.nanoTime()<cleanupDeadline){Thread.sleep(5);queued=snapshot()[3];}
+        assertEquals(0,queued,"Timed-out acquisition must relinquish its queued admission before queue-cap verification");
+        System.out.println("Cross-process queue phase: initial_pending="+initialQueued+", pending_after_cleanup="+queued);
         List<TenantConnectionAdmission.Queue> queue=new ArrayList<>();try{
             for(int i=0;i<64;i++)queue.add((i%2==0?a:b).enterQueue(Duration.ofSeconds(2)));
             assertEquals(64,snapshot()[3]);assertThrows(SQLException.class,()->a.enterQueue(Duration.ofMillis(100)));

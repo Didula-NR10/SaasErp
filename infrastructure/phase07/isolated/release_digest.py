@@ -27,9 +27,18 @@ def digest():
         result.update(str(path.relative_to(ROOT)).encode()+b'\0'+path.read_bytes()+b'\0')
     return result.hexdigest()
 
-if __name__=='__main__':
+def main():
     import json
     import sys
-    report=json.loads(pathlib.Path(sys.argv[1]).read_text())
+    import os
+    from private_state import report_path, read_private
+    if len(sys.argv)!=2:
+        raise SystemExit('Exactly the approved memory report path is required')
+    approved=report_path(sys.argv[1], os.environ.get('GITHUB_ACTIONS')=='true', os.environ)
+    report=json.loads(read_private(approved))
     if report.get('source_sha256')!=digest():
         raise SystemExit('Source changed after memory verification; policy installation rejected')
+
+
+if __name__=='__main__':
+    main()

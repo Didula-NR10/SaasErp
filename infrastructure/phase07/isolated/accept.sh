@@ -4,7 +4,7 @@ set +x
 umask 077
 base=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 cd "$base"
-python3 release_digest.py state/memory-report.json
+python3 release_digest.py "$base/state/memory-report.json"
 python3 - <<'PY'
 import json,pathlib,time
 r=json.loads(pathlib.Path('state/memory-report.json').read_text())

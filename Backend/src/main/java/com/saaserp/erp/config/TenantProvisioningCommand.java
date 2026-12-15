@@ -14,9 +14,15 @@ public final class TenantProvisioningCommand {
     private TenantProvisioningCommand() { }
     public static void main(String[] args) {
         try {
+            execute(args,Path.of(Objects.requireNonNull(System.getenv("PROVISIONER_CONFIG"))),Thread::sleep);
+        }catch(InterruptedException interrupted){Thread.currentThread().interrupt();}
+        catch(Exception rejected){System.err.println("Provisioning execution rejected; privileged diagnostics suppressed");System.exit(1);}
+    }
+    @FunctionalInterface interface Sleeper { void sleep(long milliseconds) throws InterruptedException; }
+    static void execute(String[] args,Path configuration,Sleeper sleeper) throws Exception {
             if(args.length!=1||!Set.of("--once","--loop").contains(args[0])||FileCredentialMaterial.effectiveUid()!=10003)throw new IllegalStateException();
             FileCredentialMaterial.requireExecutionUid(10003);
-            var values=FileCredentialMaterial.readPrivateProperties(Path.of(Objects.requireNonNull(System.getenv("PROVISIONER_CONFIG"))));
+            var values=FileCredentialMaterial.readPrivateProperties(configuration);
             if(!values.keySet().equals(Set.of("database","jdbcUrl","consumerPassword","issuerPassword","runtimeKeys","migrationKeys","host","port","caFile")))throw new IllegalStateException();
             String database=values.get("database"),host=values.get("host");int port=Integer.parseInt(values.get("port"));
             if(!Set.of("hich_erp","hich_erp_test").contains(database)||!host.matches("[A-Za-z0-9.-]{1,253}")||port<1||port>65535)throw new IllegalStateException();
@@ -38,13 +44,12 @@ public final class TenantProvisioningCommand {
                         var result=worker.runOnce();
                         if(!loop){System.out.println(result);if(result==TenantProvisioningWorker.Result.BLOCKED)throw new IllegalStateException();return;}
                         if(result==TenantProvisioningWorker.Result.BLOCKED)break;
-                        if(result==TenantProvisioningWorker.Result.IDLE)Thread.sleep(1000);
+                        if(result==TenantProvisioningWorker.Result.IDLE)sleeper.sleep(1000);
                     }while(!Thread.currentThread().isInterrupted());
                 }catch(InterruptedException interrupted){Thread.currentThread().interrupt();return;}
                 catch(RuntimeException unavailable){if(!loop)throw unavailable;System.err.println("Provisioning unavailable; authoritative recovery required before retry");}
-                if(loop)Thread.sleep(1000);
+                if(loop)sleeper.sleep(1000);
             }while(loop&&!Thread.currentThread().isInterrupted());
-        }catch(Exception rejected){System.err.println("Provisioning execution rejected; privileged diagnostics suppressed");System.exit(1);}
     }
     private static HikariDataSource source(String url,String user,String password,boolean issuer) {
         if(password==null||password.length()<32||password.length()>1024)throw new IllegalStateException();
