@@ -28,6 +28,7 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
+		<tomcat.version>11.0.29</tomcat.version>
 		<app.main-class>com.saaserp.erp.ErpApplication</app.main-class>
 		<jacoco.agent.argLine/>
 	</properties>
