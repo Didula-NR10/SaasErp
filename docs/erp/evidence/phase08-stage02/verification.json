@@ -1,0 +1,1346 @@
+{
+  "schema": "phase08.stage02.verification.v2",
+  "date_utc": "2026-12-22",
+  "overall_status": "NATIVE_AND_OWNER_HOST_PASS_FRESH_CI_MAVEN_PENDING",
+  "source_status": "PASS",
+  "previous_receipt": {
+    "path": "docs/erp/evidence/phase08-stage02/verification-before-closure.json",
+    "sha256": "1a5a67e890bd400a70be7ced99965969adb68d26f5da8f6fec671f2fcc50b224",
+    "scope": "Historical pre-closure source/native V1 evidence; not V2 native acceptance"
+  },
+  "focused_java": {
+    "distinct_tests": 56,
+    "suites": [
+      {
+        "name": "com.saaserp.erp.platform.tenancy.application.TenantCoreUpgradeWorkerTest",
+        "tests": 8,
+        "errors": 0,
+        "skipped": 0,
+        "failures": 0,
+        "report_sha256": "7b611ff8cd74e2038d2664a957a7495f0d3cc893b0785057b8967434d49b9215"
+      },
+      {
+        "name": "com.saaserp.erp.platform.tenancy.infrastructure.CoreSqlSourceTest",
+        "tests": 1,
+        "errors": 0,
+        "skipped": 0,
+        "failures": 0,
+        "report_sha256": "4b51eebff564c2bce33f558564634d827fbdcc9c7ba9f8925e17839353067c36"
+      },
+      {
+        "name": "com.saaserp.erp.config.CoreSchemaMigrationsTest",
+        "tests": 3,
+        "errors": 0,
+        "skipped": 0,
+        "failures": 0,
+        "report_sha256": "34353c85a69f1cae6a8457454ca41a170f57dc7d86c90e03c29694515a4416d0"
+      },
+      {
+        "name": "com.saaserp.erp.platform.tenancy.infrastructure.TenantMigrationExecutorTest",
+        "tests": 7,
+        "errors": 0,
+        "skipped": 0,
+        "failures": 0,
+        "report_sha256": "949e397861ae80cb739c391cfbf0b7e21146292b0650a0b8ec99c45163dd12ab"
+      },
+      {
+        "name": "com.saaserp.erp.platform.tenancy.infrastructure.JdbcTenantUnitOfWorkTest",
+        "tests": 8,
+        "errors": 0,
+        "skipped": 0,
+        "failures": 0,
+        "report_sha256": "ef034044910537317b812fdf8252647765c3c8dfb1e9e6caa15d24df9421aee8"
+      },
+      {
+        "name": "com.saaserp.erp.config.TenantProvisioningCommandTest",
+        "tests": 5,
+        "errors": 0,
+        "skipped": 0,
+        "failures": 0,
+        "report_sha256": "b72f68baa896160ed847ccfd1d8161101cf3c54f0d6269c5ea5b05ae3d7bf391"
+      },
+      {
+        "name": "com.saaserp.erp.config.TenantRuntimePolicyTest",
+        "tests": 9,
+        "errors": 0,
+        "skipped": 0,
+        "failures": 0,
+        "report_sha256": "713e0f4df1e5c45898341b43651e3014e74abfa484ade2ba19c0042d833e66d1"
+      },
+      {
+        "name": "com.saaserp.erp.architecture.ErpCoreArchitectureTest",
+        "tests": 2,
+        "errors": 0,
+        "skipped": 0,
+        "failures": 0,
+        "report_sha256": "6ea2bb19d1e5a70b197de7fa10a7794619382aaca43c3319b3a46f80e50e606c"
+      },
+      {
+        "name": "com.saaserp.erp.architecture.TenantBoundaryArchitectureTest",
+        "tests": 3,
+        "errors": 0,
+        "skipped": 0,
+        "failures": 0,
+        "report_sha256": "6767a958b801bcd930d194c90d0592953ef923aea1a5cc70417cd57422205835"
+      },
+      {
+        "name": "com.saaserp.erp.architecture.PrivilegedAccessArchitectureTest",
+        "tests": 10,
+        "errors": 0,
+        "skipped": 0,
+        "failures": 0,
+        "report_sha256": "f329bd9dd70842fdc664675e31049656d10ef41435a429f7093f21512d572bb7"
+      }
+    ],
+    "initial_failure": "Worker recovery in-order mock expected one inspection, implementation deliberately inspects twice; expectation corrected, worker8/8 pass",
+    "commands": [
+      "mvn -o -f Backend/pom.xml -Dtest=TenantCoreUpgradeWorkerTest,CoreSqlSourceTest,CoreSchemaMigrationsTest,TenantMigrationExecutorTest,JdbcTenantUnitOfWorkTest,TenantProvisioningCommandTest,TenantRuntimePolicyTest,ErpCoreArchitectureTest,TenantBoundaryArchitectureTest,PrivilegedAccessArchitectureTest test",
+      "mvn -o -f Backend/pom.xml -Dtest=TenantCoreUpgradeWorkerTest,CoreSqlSourceTest,CoreSchemaMigrationsTest test"
+    ],
+    "runs": [
+      {
+        "tests": 56,
+        "failures": 1,
+        "log_sha256": "f43dd32f5df1e77eed8e0d440e7f7e041609ddc6a9ce1bfaec33eb5461d9f853"
+      },
+      {
+        "tests": 12,
+        "failures": 0,
+        "log_sha256": "6e3b2b5f683096ec5b2e5ae750a616de00aca6856d74f71b53094cc073949391"
+      }
+    ]
+  },
+  "node_guards": {
+    "distinct_tests": 131,
+    "affected_batch": {
+      "tests": 129,
+      "failures": 0,
+      "log_sha256": "e2264d6d0f38bafe16a0aa175f37c604d6fc26911d6227c8ef7130114f912197"
+    },
+    "final_phase08": {
+      "tests": 8,
+      "failures": 0,
+      "log_sha256": "a784c5450918f1a5ffe901df6aafa9ffd25dc286ad70e7252cbd872c99c0bac9"
+    },
+    "suites": [
+      "phase08-core",
+      "tenant-provisioning",
+      "phase07-ci",
+      "tenant-credential-pools",
+      "devsecops-foundation"
+    ],
+    "counting": "129 includes6 Phase08 tests; final8 replaces those6 and adds2; no overlapping counts added",
+    "final_fixture_guards": {
+      "tests": 29,
+      "failures": 0,
+      "log_sha256": "7f44fdbc34f74b43009d04c492f4269c439f834855e72b271f94a882ebf7a86e",
+      "reason": "Affected fixture overload compiled; reran provisioning/credential guards after final fixture change"
+    }
+  },
+  "native_preparation": {
+    "standalone_java_compile": "PASS",
+    "bash_syntax": "PASS (2 scripts)",
+    "owner_docker_coordination": "PASS mocks only, denied/no-approval and failed-install paths included",
+    "sql_quote_boundary_parse": "PASS (4 files); not PostgreSQL semantic execution",
+    "installed": true,
+    "executed": true,
+    "pending": [
+      "owner TEST25 cleanup/history capability installation with rollback rehearsal",
+      "exact retained journal recovery",
+      "all nine completed actual native cases",
+      "restricted/admin postflight and exact host cleanup",
+      "mandatory full Maven verification after stabilization"
+    ]
+  },
+  "preservation": {
+    "matched_pins": 271,
+    "status": "PASS",
+    "prior269": "Original applied migrations/frontend/Phase07 evidence unchanged",
+    "additional_pins": [
+      {
+        "path": "Backend/src/main/resources/db/core-control/V1__erp_core_control.sql",
+        "sha256": "d82ab9a2b79556e2ba0f2c88907ec99ec474164a7131acdda71f2e24fd641736"
+      },
+      {
+        "path": "Backend/src/main/resources/db/tenant-migration/core/V3__erp_core_readiness.sql",
+        "sha256": "e132777503eb3444898cd19dab363c8250487c46bfa5c067ebbdc59c972616a1"
+      }
+    ]
+  },
+  "security": {
+    "new_grant_options": 0,
+    "public_grants": 0,
+    "new_raw_core_table_grants": 0,
+    "new_roles": 0,
+    "resource_policy_changed": false,
+    "v49_active": false,
+    "gitleaks": {
+      "status": "PASS",
+      "findings": 0,
+      "scope": "Exact prospective staging manifest; secrets/private configuration/target artifacts excluded",
+      "report_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    }
+  },
+  "source_files": [
+    {
+      "path": ".github/scripts/phase08-core.test.mjs",
+      "sha256": "6431ef82348baf496711567ab08f9567986b799c127173b8012c2f727cee82a7"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/config/CentralMigrations.java",
+      "sha256": "27fc6744a554d47077d3d296c34b8ef86cac970d135426651915c23ea3d5f06e"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/config/CoreSchemaMigrations.java",
+      "sha256": "4333de5a6b549a5f7a5320ace4c97394f8eb1b504d42f9ee4e71777353dfa2cd"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/config/TenantProvisioningCommand.java",
+      "sha256": "8c6816c6dca937173c7cd85a2a6e820a7a5fc7dc7fd68422c1c33c996ac05ca8"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/config/TenantRuntimeConfig.java",
+      "sha256": "1b1c1e6ff71968b9a817082dfaebdc5dff2210023b7607d4f9369dfa55fbbfd4"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/application/TenantCoreUpgradeStore.java",
+      "sha256": "c95cd33d91955915a7c40fcaae5326b241ffbfd120cc40ad5a149c7903d35e02"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/application/TenantCoreUpgradeWorker.java",
+      "sha256": "1706252cf381f9f25d0dbc8ce71dfde8f23500a9993a48a2c16e4debab0273b7"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantProvisioningStore.java",
+      "sha256": "b35a6dc44a2968b7f4f575e9c721766f631602bd42df8ac15c28427688c1e5b5"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantResourceQueries.java",
+      "sha256": "a2037608b4de05036316013fd94e57212502cc284632f94742e5fb070c075135"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantUnitOfWork.java",
+      "sha256": "d30bcd7a1c810c64fdf78d05799addf53fd3acd710a5b4cc49176d0db04a3eca"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/TenantCoreManifest.java",
+      "sha256": "7a917b18c5d6415552c45e3d48eda3d046652126f693d08a56831948045e9b13"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/TenantMigrationExecutor.java",
+      "sha256": "8f3b9ad9c8040f3a0b07f8c7dd19b1a525e8808012a66528fc322c8e21c298d5"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/application/TenantUnitOfWork.java",
+      "sha256": "6df3a002dba79b0513afe0bc09a487d434350c655ec9c9e7de731b3630eb9b6b"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/persistence/JdbcTenantTransaction.java",
+      "sha256": "a608d911269a3864c1cc7eacbfac14fc77068b220c2ce5e6d7fc2e49edfe7657"
+    },
+    {
+      "path": "Backend/src/main/resources/db/core-control/V1__erp_core_control.sql",
+      "sha256": "d82ab9a2b79556e2ba0f2c88907ec99ec474164a7131acdda71f2e24fd641736"
+    },
+    {
+      "path": "Backend/src/main/resources/db/core-control/V2__independent_core_upgrades.sql",
+      "sha256": "9cef1136e8d24aef7c3052f1039b9e65251d6997ab21dada19fbabb8b98a7d2c"
+    },
+    {
+      "path": "Backend/src/main/resources/db/tenant-migration/core/V3__erp_core_readiness.sql",
+      "sha256": "e132777503eb3444898cd19dab363c8250487c46bfa5c067ebbdc59c972616a1"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/architecture/ErpCoreArchitectureTest.java",
+      "sha256": "70ba4755c3aa96ff0480a5bd1bef76df5608725e5897330e23d7b3e8b05dcfd0"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/config/CoreSchemaMigrationsPostgresTest.java",
+      "sha256": "eeeaf4889923487ba6d68088e8edfe1481f5e09e3d0c548da0b760e7749dac6a"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/config/CoreSchemaMigrationsTest.java",
+      "sha256": "fbfd9013247b589499127cbec7651ae0425743db24f72d6b9c7b26e794c35ac5"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/platform/tenancy/application/TenantCoreUpgradeWorkerTest.java",
+      "sha256": "86322cc05c3e5a8d06288efccc5e5e51f572a519235496494fb437c4f3b655f5"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/platform/tenancy/infrastructure/CoreSqlSourceTest.java",
+      "sha256": "a940c16dfed2a1dbbdace925c99a37626cc0326f327d9f37b0f322051762b2af"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantUnitOfWorkTest.java",
+      "sha256": "7249f6fe15962226582f37a2ad94bf50c79663d6b825cc1d01083588cfed81ca"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/platform/tenancy/infrastructure/TenantMigrationExecutorTest.java",
+      "sha256": "84ebd051652b055ff0cff2c01682ef6f2f7fcb4835381d9bc3ddf34a8c6c0557"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/platform/tenancy/infrastructure/TenantResourceTransactionFailureTest.java",
+      "sha256": "1a5c2cccbdd39839be3ebe04c4111f9ae8bdacceb59e9d1d2aafbca829264092"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/shared/tenant/infrastructure/credential/Phase07ProvisioningFixture.java",
+      "sha256": "d36de0c403ee47bc81ab7969fb79f6840015fa778432fa5ac4f0a9256f44ae31"
+    },
+    {
+      "path": "docs/erp/evidence/phase08-stage02/focused-summary.txt",
+      "sha256": "c6abc4b788a75118529e7199cb3ea5aaec33ad709a3976842c8db8e98485a6db"
+    },
+    {
+      "path": "docs/erp/evidence/phase08-stage02/owner-commands.md",
+      "sha256": "5127b3111b629d8caf97184188d5266f5c3d3988af78d215d8ca22b5982b27ba"
+    },
+    {
+      "path": "docs/erp/evidence/phase08-stage02/preserved-source-pins.json",
+      "sha256": "7a104bc19a6dd53ff9406ec902bcc9de1913238ae1f65e77b4c1054ceea23be2"
+    },
+    {
+      "path": "docs/erp/evidence/phase08-stage02/staging-paths.txt",
+      "sha256": "6d7fcbc9ea2f3bfb9b7ef3a47daa4ea34591fb81fc52841826b60bcc073852a2"
+    },
+    {
+      "path": "docs/erp/evidence/phase08-stage02/verification-before-closure.json",
+      "sha256": "1a5a67e890bd400a70be7ced99965969adb68d26f5da8f6fec671f2fcc50b224"
+    },
+    {
+      "path": "docs/erp/phase08-api-authorization.md",
+      "sha256": "48c3f2fd3eac1dc1edb10135508abf6173c23dfc1f2a2d449a1b9dd1b0f5614d"
+    },
+    {
+      "path": "docs/erp/phase08-database-design.md",
+      "sha256": "d74dc4706396a01f23c1124fba4c97830cbe3e12bca2ff411b96485bb7472a46"
+    },
+    {
+      "path": "docs/erp/phase08-functional-specification.md",
+      "sha256": "1d8746cf9fd1566779158ded71489388143cb5c443215221ca1f092e34b9187f"
+    },
+    {
+      "path": "docs/erp/phase08-module-contracts.md",
+      "sha256": "884494a9413fced71bfc0112cf729775ee4bcd58d1c88ccce3bf98f67f88239f"
+    },
+    {
+      "path": "docs/erp/phase08-owner-decisions.md",
+      "sha256": "05b38c73132bd1a75e8ce90ff094fde790d4c200c2c87a6af5cc692a6e83c9ce"
+    },
+    {
+      "path": "docs/erp/phase08-stage01-design.md",
+      "sha256": "0ad2e73dfd74f8b126d6e9d9da437ef95f0d349f4e9290e588903da867747871"
+    },
+    {
+      "path": "docs/erp/phase08-stage02-execution.md",
+      "sha256": "7ab90b313630048a052beea804b6ec32c39bd1e67d497912a396f0ed77a8b5c3"
+    },
+    {
+      "path": "docs/erp/phase08-stage02-grants-and-native-verification.md",
+      "sha256": "f357619464ca3f7d51e8794485e637f769ce6858a055b36d83488f999a8e8377"
+    },
+    {
+      "path": "docs/erp/phase08-workflows.md",
+      "sha256": "81c5e73f4cb0dcde5b56d7eff76bc26ea7cfaf2094aeaa19ea2ccd1029d33277"
+    },
+    {
+      "path": "infrastructure/phase08/native/Phase08CoreNativeAcceptance.java",
+      "sha256": "c0cb4de27a0553c19a046e60015bdc13a8a9d9d57ff0191ff637d2a9cd713b4a"
+    },
+    {
+      "path": "infrastructure/phase08/native/owner-verify.sh",
+      "sha256": "fc68662d7d1ca7c9396bc5475904aa148391da4c0766a93d4cc5bfbbb282c6f5"
+    },
+    {
+      "path": "infrastructure/phase08/native/verify-core.sh",
+      "sha256": "f9da3ceb141db0842673f90e674165b45b5e922a6fea14701e1166f3e96198e2"
+    },
+    {
+      "path": "infrastructure/postgres/21_configure_erp_core.sql",
+      "sha256": "57c07d0a9b7c7fae2cd56eb58cac90414d19596bc1900e2850b290d61599d81b"
+    },
+    {
+      "path": "infrastructure/postgres/erp_core_upgrade_capabilities.sql",
+      "sha256": "eb43987a1da7533f135e43c079870df007e8f0f3d5a6ee42c61321b8778ca330"
+    },
+    {
+      "path": "infrastructure/postgres/tests/21_configure_erp_core_fixture.sql",
+      "sha256": "62fa56c027a384c9a806d0a82d50b3b74a0229675122d13c55a475c9c0b1247a"
+    },
+    {
+      "path": "scripts/run-central-migrations.sh",
+      "sha256": "27c284dbb4347417a6f2b50a5cc5ead19258effc920898d52b014fc95c32f892"
+    }
+  ],
+  "git_mutations": false,
+  "privileged_installation": false,
+  "native_acceptance_attempt": {
+    "date_utc": "2026-12-15",
+    "status": "FAIL_BLOCKED_PREFLIGHT",
+    "owner_authorization": "Documented least-privilege installer and consolidated native verification; existing isolated local TEST only",
+    "source_hashes_checked": 47,
+    "source_hash_mismatches": [],
+    "preservation_pins_checked": 271,
+    "preservation_mismatches": [],
+    "docker_cli_available": false,
+    "docker_socket_available": false,
+    "coordinator_inputs": "All five PHASE08 inputs unset",
+    "ambient_target": {
+      "host": "postgres",
+      "database": "hich_erp_test",
+      "port": "5432",
+      "migration_user": "hich_migrator_test",
+      "runtime_user": "hich_runtime_test"
+    },
+    "required_target": {
+      "host": "saas2-sonar-verification-db",
+      "database": "hich_erp_test"
+    },
+    "live_target_attested": false,
+    "live_roles_and_acls_attested": false,
+    "database_connections_attempted": 0,
+    "installation_attempted": false,
+    "native_cases_executed": 0,
+    "cleanup": "No installation temporary directory or synthetic database fixture created in this session; no database cleanup required",
+    "checks_reused": "Unchanged source tests and guards; original source receipt hashes matched before documentation updates",
+    "scope": "No Git mutations, database modifications, infrastructure recreation or Stage03 work"
+  },
+  "host_recovery_preparation": {
+    "date_utc": "2026-12-15",
+    "status": "SUPERSEDED_BY_PREDECESSOR_CORRECTION",
+    "owner_authorized": true,
+    "workspace_container": "saas2-workspace-1",
+    "postgres_container": "saas2-sonar-verification-db",
+    "test_env_file": "/tmp/stage02fg/environment",
+    "source_credentials_file": "/tmp/saas2-sonar-verification/environment",
+    "fixture_directory": "/tmp/stage02d-verification/fixture",
+    "admin_service_inputs": "Not found in recovered protected workspace configuration; replaced by approved Phase07 OS-postgres Unix-socket route, SQL hich_dev, explicit TEST database",
+    "cluster": "sonar-6276bd6cbde1477fadc6df7bd80546c3",
+    "server_address": "172.18.0.5",
+    "verification": {
+      "java_probe_compile": "PASS",
+      "bash_syntax": "PASS",
+      "jdbc_quote_boundary_blocks": 2,
+      "affected_existing_node_guards": {
+        "tests": 8,
+        "failures": 0,
+        "skipped": 0
+      },
+      "powershell_runtime": "UNAVAILABLE; not executed",
+      "live_database_checks": "NOT EXECUTED"
+    },
+    "reused_evidence": {
+      "source_hashes": 47,
+      "preservation_pins": 271,
+      "repeated": false
+    },
+    "new_files": [
+      {
+        "path": "infrastructure/phase08/native/owner-verify.ps1",
+        "sha256": "f3dc274c84027862ccfc0e083496275e4aa3cab39f1deec34a0ce14066a40cb4"
+      },
+      {
+        "path": "infrastructure/phase08/native/host-workspace-preflight.sh",
+        "sha256": "dc124525a5918ebd5e2c7f00c0afd4cc7a91d655699259b4c8644324551a4383"
+      }
+    ],
+    "native_acceptance": "PENDING_OWNER_HOST_EXECUTION",
+    "production_gates": "Unchanged; no Stage03 work or Git mutations"
+  },
+  "predecessor_correction": {
+    "date_utc": "2026-12-15",
+    "status": "SOURCE_CORRECTION_PASS_NATIVE_PENDING",
+    "classification": "Uninstalled installer and extracted preflight contract defect; no unexpected live privilege observed",
+    "owner_confirmed_pass": [
+      "original container",
+      "original volume",
+      "original workspace",
+      "pinned network",
+      "protected configuration",
+      "TEST transport",
+      "five restricted logins"
+    ],
+    "failing_signature": "provisioning_security.activate_tenant_attempt(uuid)",
+    "failing_predicate": "entry.security_owner incorrectly selected issuer as permitted nonowner executor; actual canonical nonowner is central migrator",
+    "grant_provenance": "Accepted09 explicitly excludes activation from issuer loop and grants activation to central migrator",
+    "additional_stale_body_pin": {
+      "signature": "provisioning_security.prepare_tenant_attempt(uuid,uuid)",
+      "source": "infrastructure/postgres/tenant_provisioning_recovery_capabilities.sql",
+      "installed_by": "accepted11",
+      "predecessor": "f23a8275d7bd870187bcbefa89e19f6d6ac41ccb1dbe13fc9290dd64f7c42cb5",
+      "successor": "9f57b8c16b8e54b41efce670eeb5ec1b1c3e9f59c2860b9c60dc7bba67fa8e93"
+    },
+    "rollback": {
+      "failed_stage": "First BEGIN READ ONLY predecessor check, before prepare/control migration/installer copy",
+      "base_platform_fingerprint": "b17aed2818d055084943717e7839614e",
+      "base_billing_fingerprint": "e0c1598c8ae4259280c4a94851fc4d17",
+      "core_tables_and_history": 0,
+      "new_helpers_and_wrappers": 0,
+      "temporary_schema_create": false,
+      "cleanup_predecessor": "cf8ac3372a3747c556778b8f054e0c9e93d54603a2d5496ef10d8b2a0758637c",
+      "platform_version": 48,
+      "billing_version": 35,
+      "v49_active": false
+    },
+    "verification": {
+      "node_guards": {
+        "tests": 9,
+        "failures": 0,
+        "skipped": 0,
+        "log_sha256": "5040f9a1b2ee12bea7e55ff6a0f92bc239697ba84e6931b041cf0c42ce010918"
+      },
+      "maven": {
+        "test": "CoreSqlSourceTest",
+        "tests": 1,
+        "failures": 0,
+        "skipped": 0,
+        "offline": true,
+        "log_sha256": "a5641c584a94fedcb62685e50c13b2224909cd3ec0f58783784a9dedfee03afe"
+      },
+      "postgres_read_only_acl_cases": 10,
+      "live_eight_fixed_predicate_checks": "PASS; zero enrolled migration-login ACLs asserted; synthetic empty enrollment only in restricted test probe",
+      "full_private_enrollment_check": "PENDING_HOST_ADMIN; restricted migrator correctly denied private credential_jobs",
+      "initial_test_probe_issues": [
+        "Full private-table predicate denied to restricted migrator; no privilege granted",
+        "Synthetic ACL query initially omitted suffix parameter; corrected"
+      ],
+      "live_catalog_sha256": "c8fc83a63b3abac715aab99d4c626f6051af9e318a00c0afaf06f701b0b37d3b",
+      "regression_sha256": "b4626bd303a9786cdc37cffb4f487db1027d28a4b29aa7d11863d7d2f1441056",
+      "residual_sha256": "01097e44b91e1c0c41235ac4b224fa4a4de28fe5ad7aae9783f76e29ee62c022"
+    },
+    "installer_sha256": "57c07d0a9b7c7fae2cd56eb58cac90414d19596bc1900e2850b290d61599d81b",
+    "coordinator_sha256": "30a744d47b6d81299a8291b90fd09db2a580ce518346b91cae8dc5c1a6df805d",
+    "native_acceptance_executed": false,
+    "grants_or_installed_objects_changed": false,
+    "historical_sources_changed": false,
+    "git_mutations": false,
+    "stage03_started": false,
+    "superseded_source_hashes": [
+      {
+        "path": ".github/scripts/phase08-core.test.mjs",
+        "sha256": "f0e7bbed32c73d1881a2c541592f9d178876e215cf3a1d3fd2f66a0dacacd0e6"
+      },
+      {
+        "path": "docs/erp/evidence/phase08-stage02/owner-commands.md",
+        "sha256": "464c769a81915a8c6f1c3e27f61ede553c1ecd1d51671b18a9f4ab66db771e58"
+      },
+      {
+        "path": "docs/erp/phase08-stage02-execution.md",
+        "sha256": "8005e1ce50b4a87d63e1d58ad6e3b64a2631cd59d0f436376ad5b6ac2d2ab4ae"
+      },
+      {
+        "path": "docs/erp/phase08-stage02-grants-and-native-verification.md",
+        "sha256": "771ff7fdd16ea5de3b5929e5ff642fd811dfe10722a21c51ae83a7d2a9ae8247"
+      },
+      {
+        "path": "infrastructure/postgres/21_configure_erp_core.sql",
+        "sha256": "70adf47c54542b2d584e5194f6b71e7b3d460730a6dd0ac23dd55bea3ceac645"
+      }
+    ]
+  },
+  "installed_native_resume": {
+    "date_utc": "2026-12-15",
+    "status": "ROOT_CAUSE_CONFIRMED_REPAIR_PREPARED",
+    "completed_owner_steps": [
+      "original target/volume/workspace/network",
+      "five restricted logins",
+      "predecessor ACL and rollback verification",
+      "restricted control V1/V2",
+      "installer21 and four helpers",
+      "cleanup extension",
+      "temporary privilege removal"
+    ],
+    "failed_invocation": "docker exec --user vscode -e PHASE08_TEST_ENV_FILE=/tmp/stage02fg/environment -e PHASE08_NATIVE_VERIFICATION_APPROVED=true saas2-workspace-1 env -u JAVA_TOOL_OPTIONS -u _JAVA_OPTIONS -u JDK_JAVA_OPTIONS -u CLASSPATH bash /workspace/infrastructure/phase08/native/verify-core.sh --verify",
+    "original_exit": {
+      "value": 1,
+      "provenance": "Reconstructed from uncaught Java main exception, child timeout propagation and Bash errexit; not separately recorded by old wrapper"
+    },
+    "preserved_stderr": "IllegalStateException: Provisioning database authority unavailable; reconcile before retry; prepare/query -> fixture.migrated/activate -> native.main line22",
+    "original_sql_error_logged": false,
+    "diagnostic": {
+      "actual_sqlstate": "42501",
+      "actual_primary_error": "permission denied for table erp_core_upgrade_jobs",
+      "method": "One owned fixture, direct real issuer prepare query, explicit failed-call rollback and existing exact fixture cleanup; not native acceptance",
+      "log_sha256": "cd84a138f1614efb9d1686471ac1dfd9618b430e6f5984b82ce2d95cd79b7312",
+      "exit": 0,
+      "cleanup": "PASS; before/after owned counts zero; catalog journal absent"
+    },
+    "installed_checkpoint": {
+      "core_versions": [
+        "0",
+        "1",
+        "2"
+      ],
+      "helpers": 4,
+      "cleanup_successor": "047351d50390f5ad180cbc282784b08ef359132c621d0f08b9286cf8377928c7",
+      "core_jobs": 0,
+      "core_readiness": 0,
+      "core_receipts": 0,
+      "synthetic_companies": 0,
+      "live_workers": 0,
+      "catalog_journal": false,
+      "temporary_schema_create": false,
+      "raw_core_select_to_security_owner": false,
+      "platform_history": "b17aed2818d055084943717e7839614e",
+      "billing_history": "e0c1598c8ae4259280c4a94851fc4d17",
+      "platform_version": 48,
+      "billing_version": 35,
+      "v49_active": false
+    },
+    "repair": {
+      "path": "infrastructure/postgres/22_relocate_core_preparation_fence.sql",
+      "sha256": "12d9bd979c999c1dfe2605dc463a2130c329462a8f50003afff1ef31a3c16c27",
+      "status": "NOT_APPLIED",
+      "changes": "Same pending-upgrade denial relocated from security-owner prepare to existing migrator-owned reservation capability; no grants, memberships, role/configuration/ACL changes",
+      "prepare_before": "9f57b8c16b8e54b41efce670eeb5ec1b1c3e9f59c2860b9c60dc7bba67fa8e93",
+      "prepare_after": "f23a8275d7bd870187bcbefa89e19f6d6ac41ccb1dbe13fc9290dd64f7c42cb5",
+      "reserve_before": "24236c19153730a2b4e6d0bb1ee164eaf90bbc68336f9df2c1439ba8ca3b38f7",
+      "reserve_after": "091c1f56d829b38ba98435c8b023b5b32dc84840415019b52e2d825e1da490fe",
+      "prerequisites": 13,
+      "applied21_source_unchanged": true
+    },
+    "verification": {
+      "maven": {
+        "tests": 8,
+        "failures": 0,
+        "skipped": 0,
+        "offline": true,
+        "log_sha256": "232d16c1c2c4e569698141757155231f78edb6f1de016700b227139f90e296ff"
+      },
+      "node": {
+        "tests": 11,
+        "failures": 0,
+        "skipped": 0,
+        "log_sha256": "c81fbe59034d1352d0b609578cb28559fb4ceabbcd01134b3c18187955db0319"
+      },
+      "bash_syntax": "PASS",
+      "checkpoint_before_sha256": "3d2279021ce246bcea8a7890561fce0754ba95e7426eedfa8fc834c44219f48c",
+      "checkpoint_after_sha256": "3d2279021ce246bcea8a7890561fce0754ba95e7426eedfa8fc834c44219f48c",
+      "source_guard_initial_failure": "New guard selected wrong replacement block; corrected extraction with independent hashes unchanged",
+      "full_suites_repeated": false,
+      "source_preservation_evidence_reused": true,
+      "powershell_new_resume_execution": "NOT EXECUTED",
+      "additive22_postgresql_execution": "NOT EXECUTED"
+    },
+    "artifacts": {
+      "manifest_source": "7a917b18c5d6415552c45e3d48eda3d046652126f693d08a56831948045e9b13",
+      "manifest_class": "95cd4a36595893b7089575855bba80f8f981f7b1825104d28efe14fe4fc5cf6a",
+      "native_class": "629cfadf398923844cc89f44c4883bfa68ded92a24c3323d30cc561f12820718",
+      "classpath": "e2d1b4dc1862ee57d0f80261ac0d1f419c802de9fec467393eb7838023721426",
+      "repair": "12d9bd979c999c1dfe2605dc463a2130c329462a8f50003afff1ef31a3c16c27",
+      "verifier": "f9da3ceb141db0842673f90e674165b45b5e922a6fea14701e1166f3e96198e2",
+      "owner": "d5a41add270b0a319b9969c7f6bd7c98727188e11923962c2fe6bb813939ca6a"
+    },
+    "coordinator_sha256": "d5a41add270b0a319b9969c7f6bd7c98727188e11923962c2fe6bb813939ca6a",
+    "completed_native_cases": 0,
+    "first_incomplete_checkpoint": "Legacy V2 activation/preparation",
+    "git_mutations": false,
+    "stage03_started": false
+  },
+  "source_files_scope": "Historical receipts retained; sqlstate42702 contains the current installed repair, blocked fixture checkpoint and source pins.",
+  "consolidated_resume": {
+    "date_utc": "2026-12-19",
+    "status": "BLOCKED_OWNER_HOST_NATIVE_ACCEPTANCE",
+    "coordinator": {
+      "path": "infrastructure/phase08/native/accept-stabilized.ps1",
+      "sha256": "f07d1543c90c8c68fcde1f9e8d94522127602afee40ed85791bd7506539a46a4"
+    },
+    "bundle": {
+      "path": "docs/erp/evidence/phase08-stage02/stabilization-files.sha256",
+      "sha256": "f54fe2a0f3f25d204740150f29566c1b162a57d845a13d7ebea765d02778c648",
+      "pins": 595,
+      "mismatches": 0
+    },
+    "live_probe": {
+      "read_only": true,
+      "dns_pin": "172.18.0.5",
+      "status": "BLOCKED",
+      "sqlstate": "08001",
+      "cause": "ConnectException",
+      "docker_cli": false,
+      "docker_socket": false,
+      "powershell": false
+    },
+    "fixture": {
+      "environment_mode": "600",
+      "directory_mode": "700",
+      "provisioner_mode": "600",
+      "catalog_journal_present": false,
+      "native_journal_present": false,
+      "latest_native_status": "FAIL",
+      "completed_native_cases": 0
+    },
+    "new_verification": {
+      "node_guards": {
+        "tests": 16,
+        "failures": 0,
+        "skipped": 0,
+        "log_sha256": "fc769220475ce56cd5fde935505315e42a9e723452de2eee39342de04d252f31"
+      },
+      "jdbc_quote_boundary_files": 5,
+      "bash_syntax": "PASS",
+      "diff_check": "PASS",
+      "preservation_pins": 271,
+      "preservation_mismatches": 0
+    },
+    "reused_logs": [
+      {
+        "path": "Backend/target/phase08-stabilization/maven.log",
+        "sha256": "07fabf7db8e6e3d024e9cc3bffdc7bc1cd10a38de5a407b9d5c05e4543d4e11e"
+      },
+      {
+        "path": "Backend/target/phase08-stabilization/maven-final.log",
+        "sha256": "0d1a0f881e662ab951025f4217b14b57412d591d7c0cb7e4ecba46c7144492fc"
+      },
+      {
+        "path": "Backend/target/phase08-stabilization/node-guards.log",
+        "sha256": "08711128f00c400897f0cbf8ab3746d0bb9d8646c08a5cb1dcc44994a8cad1d7"
+      },
+      {
+        "path": "Backend/target/phase08-stabilization/native-compile.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "Backend/target/phase08-stabilization/journal-self-test.log",
+        "sha256": "91320a3c98c0a25cefd21dd1ae7fa4c94be10befaf358d56e76e0a95db75544c"
+      },
+      {
+        "path": "Backend/target/phase08-stabilization/catalog-projection.log",
+        "sha256": "703fb3964dfd02f5406aed3a12f5f8b2843c40ee72803d3713dc1e5f2e034fba"
+      },
+      {
+        "path": "Backend/target/phase08-stabilization/batch23-compile.log",
+        "sha256": "dfc5dda9d854bc321a5d493f13fae0d94c12d57197f3789c70ae861e7d753afe"
+      },
+      {
+        "path": "Backend/target/phase08-stabilization/postgres-audit.log",
+        "sha256": "674daa02ec86e3e4eb28c32b762c7adee8eef9e863cd8453d5b0d3b99e27dccd"
+      }
+    ],
+    "limitations": [
+      "No current live database state attestation; last installed checkpoint is historical evidence",
+      "Prior batch23 server compile stopped at restricted-actor guard before replacement DDL",
+      "PowerShell execution, full repair semantics, nine native cases, recovery and final cleanup pending",
+      "No full Maven suite or remote verification claimed"
+    ],
+    "source_hashes": [
+      {
+        "path": "infrastructure/phase08/native/accept-stabilized.ps1",
+        "sha256": "f07d1543c90c8c68fcde1f9e8d94522127602afee40ed85791bd7506539a46a4"
+      },
+      {
+        "path": ".github/scripts/phase08-core.test.mjs",
+        "sha256": "1e9e5859cfa80b41995c6136812a539d4872ea6c8a4b42bf3e546dae7069f12b"
+      },
+      {
+        "path": "docs/erp/phase08-stage02-execution.md",
+        "sha256": "c95d8bc87af0a71e00e05899cfb75a236e725153cb3c168f98636c47dd8bf267"
+      },
+      {
+        "path": "docs/erp/phase08-stage02-grants-and-native-verification.md",
+        "sha256": "d73f32f6905bffa6284a43c218dfebc22e5374ff2e2b83ecdefb349357d79eda"
+      },
+      {
+        "path": "docs/erp/evidence/phase08-stage02/owner-commands.md",
+        "sha256": "144e5ca657ff6f51a8da03f58a1b91b06367184a2430e7d21066bf1781cba0e6"
+      },
+      {
+        "path": "docs/erp/evidence/phase08-stage02/staging-paths.txt",
+        "sha256": "29a190ee8cd7c128f062a17dab9387b1aba5db2728866bd52ed1a5d60baf428b"
+      }
+    ],
+    "git_mutations": false,
+    "database_mutations": false,
+    "stage03_started": false
+  },
+  "owner_transport_repair": {
+    "date_utc": "2026-12-20",
+    "status": "BLOCKED_OWNER_HOST_NATIVE_ACCEPTANCE",
+    "owner_report": {
+      "passed": [
+        "PostgreSQL readiness",
+        "isolation",
+        "stabilized source/compiled bundle"
+      ],
+      "failure": [
+        "-c: line 2: unexpected EOF while looking for matching ')'",
+        "WARNING: Private failure append unavailable",
+        "Private evidence write failed (line 22)"
+      ],
+      "numeric_exit": "NOT_SUPPLIED",
+      "boundary": "first Event private evidence write before SQL temporary directories and administrator SQL"
+    },
+    "coordinator": {
+      "path": "infrastructure/phase08/native/accept-stabilized.ps1",
+      "sha256": "6e9b8b4322d0099019f84da1d15839c1367f57d9dc6806c90cef8a92a33a6634"
+    },
+    "helper": {
+      "path": "infrastructure/phase08/native/workspace-transport.cjs",
+      "sha256": "4660983e1c358d3c8f438208e52ced68a137b13133b82bcd8c71f907a59a6304"
+    },
+    "accepted_bundle": {
+      "path": "docs/erp/evidence/phase08-stage02/stabilization-files.sha256",
+      "sha256": "f54fe2a0f3f25d204740150f29566c1b162a57d845a13d7ebea765d02778c648",
+      "pins": 595,
+      "mismatches": 0,
+      "changed": false
+    },
+    "actual_checkpoint": {
+      "read_only": true,
+      "five_restricted_logins": "PASS",
+      "state": "installed21",
+      "core_versions": [
+        "0",
+        "1",
+        "2"
+      ],
+      "core_checksums": [
+        null,
+        355923950,
+        -1342274112
+      ],
+      "installer": "hich_migrator_test",
+      "platform_max": 48,
+      "billing_max": 35,
+      "platform_fingerprint": "b17aed2818d055084943717e7839614e",
+      "billing_fingerprint": "e0c1598c8ae4259280c4a94851fc4d17",
+      "v49_active": false,
+      "fixture_companies": 0,
+      "live_workers": 0,
+      "core_jobs": 0,
+      "readiness": 0,
+      "receipts": 0,
+      "catalog_journal": false,
+      "native_journal": false,
+      "authority_baseline": false,
+      "native_status": "FAIL",
+      "native_cases_completed": 0,
+      "private_log_path": "Backend/target/phase08-transport/checkpoint.txt",
+      "private_log_sha256": "356cbd12ccf16ac2d28adf07ff050e74dc6fd22d586efc3cea15469318847692"
+    },
+    "verification": {
+      "targeted_node": {
+        "tests": 26,
+        "failures": 0,
+        "skipped": 0,
+        "log_path": "Backend/target/phase08-transport/guards.log",
+        "log_sha256": "216a73afe2ba20bdde2444acfcc4d6c13853a06dfe866ee0d0072c1d8782cd44"
+      },
+      "preservation": {
+        "pins": 271,
+        "mismatches": 0
+      },
+      "helper_syntax": "PASS",
+      "diff_check": "PASS",
+      "windows_runtime": "UNVERIFIED; required integrated owner-host probes before SQL",
+      "maven": "REUSED unchanged-source evidence; no rerun",
+      "sql_and_native": "UNVERIFIED remaining owner-host steps"
+    },
+    "transport_audit": [
+      "all active Docker processes use ProcessStartInfo explicit Windows argv; no cmd/Bash evaluation",
+      "fixed pinned helper receives evidence via UTF8 stdin; private fd/owner/mode/link checks",
+      "bundle/read operations use files and JSON, not inline Bash/JS arguments",
+      "SQL/file/native/postflight/cleanup arguments routed through same native serializer",
+      "both cleanup paths attempted; primary and cleanup errors retained; PASS blocked",
+      "historical owner/startup routes inspected and unreachable; completed recovery not replayed"
+    ],
+    "source_hashes": [
+      {
+        "path": "infrastructure/phase08/native/accept-stabilized.ps1",
+        "sha256": "6e9b8b4322d0099019f84da1d15839c1367f57d9dc6806c90cef8a92a33a6634"
+      },
+      {
+        "path": "infrastructure/phase08/native/workspace-transport.cjs",
+        "sha256": "4660983e1c358d3c8f438208e52ced68a137b13133b82bcd8c71f907a59a6304"
+      },
+      {
+        "path": ".github/scripts/phase08-core.test.mjs",
+        "sha256": "991115e599bdd46b37d735410634d98c6f9f01d5875c96b94197d7049e6aeb18"
+      },
+      {
+        "path": ".github/scripts/phase08-owner-transport.test.mjs",
+        "sha256": "92934e86957c655f62d4f4c284848929825e5cb705ef90f6ebbf737a21444bae"
+      },
+      {
+        "path": "docs/erp/phase08-stage02-execution.md",
+        "sha256": "51b56601e4956e5347e608e68fcbc723826fc6d65483e981f017056932caa80b"
+      },
+      {
+        "path": "docs/erp/phase08-stage02-grants-and-native-verification.md",
+        "sha256": "8b33570aef86924f51008781e15080665a96a821ca8361c7bb138ac47d04b7c9"
+      },
+      {
+        "path": "docs/erp/evidence/phase08-stage02/owner-commands.md",
+        "sha256": "ef8c8312accf9fbcbb2d60fda7630bd8362ddf431516f4f51f247524aacc3214"
+      },
+      {
+        "path": "docs/erp/evidence/phase08-stage02/staging-paths.txt",
+        "sha256": "ec7551959f9eef6082d62a71d0ed63be7fe252b8c2595a9dfc932d24bfe5e983"
+      }
+    ],
+    "git_mutations": false,
+    "database_writes": false,
+    "installations_replayed": false,
+    "stage03_started": false
+  },
+  "minimal_host_resume": {
+    "date_utc": "2026-12-20",
+    "status": "BLOCKED_OWNER_POSTGRES_SOCKET",
+    "reason": "Docker/admin socket unavailable in workspace; current source state is installed21 and cannot pass native preparation until owner repair",
+    "coordinator": {
+      "path": "infrastructure/phase08/native/accept-stabilized.ps1",
+      "sha256": "be97219cb03f599eac69291f40daa015d05dfe2b48190dc14ec792da586cd8cb",
+      "lines": 53
+    },
+    "container_scripts": [
+      {
+        "path": "infrastructure/phase08/native/postgres-acceptance.sh",
+        "sha256": "de687d765236dcf9484375ea0ad474e03c9b11973dec6a32638f65d4a7d47018"
+      },
+      {
+        "path": "infrastructure/phase08/native/finish-native.sh",
+        "sha256": "59a7759103f7928d6affcd5ac9509c7459f1150e87d1f68da95a6e85ec723a53"
+      }
+    ],
+    "prepared_owner_bundle": {
+      "directory": "/tmp/phase08-stage02-owner",
+      "manifest": "docs/erp/evidence/phase08-stage02/owner-sql-files.sha256",
+      "sha256": "2100f014dc4f4376769538d02e517c918be50c1e285b9d375b5ca5aeb2ec9f8a",
+      "files": [
+        {
+          "sha256": "de687d765236dcf9484375ea0ad474e03c9b11973dec6a32638f65d4a7d47018",
+          "name": "postgres-acceptance.sh"
+        },
+        {
+          "sha256": "beb6f0a26339f1a598ac3ebf5ea3526df6641e16d04e9511d274714e25c2e1d2",
+          "name": "recovery-preflight.sql"
+        },
+        {
+          "sha256": "d13865f87c762a8f5506d5e54d6f6a67e6435eb0ca551d2dcc9e6637ef3e3158",
+          "name": "stabilization-preflight.sql"
+        },
+        {
+          "sha256": "e4c86b65e8f1d75adf360b528c5f92676538a74fda05449d29208566824ec1de",
+          "name": "authority-fingerprint.sql"
+        },
+        {
+          "sha256": "9a7c73fafa72ff6fe374bbb4288a4cdc581d6fb64aabe11d2ec302f194fd6e00",
+          "name": "body-fingerprint.sql"
+        },
+        {
+          "sha256": "bcdbd4429737ceabfcc5b53ea8590ee8d7130a9f1334af41b55bb2175877bdd1",
+          "name": "repair.sql"
+        }
+      ]
+    },
+    "actual_checkpoint": {
+      "state": "installed21",
+      "read_only": true,
+      "core_versions": [
+        "0",
+        "1",
+        "2"
+      ],
+      "core_checksums": [
+        null,
+        355923950,
+        -1342274112
+      ],
+      "platform_max": 48,
+      "billing_max": 35,
+      "v49_active": false,
+      "fixture_companies": 0,
+      "live_workers": 0,
+      "core_jobs": 0,
+      "core_readiness": 0,
+      "core_receipts": 0,
+      "catalog_journal": false,
+      "native_journal": false,
+      "native_report": "FAIL",
+      "completed_native_cases": 0
+    },
+    "verification": {
+      "targeted_node": {
+        "tests": 32,
+        "pass": 32,
+        "failures": 0,
+        "skipped": 0,
+        "private_log": "Backend/target/phase08-container/guards.log",
+        "log_sha256": "52b707de8ad724396bf46d5b2b93c48b2b04d81f9b6e76358764983f14795883"
+      },
+      "bash_syntax": "PASS",
+      "diff_check": "PASS",
+      "maven": "REUSED existing unchanged Java evidence; stage-completion full verify pending stable native path",
+      "server_and_native": "NOT EXECUTED: owner socket required",
+      "mock_development_failure": "Initial fake id emitted postgresn; corrected test quoting and strengthened fault-reaching assertions; no production gate weakened"
+    },
+    "preservation": {
+      "application_or_migration_source_changes": false,
+      "accepted_compiled_bundle_changed": false,
+      "phase07_evidence_changed": false,
+      "applied21_changed": false,
+      "old_installations_replayed": false
+    },
+    "automatic_review": {
+      "action": "Skip final compiled-bundle check in receipt-only finalization",
+      "result": "REJECTED: would weaken acceptance gate",
+      "resolution": "Change not executed; all bundle checks retained"
+    },
+    "source_hashes": [
+      {
+        "path": "infrastructure/phase08/native/accept-stabilized.ps1",
+        "sha256": "be97219cb03f599eac69291f40daa015d05dfe2b48190dc14ec792da586cd8cb"
+      },
+      {
+        "path": "infrastructure/phase08/native/postgres-acceptance.sh",
+        "sha256": "de687d765236dcf9484375ea0ad474e03c9b11973dec6a32638f65d4a7d47018"
+      },
+      {
+        "path": "infrastructure/phase08/native/finish-native.sh",
+        "sha256": "59a7759103f7928d6affcd5ac9509c7459f1150e87d1f68da95a6e85ec723a53"
+      },
+      {
+        "path": ".github/scripts/phase08-core.test.mjs",
+        "sha256": "6cf5b958c8cdf2f8c46d5261c82d84b30e3f9c1d2c05a42149d00eb7be8a71ea"
+      },
+      {
+        "path": ".github/scripts/phase08-owner-transport.test.mjs",
+        "sha256": "05be4c4340ffefefbcab0027fa55ea3ee7093d20ca707c7998c86a52a97881c4"
+      },
+      {
+        "path": ".github/scripts/phase08-container-acceptance.test.mjs",
+        "sha256": "819b08d8e0fefeddd18388ad53190882abda3dcbb70d1323c8314e72c1fc5c00"
+      },
+      {
+        "path": "docs/erp/phase08-stage02-execution.md",
+        "sha256": "5881c6d55f150ab6a414b7e70a0cc83b7b45a739dfabae2ac27bfc5cbaef04c1"
+      },
+      {
+        "path": "docs/erp/phase08-stage02-grants-and-native-verification.md",
+        "sha256": "c4bf95182e82fd6dde1fc735bf1fdc8e7768cf7027832c47673e2d5901ac0a21"
+      },
+      {
+        "path": "docs/erp/evidence/phase08-stage02/owner-commands.md",
+        "sha256": "4755564b573830ea9c3221df4b70adbfbb669214ac5dbdf27a88d82322625791"
+      },
+      {
+        "path": "docs/erp/evidence/phase08-stage02/staging-paths.txt",
+        "sha256": "95723780e2555f67c38448ec4ab9518897be8ee52ca0b7bbf047c5b595cc64cd"
+      },
+      {
+        "path": "docs/erp/evidence/phase08-stage02/owner-sql-files.sha256",
+        "sha256": "2100f014dc4f4376769538d02e517c918be50c1e285b9d375b5ca5aeb2ec9f8a"
+      }
+    ],
+    "git_mutations": false,
+    "database_writes": false,
+    "stage03_started": false
+  },
+  "busybox_compatibility": {
+    "date_utc": "2026-12-20",
+    "status": "BLOCKED_OWNER_POSTGRES_SOCKET",
+    "owner_failure": {
+      "reported": "BusyBox sha256sum option incompatibility",
+      "numeric_exit": "NOT_SUPPLIED",
+      "boundary": "copied SQL bundle checksum, before PostgreSQL scope/repair"
+    },
+    "changes": [
+      "pin copied manifest before portable sha256sum -c; retain exact manifest/file SHA256 enforcement",
+      "mktemp template ends in six X characters, no suffix",
+      "dirname receives filename-only argv; remaining Alpine short/common options audited"
+    ],
+    "coordinator": {
+      "path": "infrastructure/phase08/native/accept-stabilized.ps1",
+      "sha256": "e54fba6c0e459feb84e844391cdf1da0402f756750bf346e0c35386307f862b3"
+    },
+    "owner_bundle": {
+      "path": "docs/erp/evidence/phase08-stage02/owner-sql-files.sha256",
+      "directory": "/tmp/phase08-stage02-owner",
+      "sha256": "8787eac40c6cab73e61be7146135a5f6bc4a485f3dc683b18429675415558a87",
+      "files": 6
+    },
+    "actual_checkpoint": {
+      "read_only": true,
+      "state": "installed21",
+      "core_versions": [
+        "0",
+        "1",
+        "2"
+      ],
+      "core_checksums": [
+        null,
+        355923950,
+        -1342274112
+      ],
+      "platform_max": 48,
+      "billing_max": 35,
+      "v49_active": false,
+      "native_companies": 0,
+      "live_workers": 0,
+      "core_jobs": 0,
+      "core_readiness": 0,
+      "core_receipts": 0,
+      "native_report": "FAIL",
+      "completed_cases": 0
+    },
+    "verification": {
+      "tests": 33,
+      "pass": 33,
+      "failures": 0,
+      "skipped": 0,
+      "log_path": "Backend/target/phase08-busybox/guards.log",
+      "log_sha256": "a193aeeb8f812d8baa32b2c0134de7aa12b2ff969358792a0e780eafe9b6be7d",
+      "bash_syntax": "PASS",
+      "diff_check": "PASS",
+      "runtime_scope": "Local GNU applets and BusyBox command-contract stubs; actual Alpine image unavailable",
+      "maven": "unchanged-source valid evidence reused; no redundant rerun",
+      "native": "pending owner administrator socket and actual native acceptance"
+    },
+    "preservation": {
+      "applied_sql_changed": false,
+      "application_or_compiled_bundle_changed": false,
+      "phase07_changed": false,
+      "checksum_gate_waived": false
+    },
+    "source_hashes": [
+      {
+        "path": "infrastructure/phase08/native/accept-stabilized.ps1",
+        "sha256": "e54fba6c0e459feb84e844391cdf1da0402f756750bf346e0c35386307f862b3"
+      },
+      {
+        "path": "infrastructure/phase08/native/postgres-acceptance.sh",
+        "sha256": "c8247d3935195db229ce8a97376b205b84518d49b9b04b3e618c27e4b19b727d"
+      },
+      {
+        "path": ".github/scripts/phase08-container-acceptance.test.mjs",
+        "sha256": "ba7ebcb5cbd427349960a5153f8e19f9e55fa2e5a298e37be5244e0f58cb3047"
+      },
+      {
+        "path": "docs/erp/evidence/phase08-stage02/owner-sql-files.sha256",
+        "sha256": "8787eac40c6cab73e61be7146135a5f6bc4a485f3dc683b18429675415558a87"
+      },
+      {
+        "path": "docs/erp/phase08-stage02-execution.md",
+        "sha256": "09869ad2ff4b6911a47ac4c8fe300314d81c82c3268fefa9453550fbafd3a131"
+      },
+      {
+        "path": "docs/erp/phase08-stage02-grants-and-native-verification.md",
+        "sha256": "4b8d46a05622dd8a7763a72870df3979b516bd4514610edc765c94f3c88e5da7"
+      },
+      {
+        "path": "docs/erp/evidence/phase08-stage02/owner-commands.md",
+        "sha256": "0d7ca1e92cbeaa75470845e529fc434f332bd8b4f5b24e726c44e69a6945379d"
+      }
+    ],
+    "git_mutations": false,
+    "database_writes": false,
+    "stage03_started": false
+  },
+  "sqlstate42702": {
+    "date_utc": "2026-12-20",
+    "status": "BLOCKED_OWNER_TEST_FIXTURE25",
+    "original_failure": {
+      "path": "Backend/target/phase08-native/prior-verification.1617FHke/native.log",
+      "sha256": "18d38d70e4e59092e779fbafe6bba70715b135b006ba366edcc4b7689decd180",
+      "recorded_exit": 1,
+      "sqlstate": "42702"
+    },
+    "diagnostic": {
+      "private_log": "Backend/target/phase08-42702/diagnostic.log",
+      "sha256": "c2e3a06f777e15ca4fb8a7ac8e10cd3726c6b3d44b9eec483f5b8fa855c2ea29",
+      "message": "column reference \"company_id\" is ambiguous",
+      "detail": "PL/pgSQL output variable or table column",
+      "where": [
+        "platform.reserve_tenant_resource(uuid,uuid,uuid) line16 at IF",
+        "provisioning_security.prepare_tenant_attempt(uuid,uuid) line17 at SQL statement"
+      ],
+      "rollback_and_exact_cleanup": "PASS"
+    },
+    "applied_fix": {
+      "path": "infrastructure/postgres/24_qualify_core_pending_upgrade.sql",
+      "sha256": "aa600e25316a57f6d7eddec6fa39aca7cec90d51232298b75a8359472cb76b04",
+      "principal": "hich_migrator_test (existing restricted function owner)",
+      "old_body": "091c1f56d829b38ba98435c8b023b5b32dc84840415019b52e2d825e1da490fe",
+      "new_body": "cfe9b4631f84ec62e2deac2339559c2cd3b6c20535af2f9fa08f4d40e1ad6bde",
+      "rollback": "PASS exact full catalog restored",
+      "commit": "PASS target metadata/ACL and all other functions unchanged",
+      "private_log_sha256": "9e5ba284d302289ba4a42df0f8a9d6b476b3db1a21a95ee049c78fdf5457ef5e",
+      "initial_attempt": "Guard CASE expression needed parentheses; syntax failure occurred before DDL; private failed log retained"
+    },
+    "native_attempt": {
+      "bundle": "856782d02accd6bcc8f4ef0139550058d15e8ea30773d7870d79663abd289891",
+      "result": "FAIL at denied history read after successful V1/V2 activation",
+      "primary_log": "Backend/target/phase08-native/prior-verification.COEoVd5W/native.log",
+      "primary_log_sha256": "1c7dcc545fd2312f2c5d931fea272e7bf7a0749e9b191a2e0d891b45cdbd8e09",
+      "recorded_exit": 1,
+      "completed_cases": 0,
+      "cleanup": "BLOCKED grantor must be current user",
+      "revoke_attempt": "Exact-scope guard rejected zero actual core ACLs; no revoke executed"
+    },
+    "retained_fixture": {
+      "company": "04a00000-4c35-4232-8e5d-9a65dea26c0b",
+      "journal": "RUNNING/owned-recovery",
+      "catalog_journal": true,
+      "active_native_process": false,
+      "companies": 1,
+      "core_jobs": 0,
+      "readiness": 0,
+      "receipts": 0,
+      "live_workers": 0
+    },
+    "owner_pending": {
+      "path": "infrastructure/postgres/tests/25_correct_core_acceptance_fixture.sql",
+      "sha256": "2105913e3c635665b3a99787f95d199b88bc0193095f0e44447f5ddcdc171a58",
+      "installed": false,
+      "cleanup_body": "81b2266b7fea40f623fd178c29e9ac9d13d686eef4810b831a5a9e5954a59031",
+      "history_body": "2925308ff70c8a08f0f3c897632616279d4e6aaff292bf5effdbfcddd9e780cd",
+      "new_grant": "ordinary EXECUTE only on fixed TEST history helper to existing fixture-control role; no table/schema grants",
+      "coordinator_sha256": "0a1e03b2efa5ebf5b1ee7b15863ca95c28fd9c7527ecf16a31c9c1a235f00bea",
+      "owner_bundle_sha256": "e0cc10db92a9be293ddf13b77763543fb6d52075adf6b75aad4a57e8ae72109e"
+    },
+    "verification": {
+      "affected_java": {
+        "distinct": 8,
+        "failures": 0,
+        "skipped": 0
+      },
+      "final_sql_parser": {
+        "tests": 1,
+        "failures": 0,
+        "skipped": 0,
+        "overlaps_prior": true
+      },
+      "affected_node": {
+        "tests": 37,
+        "failures": 0,
+        "skipped": 0,
+        "log_sha256": "bd1979e9af07ef58d678717d0e5a385caf4675b39ed6cd648ac285f6206ff566"
+      },
+      "native_compile": "PASS",
+      "live_readonly_projection": "PASS syntax/result format; baseline comparison waits for owned cleanup",
+      "full_maven": "NOT RUN; native/fixture acceptance not stable",
+      "test25_server_execution": "PENDING OWNER"
+    },
+    "bundle": {
+      "path": "docs/erp/evidence/phase08-stage02/stabilization-files.sha256",
+      "sha256": "5581bfd0bf56cdc0082142d0e94a9e49ae4410739d74d63e6f90503ac8d986c8",
+      "pins": 597,
+      "refresh": "Only explicitly reviewed source/class entries changed; unrelated drift rejected; prior595/596 manifests retained"
+    },
+    "preserved": {
+      "applied21": true,
+      "applied22": true,
+      "applied23": true,
+      "core_flyway_0_1_2": true,
+      "platform_v48": true,
+      "v49_inactive": true,
+      "billing_v35": true,
+      "phase07_evidence": true
+    },
+    "source_hashes": [
+      {
+        "path": "infrastructure/postgres/24_qualify_core_pending_upgrade.sql",
+        "sha256": "aa600e25316a57f6d7eddec6fa39aca7cec90d51232298b75a8359472cb76b04"
+      },
+      {
+        "path": "infrastructure/postgres/tests/25_correct_core_acceptance_fixture.sql",
+        "sha256": "2105913e3c635665b3a99787f95d199b88bc0193095f0e44447f5ddcdc171a58"
+      },
+      {
+        "path": "infrastructure/phase08/native/accept-stabilized.ps1",
+        "sha256": "0a1e03b2efa5ebf5b1ee7b15863ca95c28fd9c7527ecf16a31c9c1a235f00bea"
+      },
+      {
+        "path": "infrastructure/phase08/native/postgres-acceptance.sh",
+        "sha256": "a7f3eccdaf2bb91c9df0c9c35bda48343d9f723393f098fc682c04d89df5e22e"
+      },
+      {
+        "path": "infrastructure/phase08/native/finish-native.sh",
+        "sha256": "5f97caf42a9b450e3adcffdf988d189522f4436a6520c4ce889d7556462ef86b"
+      },
+      {
+        "path": "infrastructure/phase08/native/Phase08CoreNativeAcceptance.java",
+        "sha256": "d0ab1234172b2be52c9c7dd2317731fa6695fe24572dfd4bb2366e08576c1335"
+      },
+      {
+        "path": "infrastructure/phase08/native/stabilization-preflight.sql",
+        "sha256": "80982a1afcd9276cf423dd4bde6de18b4e03d0828695013309d73b6672d00f0d"
+      },
+      {
+        "path": "infrastructure/phase08/native/recovery-preflight.sql",
+        "sha256": "74d9dbfebb7138cd3de4ffe22f5699e01cd05d35c1b0eaaa4d7dd059cf4cd359"
+      },
+      {
+        "path": "infrastructure/phase08/native/authority-fingerprint.sql",
+        "sha256": "3302d6126d8d4a5642c4a68fa1f417b741e7514eb84e2142b2dae2e1c1618e72"
+      },
+      {
+        "path": "infrastructure/phase08/native/body-fingerprint.sql",
+        "sha256": "d063eb97adf9f49f14e89a03f9e04d5a16b98e9388c63f08a380c0089ca07b40"
+      },
+      {
+        "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/TenantCoreManifest.java",
+        "sha256": "6b9a066a676c6b5fdaf1b9e35226e9a4b8c91ceb6e056964dd9775fc68a5eb2d"
+      },
+      {
+        "path": "Backend/src/test/java/com/saaserp/erp/platform/tenancy/infrastructure/CoreSqlSourceTest.java",
+        "sha256": "16dd19f9cdfadefe23707a95afeddd51d3a654d1baf7b0ce4d0b366e7aa6819c"
+      },
+      {
+        "path": ".github/scripts/phase08-core.test.mjs",
+        "sha256": "3b71b835fec0f473ee62bc1e9748510b9b53b64d9d7d575209a56df0bd60fc28"
+      },
+      {
+        "path": ".github/scripts/phase08-container-acceptance.test.mjs",
+        "sha256": "1982f0e75caa6ce1e0562149891fcd1ba65320b65081c9e80fbe7637724c73b4"
+      },
+      {
+        "path": "docs/erp/evidence/phase08-stage02/owner-sql-files.sha256",
+        "sha256": "e0cc10db92a9be293ddf13b77763543fb6d52075adf6b75aad4a57e8ae72109e"
+      },
+      {
+        "path": "docs/erp/evidence/phase08-stage02/stabilization-contracts.json",
+        "sha256": "d88d61d570f485d329b3d0134acd1f30c531451ef28038b1812a2baf48982250"
+      },
+      {
+        "path": "docs/erp/evidence/phase08-stage02/stabilization-files.sha256",
+        "sha256": "5581bfd0bf56cdc0082142d0e94a9e49ae4410739d74d63e6f90503ac8d986c8"
+      },
+      {
+        "path": "docs/erp/evidence/phase08-stage02/staging-paths.txt",
+        "sha256": "8c753618de10b0ca6292183a863b5667fb10d1022e10432340653bfb00f0d96d"
+      },
+      {
+        "path": "docs/erp/evidence/phase08-stage02/owner-commands.md",
+        "sha256": "77bbc8a0aa16e33cb89c63ceb1ea58e826f3085596080c9f1356e598343daadb"
+      },
+      {
+        "path": "docs/erp/phase08-stage02-execution.md",
+        "sha256": "eab2d5fc375685e6b5b6674c9ab7b2dde0744ab9b25931a5680ce0de01f54e6e"
+      },
+      {
+        "path": "docs/erp/phase08-stage02-grants-and-native-verification.md",
+        "sha256": "6108584797a6d335062cff275e3d4edeaf0ae59cea0a67332890ddd31fe8acb3"
+      }
+    ],
+    "git_mutations": false,
+    "stage03_started": false
+  },
+  "latest_checkpoint": {
+    "native_status": "PASS",
+    "native_exit": 0,
+    "native_cases": 9,
+    "native_bundle_sha256": "1a5fdb2357a15f64647ca94bcfb1b217dc4f90dcf220e9c107d8ce3c6c2a2c23",
+    "native_report_sha256": "111344408c070d5f190f511e77f209cdb6f04871ca544272f50cabdc7bcdcf31",
+    "native_journal_state": "COMPLETE",
+    "fixture_cleanup": "PASS",
+    "restricted_pre_and_postflight": "PASS",
+    "affected_node_guards": "37/37 PASS",
+    "full_maven": "PENDING fresh CI launch bootstrap: prior unconfigured local attempt failed (917 attempted, 3 failures, 298 errors); no separate local fixture or Docker CLI/socket",
+    "owner_postflight": "PASS",
+    "host_cleanup_receipt": "PASS",
+    "stage03_started": false,
+    "acceptance_sha256": "57e90719d6a6208adf125bad03c124f4152a985448b45739f761c866025480e1",
+    "receipt_checked_against_complete_nine_case_journal": true,
+    "fresh_ci": "OWNER_FEATURE_BRANCH_PUSH_REQUIRED; inspect full Maven and fixture postflight before Stage02 closure"
+  }
+}

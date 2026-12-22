@@ -1,0 +1,160 @@
+# Stage 02 - grant review and native verification
+
+Source preparation and the documented isolated local TEST installation/native verification are owner-authorized as of 2026-12-15. **Owner installation, all nine native cases, administrator postflight and host cleanup passed.** The command below is retained as historical execution evidence; do not rerun it. Nothing in this procedure activates V49 or changes installed resource limits. Stage 03 remains gated on completed Stage 02 acceptance, including full Maven verification.
+
+## Least-privilege grant rationale
+
+No new role or schema is created by installer 21. New control tables/functions belong to the existing restricted central migrator through the independent Flyway stream; the four credential capabilities transfer to the existing protected NOLOGIN security owner. Runtime, issuer and provisioner identities never become superusers. Existing security-owner CREATEROLE authority is retained, not expanded.
+
+| Grantee / object | Exact authority and reason |
+| --- | --- |
+| Security owner / provisioning_security schema | Temporary CREATE solely for transferring four function owners, inside one transaction; pre-existing CREATE is rejected and CREATE is revoked and checked before commit. No new persistent schema authority. |
+| Security owner / platform functions | Ordinary EXECUTE on lock_erp_core_upgrade, prepare_erp_core_upgrade, erp_core_upgrade_ready, finish_erp_core_upgrade, grant_erp_core_runtime, attest_erp_core_readiness and quarantine_erp_core_integrity, with signatures explicitly enumerated in installer 21. Needed for fixed credential assignment, verified schema inspection, completion and corruption quarantine. No raw core-table SELECT/INSERT/UPDATE/DELETE grants. |
+| Issuer / four provisioning_security functions | Ordinary EXECUTE on prepare_core_upgrade(uuid,uuid), configure_core_upgrade(uuid,uuid), inspect_core_upgrade(uuid,uuid), finish_core_upgrade(uuid,uuid,text). Each derives company/generation from a fenced claim and validates actual issuer identity; no caller-selected schema/grantee. |
+| Issuer / five platform functions | Ordinary EXECUTE on erp_core_attempt_ready(uuid), invalidate_erp_core_attempt(uuid), erp_core_upgrade_receipt(uuid,uuid), start_erp_core_upgrade(uuid,uuid,integer), reserve_erp_core_nonce(uuid,text). Needed for existing billing finalization, uncertain-result receipts, one nonrenewable migration deadline and the existing durable MIGRATION nonce sequence. No billing write privilege. |
+| Provisioner / claim_erp_core_upgrade(uuid) | Ordinary EXECUTE only; actual registered worker backend PID/start must match. One global active job, 45-second lease, maximum five attempts; no additional physical pool, queue or consumer. |
+| Assigned migration login / tenant_admission | Existing USAGE plus ordinary EXECUTE on bind_provisioning_step(uuid), derived from the exact claimed company/generation. Factory retains canonical one-connection login, tenant-owner SET membership and confirmed revocation. No direct new platform schema/table/function access. |
+| Active assigned runtime login | SELECT only on its own erp_core_readiness marker and ordinary EXECUTE on tenant_admission.authorize_erp_core_operation(text,text). Existing admission schema usage is reused; platform USAGE is not granted. Wrapper preserves actual session_user, backend/transaction, membership, paid entitlement, permission and readiness checks. |
+| Security owner / one tenant owner | Fresh activation and renewal reuse their existing temporary owner-membership window. Independent completion acquires precisely the derived company owner with ADMIN FALSE, grants marker SELECT, then revokes that membership using the same grantor before commit. Required because the marker is tenant-owned; no permanent or cross-company membership is added. |
+| Central migrator / runtime delegation | The fixed grant helper owns the admission wrapper and derives only the current ACTIVE, unexpired runtime generation. Ownership supplies grant authority; **no EXECUTE WITH GRANT OPTION is introduced**. Existing canonical 06/09 admission-schema and bind-function grant options remain unchanged and are validated, not newly granted. |
+
+All new function PUBLIC/runtime-group ACLs are revoked; default privileges remain closed. Internal eligible/authority/audit/bind/enforce helpers are owner-only. Installer checks eight exact predecessor or already-installed successor bodies, owner role attributes, SECURITY DEFINER, fixed search_path/configuration and ACLs; unknown definitions abort the transaction. The four new helpers require exact bodies on reentry, fixed owner/configuration and only issuer EXECUTE without delegation. No PUBLIC grant, new database CREATE/TEMP grant or persistent owner membership is used. Retired login ACLs retained by the canonical credential lifecycle do not confer usable authority after NOLOGIN, CONNECT/schema revocation, membership removal and confirmed backend closure; this change does not rewrite that applied lifecycle.
+
+## Independent existing-tenant path
+
+The opt-in provisioner invokes the core worker after an IDLE/RETRY billing delivery; no payment replay or extra purchase is needed. Discovery accepts only existing BASE_READY/READY tenants with verified V2 foundation, ACTIVE company, published supported product and current ALLOCATED paid period. Shared company claim/execution locks prevent overlap with billing work. Recovery rotates the claim token/worker and fences the prior credential **before** inspection. A committed V3 is completed from inspected evidence without issuing another migration credential. Unknown quiescence or authority fails closed. A maximum-attempt job quarantines its upgrade, whereas proven schema corruption also quarantines the affected resource. Independent receipts and token-digest audit records do not mutate financial facts. Migration execution retains the existing 15-second whole-operation budget; no lease/deadline extension is added.
+
+## Historical first-install procedure (superseded)
+
+Prerequisites: existing isolated PostgreSQL TEST cluster with accepted V48/V35, canonical security/fixture installers through 20, inactive V49; existing workspace Java 21/cached Maven dependencies and TEST fixture/key directory; healthy Redis TLS/ACL configuration remains untouched. Stop other synthetic/native verification workers for this sequence. No new container, volume, role bootstrap or dependency installation is needed.
+
+Provide the existing workspace environment file (mode 600, same owner) containing the existing TEST identities/fixture paths and Java configuration. Provide an **existing protected libpq service file inside the PostgreSQL container**, with an approved administrator service and noninteractive protected passfile/socket authentication. Do not put passwords in command arguments, source or logs. The service must select the attested verification cluster; the procedure explicitly forces database hich_erp_test. Docker CLI is required only on the owner host, not inside the workspace.
+
+After the owner separately authorizes TEST installation, run this single coordinated host command from the repository containing the reviewed source:
+
+Historical first-install invocation retired: V1/V2, installer21 and the cleanup extension are already installed. Use only the consolidated stabilization command below.
+
+Replace the four environment-specific placeholders with existing values. The explicit flag is an execution acknowledgement, not a substitute for owner authorization. Do not run it on production or merely to complete source review.
+
+| Order | Execution / required evidence |
+| --- | --- |
+| 1 | Workspace prepares compiled main/test/native classes using cached Maven; no tests run during compilation. Restricted central-migrate identity runs the exact closed core-control V1/V2 history after V48/V35; no web process or administrator credential enters the workspace. |
+| 2 | Host copies only installer 21, its one relative helper and the additive TEST cleanup extension into a unique private PostgreSQL temporary directory. psql -X -w, ON_ERROR_STOP and explicit TEST database execute the atomic administrator installer. Exact eight predecessors, role/config/ACL checks and helper reentry validation must pass; the TEST-only extension separately attests its exact cleanup predecessor and permits only its own core marker SELECT / fixed migrator wrapper EXECUTE dependencies. It validates and revokes only that company wrapper ACL before the original dependency inventory; no new grant or cleanup scope is introduced. No checksum repair or predecessor override is permitted. |
+| 3 | Standalone native runner requires explicit verification authorization, TEST fixture identity/cluster/server attestation and baseline policy. It refuses an outstanding upgrade or unrelated eligible legacy tenant before claiming synthetic work. |
+| 4 | Activate a synthetic legacy V2 tenant, then upgrade through the independent claim/credential worker. Require exactly one V3, completed receipt and confirmed REVOKED migration credential, with unchanged financial snapshot. |
+| 5 | Commit another tenant's V3 then simulate loss before completion by expiring only that owned synthetic claim and closing its worker. Successor must fence the old credential, inspect V3 and complete exactly once without a second history row. Stale-token and wrong-identity calls must fail. |
+| 6 | Fresh core-enabled tenant must activate with V3. Verified paid renewal must rotate runtime generation once, preserve V3 SELECT/authority execution, and provide no platform schema usage. Repeated maintenance must not rotate again. |
+| 7 | Empty unapproved feature bindings must deny core execution. Actual runtime cross-tenant SQL must fail. A synthetic write followed by an application exception must roll back; authorized read must see the original value. |
+| 8 | Fixture finally closes worker/pools, confirms revocation and runs exact existing guarded company cleanup. Postflight requires owned registry/job/schema absence and equal base-history fingerprints. No broad fixture deletion, CASCADE cleanup script, database reset or migration modification. |
+
+Reports/logs are owner-private under `/workspace/Backend/target/phase08-native/`: prepare.log, control-migrations.log, native.log and report.json. Native execution is bounded to 180 seconds with a 10-second termination grace. PASS is written only after exact cleanup. An exception, timeout, missing prerequisite or cleanup error is FAIL/BLOCKED, never inferred PASS; inspect the private log and owned fixture journal before any recovery. The host EXIT trap removes only its copied SQL temporary directory. Installed migrations and accepted fixtures are not rolled back or recreated on failure. Preserve the report for subsequent review; do not commit credentials or target artifacts.
+
+## Historical source-only evidence boundary (superseded)
+
+This procedure's Java compilation, Bash syntax and mocked Docker ordering/denial/failure-cleanup are locally verified. PostgreSQL installation, PL/pgSQL execution, V3 job-login execution, positive activation/renewal/recovery and native postflight remain **NOT EXECUTED**. Owner approval is present; the 2026-12-15 preflight found no Docker CLI/socket or configured coordinator inputs, and ambient TEST_DB_HOST=postgres does not match the required saas2-sonar-verification-db. No target connection or mutation was attempted. See the canonical [Stage 02 handoff](phase08-stage02-execution.md) for the execution blocker and digest checks. JDBC parsing verifies SQL quote boundaries, not PostgreSQL semantic validity. Existing native V1 control-stream evidence is retained as historical evidence and does not prove V2 or these installed extensions. No full Maven suite, capacity run or privileged installation is part of this source-only closure.
+
+
+## Historical Windows host recovery route — original preflight executed
+
+The owner authorized this historical host route on 2026-12-15. Use only the current corrected command below. It needs no repository checkout on the host and no Docker socket inside the workspace. It does not call the Bash host coordinator, whose libpq-service prerequisites differ.
+
+| Original coordinator input | Recovered configuration / Windows equivalent |
+| --- | --- |
+| PHASE08_WORKSPACE_CONTAINER | saas2-workspace-1, corroborated by the Phase07 host procedure; live container ID must match verification.workspace. |
+| PHASE08_POSTGRES_CONTAINER | saas2-sonar-verification-db; exact original run 6276bd6cbde1477fadc6df7bd80546c3 and labelled volume are checked. |
+| PHASE08_TEST_ENV_FILE | /tmp/stage02fg/environment, mode 600 owned by vscode; sources /tmp/saas2-sonar-verification/environment, also mode 600. Existing Java 21 and /tmp/stage02d-verification/fixture configuration are reused. |
+| PHASE08_ADMIN_SERVICE_FILE | No value found in recovered protected workspace configuration. The previously approved Phase07 socket route replaces the service-file requirement; no service file is invented or created. |
+| PHASE08_ADMIN_SERVICE | No value found in recovered protected workspace configuration. Use OS postgres, socket /var/run/postgresql, SQL hich_dev, explicit hich_erp_test, psql -X -w. Administrator authentication remains entirely inside PostgreSQL. |
+
+The original command stopped at its read-only predecessor guard. Use the corrected, digest-pinned [resume command below](#predecessor-authority-correction-and-resume).
+
+The wrapper requires the original containers already running and the labelled original volume, original workspace identity, common network ID/membership, address 172.18.0.5 and cluster sonar-6276bd6cbde1477fadc6df7bd80546c3. A changed network/endpoint or identity stops execution; no network attach, repinning, restart or recreation is performed. If only PostgreSQL is down, the hash-pinned accepted /tmp/stage02c-verification/Restore-IsolatedPostgres.ps1 is reused. It restores only a missing private tmpfs startup-gate token, never stored SQL passwords or authentication configuration, and performs its original read-only isolation preflight (including development-login checks, without development writes).
+
+Before migrations, a new read-only workspace probe validates protected environment/fixture/key metadata and actual TEST migrator, runtime, issuer, fixture-control and provisioner logins against the pinned server. Missing provisioner.properties stops execution, preventing the fixture's bootstrap/credential-rotation branch. A retained catalog journal or native fixture/worker stops execution for investigation. No automatic orphan cleanup is added.
+
+The host checks V48/V35 and inactive V49, restricted role attributes and absence of temporary owner/schema authority. It reuses the exact hash-pinned installer's eight body/owner/configuration/ACL predicates, helper reentry checks and TEST cleanup-predecessor checks inside BEGIN READ ONLY, excluding definition rewrites. Only then does restricted preparation apply the closed control stream. The three exact SQL digests are rechecked after copying into the private PostgreSQL temporary directory, before installation. Installed helper/predecessor predicates and thirteen exact nondelegable platform-function grants plus raw core-table ACL denial are checked before and after native verification.
+
+The unchanged native runner executes every case in the preceding acceptance table and writes PASS only after its guarded cleanup and base-history postflight. The Windows wrapper independently requires all nine case labels, repeats role/ACL/policy checks, and invokes the existing 22_assert_ci_postflight.sql as the actual restricted TEST migrator. It always attempts removal of only its unique copied-SQL directories, on PostgreSQL and the host. Database failures retain installed history, private logs and any owned fixture journal for investigation; do not blindly rerun or perform broad cleanup.
+
+Expected success includes the existing report:
+
+```json
+{"status":"PASS","cases":["legacy-upgrade-no-billing-effects","committed-migration-recovery","stale-token-and-wrong-identity-denial","fresh-v3-activation","renewal","cross-tenant-denial","rollback","feature-fail-closed","exact-cleanup"]}
+```
+
+The final host line, printed only after temporary SQL cleanup succeeds, is:
+
+```text
+PASS Phase08 Stage 02 native acceptance, owned-fixture cleanup, V48/V49 preservation and temporary SQL cleanup
+```
+
+Any exception, missing input, mismatched identity/privilege, nonzero Docker/SQL/native exit, missing case, or cleanup failure is FAIL/BLOCKED. The final line is absent on failure. Preserve /workspace/Backend/target/phase08-native/{prepare.log,control-migrations.log,native.log,report.json} privately. A native report alone does not attest final host cleanup if a later host check fails.
+
+Preparation evidence: new read-only Java probe compiles with cached Java 21; Bash syntax PASS; two extracted SQL blocks pass JDBC quote-boundary parsing only; affected existing Stage 02 guards 8/8 PASS. The owner subsequently executed Windows preflight successfully through the five restricted logins; its original predecessor guard then rejected the canonical activation ACL. The correction section below supersedes that failure boundary. The existing 47 source-hash checks, 271 preservation pins and historical source acceptance are reused, not rerun. No application, installer or historical migration bytes changed.
+
+## Predecessor authority correction and resume
+
+Owner execution passed original container, volume, workspace, pinned network, protected configuration, TEST transport and five actual restricted logins, then stopped at Core predecessor authority rejected (inline block line 27). This was the first BEGIN READ ONLY predecessor preflight, before Workspace --prepare, control migration, SQL copying or installer execution.
+
+The exact failing predicate was the old nonowner ACL allowlist: a.grantee NOT IN (p.proowner, issuer). It derived issuer from entry.security_owner=true for provisioning_security.activate_tenant_attempt(uuid). The actual ACL is hich_security_owner_test=X/hich_security_owner_test plus hich_migrator_test=X/hich_security_owner_test. Accepted immutable installer 09 explicitly excludes activation from issuer grants, then grants it to the central migrator for billing composition. Owner, SECURITY DEFINER, fixed configuration and restricted role attributes all match. This is an **uninstalled Stage 02 installer/preflight contract defect**, with no observed unexpected privilege.
+
+Read-only inspection of the original pinned TEST server also identified the preparation body's stale pin. Its current f23a8275d7bd870187bcbefa89e19f6d6ac41ccb1dbe13fc9290dd64f7c42cb5 body is independently derived from tenant_provisioning_recovery_capabilities.sql, installed by accepted 11. Stage 02 incorrectly pinned its pre-11 original 19ff7057 body. The corrected successor 9f57b8c16b8e54b41efce670eeb5ec1b1c3e9f59c2860b9c60dc7bba67fa8e93 adds only the pending-upgrade fence while retaining accepted 11's execution lock/backend binding and other business logic. The obsolete predecessor/successor pair is rejected; no applied file or live function was edited.
+
+Installer 21 now declares the exact nonowner executor per signature: security owner for history guard, session enforcement and bind; central migrator for activation; issuer for renewal and preparation; provisioner for billing claim; no nonowner for inspect_owned_tenant_schema. Required fixed grants must be present. PUBLIC, unexpected grantees and new grant options still deny; only bind retains its canonical security-owner grant option and enrolled migration-login exception. Errors identify signature and owner/configuration, ACL or body mismatch separately. No GRANT statement or role configuration was changed. Corrected installer SHA-256: 57c07d0a9b7c7fae2cd56eb58cac90414d19596bc1900e2850b290d61599d81b.
+
+**Rollback/residual verification:** psql's failed read-only transaction terminates on ON_ERROR_STOP/connection closure; no write-capable stage had run. Actual restricted JDBC catalog inspection finds all eight accepted predecessor bodies, unchanged cleanup predecessor cf8ac337..., zero core-control history/tables, zero four new helpers or core authorization wrappers, and no temporary schema CREATE. Platform/billing fingerprints are b17aed2818d055084943717e7839614e / e0c1598c8ae4259280c4a94851fc4d17, with 48/35 maxima and inactive 49. The same fingerprints and zero residual objects were confirmed after read-only regression transactions. No SQL cleanup or privilege repair was needed. The host resume gate requires precisely these histories, original bodies and absent installation objects before any outstanding write-capable step.
+
+**Focused verification:** affected Node guards 9/9 PASS, including independent exact per-function executor assertions and replay of the accepted 11 preparation body; offline Maven CoreSqlSourceTest 1/1 PASS; ten read-only PostgreSQL ACL acceptance/denial cases PASS. The old generic rejection was reproduced. Eight live role/config/body and fixed-ACL predicates pass. The restricted migrator correctly cannot read private credential_jobs; local predicate tests assert zero enrolled-login ACLs and use an empty synthetic enrollment relation. The full unchanged private enrollment branch remains for the host administrator preflight; no access was granted to bypass it. Initial unrestricted-predicate verification stopped on that expected private-table denial, and a synthetic test query initially omitted its suffix parameter; both are retained as test-development limitations, not native acceptance results. Existing unchanged source/Maven/Phase07 evidence and 271 preservation pins are reused; only invalidated checks were rerun. No full suite or native workload ran.
+
+Run this **one corrected command** in the original Windows PowerShell owner session. It reuses the owner's confirmed initial protected configuration/transport/five-login PASS; live container/volume/network/role/ACL and exact residual checks remain mandatory. It then performs outstanding restricted control migration, atomic TEST installation, all existing native cases and exact cleanup. Do not use this resume mode after a later stage failure: its no-installation-residue gate must reject that state.
+
+The previous no-installation-residue command is superseded. Core prerequisites are now installed; use the installed-checkpoint command below.
+
+Expected before preparation: PASS failed-preflight rollback boundary: exact original histories and predecessors; no core installation residue. Final acceptance output and report remain the nine-case PASS and final host cleanup line documented above. Any unexpected state, privilege, missing case or cleanup failure stops execution. **Stage 02 native PASS remains unclaimed; Stage 03 remains unauthorized.**
+
+## Installed checkpoint — preparation authority failure and resume
+
+Owner executed the corrected predecessor guard, no-residue verification, restricted V1/V2 migration, installer 21 and TEST cleanup extension. The exact later failed invocation was:
+
+```text
+docker exec --user vscode -e PHASE08_TEST_ENV_FILE=/tmp/stage02fg/environment -e PHASE08_NATIVE_VERIFICATION_APPROVED=true saas2-workspace-1 env -u JAVA_TOOL_OPTIONS -u _JAVA_OPTIONS -u JDK_JAVA_OPTIONS -u CLASSPATH bash /workspace/infrastructure/phase08/native/verify-core.sh --verify
+```
+
+The private native.log (2026-12-15 14:17:24–14:17:28 UTC) shows Java reached Phase08CoreNativeAcceptance.main line 22, then failed at Phase07ProvisioningFixture.activate/migrated and JdbcTenantProvisioningStore.prepare/query. Its stderr ends in IllegalStateException: Provisioning database authority unavailable; reconcile before retry. Production query() deliberately replaces SQL exceptions with this redacted error. The previous Docker wrapper also omitted the numeric exit in its exception. **Exit 1 is reconstructed from the uncaught Java exception, timeout's child-exit propagation and Bash errexit; it was not separately recorded.** No original Docker stderr/exit transcript can be recovered from that generic host error alone. This evidence gap is reported rather than presented as an observed numeric log.
+
+A single targeted, owned TEST diagnostic called the same prepare function directly through the real issuer login after normal fenced claim setup. It captured the primary PostgreSQL error **SQLSTATE 42501: permission denied for table erp_core_upgrade_jobs**, rolled back the call, issued no migration/runtime credential, and ran exact existing fixture cleanup. This is diagnostic reproduction, not an original server-log quotation or a native acceptance pass. Private original logs/report were preserved unchanged in Backend/target/phase08-native-resume/prior-owner-attempt; the diagnostic log and before/after catalog evidence are sibling private files.
+
+Actual installed state: core history has exactly successful baseline 0/V1/V2 owned by hich_migrator_test; all eight installer 21 successor bodies, four protected core helpers and cleanup successor 047351d5... are present. Temporary schema CREATE is absent. Security owner cannot SELECT the core job table; migrator owns it and can read it. The already-granted migrator-owned platform.reserve_tenant_resource(uuid,uuid,uuid) is SECURITY DEFINER with fixed search_path/lock_timeout and exactly migrator-owner, issuer and security-owner ordinary EXECUTE. Thus the new raw-table lookup in the security-owner preparation function is the verified defect. No privilege mismatch is repaired by granting table access.
+
+Before and after the diagnostic: no catalog journal, synthetic company, active provisioner worker, core job, core readiness row or receipt remains. Base-history fingerprints stay b17aed2818d055084943717e7839614e / e0c1598c8ae4259280c4a94851fc4d17; maxima 48/35 and inactive 49 remain. The successful installation is retained. First incomplete checkpoint is legacy V2 activation/preparation; none of the nine native cases completed. Do not use clean-database recovery or reinstall 21/V1/V2.
+
+**Additive 22 correction:** retain applied21 and every migration byte. Installer 22 is TEST/cluster-scoped, requires precisely the installed predecessor bodies/owners/configuration/ACLs, existing V1/V2 and absent fixture/worker/job state. It changes only two function bodies in one transaction. Preparation 9f57b8... loses its unauthorized raw-table read and returns to accepted11 body f23a82... . The identical pending-upgrade denial moves into the existing migrator-owned reservation capability, after authenticated paid eligibility and before every reservation write. Preparation's existing execution lock and backend/claim checks remain intact. Reservation 24236c... becomes 091c1f56... . No new function, role, table grant, grant option, schema privilege or membership is introduced. Postconditions compare exact body hashes and unchanged ownership, SECURITY DEFINER, configuration and ACL bytes. Repair SHA-256: 12d9bd979c999c1dfe2605dc463a2130c329462a8f50003afff1ef31a3c16c27.
+
+The Java prerequisite contract now requires thirteen exact functions, including both the restored preparation body and relocated reservation fence. This fixes the stale preparation pin without admitting a preparation body lacking its relocated fence. Its independent missing-prerequisite test changes with it. Tenant V3 and core-control V1/V2 remain byte-identical. The new verifier archives prior report/log/exit files before execution, records native.exit, propagates the exact child status, and the Windows wrapper identifies the exact failed Docker arguments/status. Credentials remain out of arguments/log output.
+
+**Verification:** offline Maven CoreSqlSourceTest + TenantMigrationExecutorTest 8/8 PASS, zero skips; affected Node guards 11/11 PASS, zero skips. Guards independently replay both exact body replacements, assert denial ordering, unchanged applied21, no privilege DDL, thirteen prerequisite pins and missing-fence assertion. A fake-Java temporary-repository test verifies authorization denial, archive preservation and exact exit 73/0 propagation; it does not run a database. The first new source guard selected the wrong replacement block; its extraction was corrected while retaining independent expected hashes. No full suite or completed workload was repeated. Additive 22 PostgreSQL execution and resumed native cases remain pending owner execution.
+
+The additive22-only resume invocation and its expected output are historical and superseded by the consolidated stabilization command below. Successful V1/V2/21/cleanup installation remains retained.
+
+## Consolidated stabilization checkpoint — owner command executed
+
+Status: **NATIVE NINE-CASE AND OWNER-HOST POSTFLIGHT PASS; FULL MAVEN PENDING**, 2026-12-22. Applied24 qualified the ambiguous pending-upgrade `company_id`; installed TEST25 corrected only the guarded fixture cleanup and added a restricted synthetic history counter. Its journal-scoped recovery PASS is archived in `prior-verification.4ARVL9uo/native.log`. No applied migration, original installer or V49 changed.
+
+The latest archived failure `prior-verification.Zr5QaR0G/native.log` was a native assertion's `has_table_privilege(role,text_table_name,'SELECT')`: resolving the tenant table name through the central migrator correctly denied tenant schema USAGE. The assertion now obtains the table OID from `pg_class`/`pg_namespace` and checks the same runtime role SELECT. The actual runtime login still reads the readiness marker; wrapper EXECUTE, no grant option and no platform schema USAGE remain asserted. No privilege was granted to the migrator or runtime.
+
+The existing direct restricted `finish-native.sh --verify` subsequently exited **0**. `run.properties` is COMPLETE with all nine exact cases; `report.json` is PASS with bundle `1a5fdb2357a15f64647ca94bcfb1b217dc4f90dcf220e9c107d8ce3c6c2a2c23`. Exact native fixture cleanup and restricted V48 postflight passed. All 597 bundle pins and affected Node guards 37/37 pass. The first full Maven attempt lacked the required protected fresh-database fixture configuration and failed; see the canonical handoff. The owner-host `acceptance.json` now records administrator authority preservation and host cleanup PASS for that exact bundle.
+
+The owner ran this **SHA-256-pinned command** in the original Windows PowerShell session; it is retained for audit and must not be rerun. The unchanged coordinator sequence checks original container/volume/network identity, copied source digests, installed TEST25 authority, PostgreSQL postflight and both exact temporary-directory cleanups. The completed matching journal/report is reused, so no native workload reruns; original installations are not replayed. The final `acceptance.json` after host cleanup attests complete native/host acceptance.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$entry = Join-Path ([IO.Path]::GetTempPath()) ('phase08-' + [Guid]::NewGuid().ToString('N') + '.ps1')
+try {
+    docker cp saas2-workspace-1:/workspace/infrastructure/phase08/native/accept-stabilized.ps1 $entry
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot copy owner entrypoint' }
+    if ((Get-FileHash -LiteralPath $entry -Algorithm SHA256).Hash.ToLowerInvariant() -ne '5006a0fba6a4184100283197f4049d1b481269ee03e89df412760d5895499ac0') { throw 'Owner entrypoint digest changed' }
+    & $entry -AuthorizedIsolatedTestAcceptance
+} finally { if (Test-Path -LiteralPath $entry) { Remove-Item -LiteralPath $entry -Force } }
+```
+
+Prepared owner SQL bundle: `/tmp/phase08-stage02-owner`, six-file manifest `e0cc10db92a9be293ddf13b77763543fb6d52075adf6b75aad4a57e8ae72109e`. Existing 33 contracts, the TEST helper contract, baseline fingerprints, V48/V35/inactive V49 and fixture absence remain mandatory. The owner path passed these gates. Full Maven in a separately initialized isolated fixture remains mandatory before Stage02 closure and Stage03 preparation.

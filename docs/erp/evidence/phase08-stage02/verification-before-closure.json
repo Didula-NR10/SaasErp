@@ -1,0 +1,290 @@
+{
+  "schema": "phase08.stage02.verification.v1",
+  "date_utc": "2026-12-15",
+  "overall_status": "BLOCKED",
+  "source_status": "Lease-bound foundation components prepared; independent READY-company upgrade issuance not implemented",
+  "head": "e15064b208787140702fac7aa3dbedc760771871",
+  "branch": "main",
+  "focused_java": {
+    "distinct_tests": 63,
+    "suites": [
+      {
+        "name": "com.saaserp.erp.architecture.ArchitectureTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "report_sha256": "e984a6a30bfef9d36b1dd04900853e7af326d2fd7b73764d011b025dd055d064"
+      },
+      {
+        "name": "com.saaserp.erp.architecture.ErpCoreArchitectureTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "report_sha256": "8a6dc40fde266ca3c9df090417f2cd773ba4fe9c5e382aae9414f31dd7d15c6f"
+      },
+      {
+        "name": "com.saaserp.erp.architecture.ModuleArchitectureTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "report_sha256": "f9329b1896cd134f4faf2774f23893fbbf61b08e62deddda82eecba5289b7e89"
+      },
+      {
+        "name": "com.saaserp.erp.architecture.TenantBoundaryArchitectureTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "report_sha256": "1a5a87fd858a081f8317aab3fea6e0b2c1d8e6e31d1883fa615b369d906c5ca5"
+      },
+      {
+        "name": "com.saaserp.erp.config.CentralMigrationsTest",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "report_sha256": "1e10577d32b133b31c8e9f952a8a0fdb1b4290e2c36f51e1c7ba794e2b21eac6"
+      },
+      {
+        "name": "com.saaserp.erp.config.CoreSchemaMigrationsPostgresTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "report_sha256": "98ee8865f3c58e46cc3166e5959299d20e7d3b7cf7de8eecb672e8864f59a2f7"
+      },
+      {
+        "name": "com.saaserp.erp.config.CoreSchemaMigrationsTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "report_sha256": "d9634327319020117740ec8dc68dff13ff89eb39c5e151f8fff9e87fdacb3454"
+      },
+      {
+        "name": "com.saaserp.erp.config.TenantProvisioningCommandTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "report_sha256": "e0f160b4d42fd8733b5460a266197e27850f72ae140460ce6fa7b626ed4d326b"
+      },
+      {
+        "name": "com.saaserp.erp.config.TenantRuntimePolicyTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "report_sha256": "508ef39e0622f32e8eef002f9394200e6ba234410da3b3e4495b68287e8cdc9d"
+      },
+      {
+        "name": "com.saaserp.erp.platform.tenancy.infrastructure.JdbcTenantUnitOfWorkTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "report_sha256": "1ce164c708a59a1bf66796b54c1e562a0cec18e895f2c4a8593bf049ab552014"
+      },
+      {
+        "name": "com.saaserp.erp.platform.tenancy.infrastructure.TenantMigrationExecutorTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "report_sha256": "14ed62ab682af77fdb1491a8b34e73544585a4d49167dca519e767b3cd6de60d"
+      },
+      {
+        "name": "com.saaserp.erp.platform.tenancy.infrastructure.TenantResourceTransactionFailureTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "report_sha256": "c762b24748739b6ebcd0f3805d4af9080981d8a35d80b272357f7ca260097c23"
+      }
+    ],
+    "latest_command": "mvn -o -B -ntp -Dtest=CoreSchemaMigrationsPostgresTest,CoreSchemaMigrationsTest,TenantMigrationExecutorTest,TenantProvisioningCommandTest,TenantRuntimePolicyTest,JdbcTenantUnitOfWorkTest,TenantResourceTransactionFailureTest test",
+    "latest_tests": 35,
+    "latest_log_sha256": "3c880a1057bd215f557a4e7bbf73dfce08fd4caed026653fa27299ed0595c763",
+    "prior_affected_run_tests": 62,
+    "prior_log_sha256": "a05d8d3b20309af7afc2bbae6757edaf984b4ffd6ac1cd17ae8dedde322783ad",
+    "initial_run": "47 tests; one test-mock baseline checksum default corrected; no exclusions"
+  },
+  "node": {
+    "distinct_guards": 128,
+    "base_run": 127,
+    "changed_suite_rerun": 5,
+    "base_log_sha256": "e1df71a8944421b1a135dc3f0383cbe86d656203cc7f6672faa65e36f6ee77a2",
+    "rerun_log_sha256": "b31a6242248c887d00acb2c1d0591a270250b929fe3ded0884364c5d303471ca"
+  },
+  "native": {
+    "target": "Existing isolated hich_erp_test, PostgreSQL 17.12, restricted hich_migrator_test",
+    "control_stream_fresh_on_populated_base": "PASS",
+    "populated_reentry": "PASS",
+    "tampered_owned_history_rejected": "PASS",
+    "original_histories_unchanged": "PASS",
+    "owned_fixture_cleanup": "PASS",
+    "original_guard_predecessors": "PASS four independent source pins",
+    "uninstalled_core_prerequisite_denial": "PASS",
+    "privileged_installer": "NOT EXECUTED",
+    "tenant_job_v3_activation_renewal": "UNVERIFIED",
+    "fresh_cluster_bootstrap": "UNVERIFIED Docker CLI/socket unavailable"
+  },
+  "preservation": {
+    "files": 269,
+    "mismatches": 0,
+    "manifest_sha256": "7a104bc19a6dd53ff9406ec902bcc9de1913238ae1f65e77b4c1054ceea23be2",
+    "v49": "UNCHANGED AND INACTIVE",
+    "v48_resource_limits": "UNCHANGED",
+    "phase07_acceptance": "Preserved historical 840/912 and 20/40-user evidence"
+  },
+  "execution": {
+    "core_flags": "Off by default; no deployment/private configuration changed",
+    "new_paid_feature_bindings": 0,
+    "permission_grants_installed": 0,
+    "stage03": "NOT STARTED",
+    "full_maven_rerun": false,
+    "capacity_rerun": false,
+    "git_mutations": false
+  },
+  "security_scan": {
+    "gitleaks": "PASS",
+    "files": 35,
+    "findings": 0,
+    "log_sha256": "5866458e205615e9fc74c9a24f626d8842cbcf11b84dae93d228511a953f68e7",
+    "report_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "scope": "exact owner manifest including curated evidence; scanner does not execute installer content"
+  },
+  "blockers": [
+    "Automatic approval review rejected rewriting the privileged installer with additional role/ACL grants including EXECUTE WITH GRANT OPTION; exact source-only owner approval pending",
+    "Privileged prerequisite installation and full native V3 fresh/upgrade/activation/renewal verification not authorized/executed",
+    "Independent non-billing claim and credential/recovery path for already-READY tenant upgrades not implemented"
+  ],
+  "source_bindings": [
+    {
+      "path": ".github/scripts/phase08-core.test.mjs",
+      "sha256": "fae62f0bd5b23e231441195804f63463448eec41628472951b01e4ad515be486"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/config/CentralMigrations.java",
+      "sha256": "27fc6744a554d47077d3d296c34b8ef86cac970d135426651915c23ea3d5f06e"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/config/CoreSchemaMigrations.java",
+      "sha256": "57dd6b87c4539109b229476e0b0c3e1de4e8b0b28e0db6676a1df340149bc402"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/config/TenantProvisioningCommand.java",
+      "sha256": "d9b5ce2d39174703f14a5dc823e852413fb91af706ce3cc78c0d6e6eed03ab97"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/config/TenantRuntimeConfig.java",
+      "sha256": "1b1c1e6ff71968b9a817082dfaebdc5dff2210023b7607d4f9369dfa55fbbfd4"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantProvisioningStore.java",
+      "sha256": "8f6866063d8650e35a6c04bac2512ac5426f39acf3eeea79f4e538199f6841d6"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantResourceQueries.java",
+      "sha256": "a2037608b4de05036316013fd94e57212502cc284632f94742e5fb070c075135"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantUnitOfWork.java",
+      "sha256": "ff041f47ca6c841b95afd20d43a527db4ab95b98e1ba6ee90bbec9508864a997"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/TenantCoreManifest.java",
+      "sha256": "67f5b0a55d5c0de4d33a60e3ec58911941faede48669d647af41dc9f75341ce6"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/platform/tenancy/infrastructure/TenantMigrationExecutor.java",
+      "sha256": "8f3b9ad9c8040f3a0b07f8c7dd19b1a525e8808012a66528fc322c8e21c298d5"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/application/TenantUnitOfWork.java",
+      "sha256": "6df3a002dba79b0513afe0bc09a487d434350c655ec9c9e7de731b3630eb9b6b"
+    },
+    {
+      "path": "Backend/src/main/java/com/saaserp/erp/shared/tenant/infrastructure/persistence/JdbcTenantTransaction.java",
+      "sha256": "a608d911269a3864c1cc7eacbfac14fc77068b220c2ce5e6d7fc2e49edfe7657"
+    },
+    {
+      "path": "Backend/src/main/resources/db/core-control/V1__erp_core_control.sql",
+      "sha256": "d82ab9a2b79556e2ba0f2c88907ec99ec474164a7131acdda71f2e24fd641736"
+    },
+    {
+      "path": "Backend/src/main/resources/db/tenant-migration/core/V3__erp_core_readiness.sql",
+      "sha256": "e132777503eb3444898cd19dab363c8250487c46bfa5c067ebbdc59c972616a1"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/architecture/ErpCoreArchitectureTest.java",
+      "sha256": "70ba4755c3aa96ff0480a5bd1bef76df5608725e5897330e23d7b3e8b05dcfd0"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/config/CoreSchemaMigrationsPostgresTest.java",
+      "sha256": "e24fd945d3a0a3617061cf7e4e2df0fbfb96ab1a31cf91788191c8f4b9aca004"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/config/CoreSchemaMigrationsTest.java",
+      "sha256": "ffd21d0f828e914b0dd7c16ed4c729e73b60ab88a64f58f84114ed50e98571cc"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/platform/tenancy/infrastructure/JdbcTenantUnitOfWorkTest.java",
+      "sha256": "7249f6fe15962226582f37a2ad94bf50c79663d6b825cc1d01083588cfed81ca"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/platform/tenancy/infrastructure/TenantMigrationExecutorTest.java",
+      "sha256": "10dd92f2051b3d8ba8678443aa0f3bf23e055df46dc3e3728b02f42f221affdf"
+    },
+    {
+      "path": "Backend/src/test/java/com/saaserp/erp/platform/tenancy/infrastructure/TenantResourceTransactionFailureTest.java",
+      "sha256": "1a5c2cccbdd39839be3ebe04c4111f9ae8bdacceb59e9d1d2aafbca829264092"
+    },
+    {
+      "path": "docs/erp/phase08-api-authorization.md",
+      "sha256": "48c3f2fd3eac1dc1edb10135508abf6173c23dfc1f2a2d449a1b9dd1b0f5614d"
+    },
+    {
+      "path": "docs/erp/phase08-database-design.md",
+      "sha256": "d74dc4706396a01f23c1124fba4c97830cbe3e12bca2ff411b96485bb7472a46"
+    },
+    {
+      "path": "docs/erp/phase08-functional-specification.md",
+      "sha256": "1d8746cf9fd1566779158ded71489388143cb5c443215221ca1f092e34b9187f"
+    },
+    {
+      "path": "docs/erp/phase08-module-contracts.md",
+      "sha256": "884494a9413fced71bfc0112cf729775ee4bcd58d1c88ccce3bf98f67f88239f"
+    },
+    {
+      "path": "docs/erp/phase08-owner-decisions.md",
+      "sha256": "05b38c73132bd1a75e8ce90ff094fde790d4c200c2c87a6af5cc692a6e83c9ce"
+    },
+    {
+      "path": "docs/erp/phase08-stage01-design.md",
+      "sha256": "0ad2e73dfd74f8b126d6e9d9da437ef95f0d349f4e9290e588903da867747871"
+    },
+    {
+      "path": "docs/erp/phase08-stage02-execution.md",
+      "sha256": "80175bd33aeb3e67e06e030b58f746e7a74b75a31ab7fc0770987f99986747fd"
+    },
+    {
+      "path": "docs/erp/phase08-workflows.md",
+      "sha256": "81c5e73f4cb0dcde5b56d7eff76bc26ea7cfaf2094aeaa19ea2ccd1029d33277"
+    },
+    {
+      "path": "infrastructure/postgres/21_configure_erp_core.sql",
+      "sha256": "b18f3d4f1a876011782b23d020b17240e277ae5eee231eb1a5e6221c9637a110"
+    },
+    {
+      "path": "scripts/run-central-migrations.sh",
+      "sha256": "27c284dbb4347417a6f2b50a5cc5ead19258effc920898d52b014fc95c32f892"
+    }
+  ],
+  "owner_manifest_sha256": "e100945a638cd10013d6034b44059249629001aae0cb5f72973c1613e2ede12e",
+  "documentation_links_and_format": "PASS 35 files",
+  "whitespace": "git diff --check and git diff --cached --check PASS"
+}

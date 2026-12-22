@@ -23,7 +23,9 @@ public final class TenantProvisioningCommand {
             if(args.length!=1||!Set.of("--once","--loop").contains(args[0])||FileCredentialMaterial.effectiveUid()!=10003)throw new IllegalStateException();
             FileCredentialMaterial.requireExecutionUid(10003);
             var values=FileCredentialMaterial.readPrivateProperties(configuration);
-            if(!values.keySet().equals(Set.of("database","jdbcUrl","consumerPassword","issuerPassword","runtimeKeys","migrationKeys","host","port","caFile")))throw new IllegalStateException();
+            var expected=new HashSet<>(Set.of("database","jdbcUrl","consumerPassword","issuerPassword","runtimeKeys","migrationKeys","host","port","caFile"));
+            if(values.containsKey("coreEnabled"))expected.add("coreEnabled");
+            if(!values.keySet().equals(expected)||!Set.of("true","false").contains(values.getOrDefault("coreEnabled","false")))throw new IllegalStateException();
             String database=values.get("database"),host=values.get("host");int port=Integer.parseInt(values.get("port"));
             if(!Set.of("hich_erp","hich_erp_test").contains(database)||!host.matches("[A-Za-z0-9.-]{1,253}")||port<1||port>65535)throw new IllegalStateException();
             var pg=org.postgresql.Driver.parseURL(values.get("jdbcUrl"),new Properties());
@@ -38,10 +40,18 @@ public final class TenantProvisioningCommand {
             do {
                 try(var consumer=source(values.get("jdbcUrl"),"hich_provisioner_"+suffix,values.get("consumerPassword"),false);
                     var issuer=source(values.get("jdbcUrl"),"hich_issuer_"+suffix,values.get("issuerPassword"),true);
-                    var store=new JdbcTenantProvisioningStore(consumer,issuer,runtime,migration,connector::open)) {
+                    var store=new JdbcTenantProvisioningStore(consumer,issuer,runtime,migration,connector::open,Boolean.parseBoolean(values.getOrDefault("coreEnabled","false")))) {
                     var worker=new TenantProvisioningWorker(store);
                     do {
                         var result=worker.runOnce();
+                        if(Boolean.parseBoolean(values.getOrDefault("coreEnabled","false"))
+                                &&(result==TenantProvisioningWorker.Result.IDLE||result==TenantProvisioningWorker.Result.RETRY)) {
+                            var upgraded=new com.saaserp.erp.platform.tenancy.application.TenantCoreUpgradeWorker(store).runOnce();
+                            if(upgraded!=com.saaserp.erp.platform.tenancy.application.TenantCoreUpgradeWorker.Result.IDLE){
+                                if(!loop){System.out.println(upgraded);if(upgraded==com.saaserp.erp.platform.tenancy.application.TenantCoreUpgradeWorker.Result.BLOCKED)throw new IllegalStateException();return;}
+                                if(upgraded==com.saaserp.erp.platform.tenancy.application.TenantCoreUpgradeWorker.Result.BLOCKED)break;
+                            }
+                        }
                         if(!loop){System.out.println(result);if(result==TenantProvisioningWorker.Result.BLOCKED)throw new IllegalStateException();return;}
                         if(result==TenantProvisioningWorker.Result.BLOCKED)break;
                         if(result==TenantProvisioningWorker.Result.IDLE)sleeper.sleep(1000);

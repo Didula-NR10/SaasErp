@@ -63,6 +63,9 @@ public final class CentralMigrations {
         var platform = CentralSchemaBootstrap.migration(source, "platform");
         var billing = CentralSchemaBootstrap.migration(source, "billing");
         migrateInDependencyOrder(platform, billing, platformFoundation(platform));
+        String core=environment.getOrDefault("MIGRATION_ERP_CORE","false");
+        if(!java.util.Set.of("true","false").contains(core))throw new IllegalArgumentException("Explicit core migration selection required");
+        if(core.equals("true"))CoreSchemaMigrations.run(source);
         for (var flyway : new Flyway[]{platform, billing}) {
             flyway.validate();
             if (flyway.info().pending().length != 0) throw new IllegalStateException("Unverified migrations");

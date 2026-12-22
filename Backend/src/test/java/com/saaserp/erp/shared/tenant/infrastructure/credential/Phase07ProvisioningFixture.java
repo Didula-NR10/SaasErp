@@ -28,7 +28,12 @@ final class Phase07ProvisioningFixture implements AutoCloseable {
     final Properties consumer=new Properties();
     final Path catalogJournal=f.directory.resolve("phase07-catalog-before.properties");
 
-    Phase07ProvisioningFixture() throws Exception {
+    final Set<UUID> recoveryScope;
+    final java.util.function.BiConsumer<UUID,UUID> companyJournal;
+    final java.util.function.Consumer<UUID> accountJournal;
+    Phase07ProvisioningFixture() throws Exception {this(null,(company,account)->{},account->{});}
+    Phase07ProvisioningFixture(Set<UUID> scope,java.util.function.BiConsumer<UUID,UUID> companies,java.util.function.Consumer<UUID> accounts) throws Exception {
+        recoveryScope=scope==null?null:Set.copyOf(scope);companyJournal=companies;accountJournal=accounts;
         Path file=f.directory.resolve("provisioner.properties");
         if(!Files.exists(file)) {
             byte[] entropy=new byte[32];new SecureRandom().nextBytes(entropy);String password=HexFormat.of().formatHex(entropy);Arrays.fill(entropy,(byte)0);
@@ -87,6 +92,10 @@ final class Phase07ProvisioningFixture implements AutoCloseable {
         Files.delete(catalogJournal);
     }
     private void cleanupRetainedFixtures()throws Exception {
+        if(recoveryScope!=null) {
+            var all=jdbc.queryForList("SELECT company_id FROM platform.company_profiles WHERE business_name='Phase07 native fixture'",UUID.class);
+            if(!recoveryScope.containsAll(all))throw new IllegalStateException("Unowned native fixture; scoped recovery rejected");
+        }
         var retained=jdbc.queryForList("SELECT p.company_id FROM platform.company_profiles p JOIN platform.auth_companies c ON c.id=p.company_id WHERE p.company_id::text ~ '^04a00000-' AND p.business_name='Phase07 native fixture' AND c.hostname='phase07-'||p.company_id||'.example.test' AND NOT EXISTS(SELECT FROM billing.provisioning_outbox e JOIN billing.subscriptions s ON s.id=e.subscription_id JOIN platform.tenant_work_claims claim ON claim.event_id=e.id AND claim.claim_token=e.lease_token JOIN platform.tenant_workers w ON w.id=claim.worker WHERE s.company_id=p.company_id AND e.state='PROCESSING' AND e.lease_until>clock_timestamp() AND tenant_admission.backend_matches(w.backend_pid,w.backend_start,'hich_provisioner_test'::name)) ORDER BY p.created_at,p.company_id",UUID.class);
         for(UUID company:retained) {
             var accounts=jdbc.queryForList("SELECT account_id FROM platform.company_memberships WHERE company_id=?",UUID.class,company);
@@ -130,12 +139,16 @@ final class Phase07ProvisioningFixture implements AutoCloseable {
     Company company(String product) throws Exception {
         if(!List.of("mobile_shop","salon").contains(product))throw new IllegalArgumentException("Unsupported synthetic product");
         UUID id=UUID.fromString("04a00000-"+UUID.randomUUID().toString().substring(9)),owner=UUID.randomUUID();String hostname="phase07-"+id+".example.test";
+        companyJournal.accept(id,owner);
+        Company created=new org.springframework.transaction.support.TransactionTemplate(new org.springframework.jdbc.datasource.DataSourceTransactionManager(f.migration)).execute(tx->{
         jdbc.update("INSERT INTO platform.accounts(id,normalized_email,password_hash,status,email_verified,email_verified_at,mfa_required) VALUES(?,?,'$argon2id$synthetic','ACTIVE',true,clock_timestamp(),false)",owner,"phase07-owner-"+owner+"@example.test");
         jdbc.update("INSERT INTO platform.auth_companies(id,hostname,status,entitled,mfa_required) VALUES(?,?,'ACTIVE',false,false)",id,hostname);
         jdbc.update("INSERT INTO platform.company_memberships(account_id,company_id,membership_status,auth_role,mfa_required) VALUES(?,?,'ACTIVE','OWNER',false)",owner,id);
         jdbc.update("INSERT INTO platform.company_profiles(company_id,business_name,contact_email,address_line1,city,country_code,currency_code,timezone,subdomain,administrative_status,selected_product_id) SELECT ?,'Phase07 native fixture','fixture@example.test','Synthetic address','Synthetic city','LK','LKR','Asia/Colombo',?,'ACTIVE',id FROM platform.catalog_products WHERE code=?",id,"phase07-"+id,product);
         var paid=new ScopedPaidCompanyFixture(jdbc,owner,id,false,product,false);
-        var company=new Company(id,owner,hostname,paid);companies.add(company);return company;
+        return new Company(id,owner,hostname,paid);
+        });
+        companies.add(created);return created;
     }
     void ingress(Company company) throws Exception {
         try(var c=f.harness.getConnection();var q=c.prepareStatement("SELECT tenant_admission.test_attest_provisioning_ingress(?,?)")){
@@ -154,7 +167,7 @@ final class Phase07ProvisioningFixture implements AutoCloseable {
         if(store.finalizeAtomically(migrated(company,store))!=com.saaserp.erp.platform.tenancy.application.TenantProvisioningStore.Finalization.COMPLETED)throw new IllegalStateException("Native activation rejected");
     }
     SessionGrant employee(Company company) {
-        UUID account=UUID.randomUUID();employees.add(account);
+        UUID account=UUID.randomUUID();accountJournal.accept(account);employees.add(account);
         jdbc.update("INSERT INTO platform.accounts(id,normalized_email,password_hash,status,email_verified,email_verified_at,mfa_required) VALUES(?,?,'$argon2id$synthetic','ACTIVE',true,clock_timestamp(),false)",account,"phase07-user-"+account+"@example.test");
         jdbc.update("INSERT INTO platform.company_memberships(account_id,company_id,membership_status,auth_role,mfa_required) VALUES(?,?,'ACTIVE','EMPLOYEE',false)",account,company.id);
         return new JdbcIdentityRepository(new JdbcTemplate(f.runtime)).createGrant(account,1,company.hostname).orElseThrow();
@@ -162,7 +175,7 @@ final class Phase07ProvisioningFixture implements AutoCloseable {
     SessionGrant manager(Company company) throws Exception {return factorUser(company,"MANAGER");}
     SessionGrant factorUser(Company company,String role) throws Exception {
         if(!Set.of("MANAGER","OWNER").contains(role))throw new IllegalArgumentException();
-        UUID account=UUID.randomUUID();employees.add(account);
+        UUID account=UUID.randomUUID();accountJournal.accept(account);employees.add(account);
         jdbc.update("UPDATE platform.auth_companies SET totp_allowed=true WHERE id=? AND NOT totp_allowed",company.id);
         jdbc.update("INSERT INTO platform.accounts(id,normalized_email,password_hash,status,email_verified,email_verified_at,mfa_required) VALUES(?,?,'$argon2id$synthetic','ACTIVE',true,clock_timestamp(),true)",account,"phase07-manager-"+account+"@example.test");
         jdbc.update("INSERT INTO platform.company_memberships(account_id,company_id,membership_status,auth_role,mfa_required,mfa_enrolled,totp_allowed) VALUES(?,?,'ACTIVE',?,true,true,true)",account,company.id,role);
@@ -222,6 +235,10 @@ final class Phase07ProvisioningFixture implements AutoCloseable {
         return store(null);
     }
     JdbcTenantProvisioningStore store(java.util.concurrent.CountDownLatch ingressGate) throws Exception {
+        return store(ingressGate,false);
+    }
+    JdbcTenantProvisioningStore store(boolean core) throws Exception { return store(null,core); }
+    private JdbcTenantProvisioningStore store(java.util.concurrent.CountDownLatch ingressGate,boolean core) throws Exception {
         var consumerPool=f.source(consumer.getProperty("username"),consumer.getProperty("password"),"phase07-consumer");sources.add(consumerPool);
         var cfg=new HikariConfig();cfg.setJdbcUrl(f.url);cfg.setUsername(f.fixture.getProperty("issuerUser"));cfg.setPassword(f.fixture.getProperty("issuerPassword"));
         cfg.setMaximumPoolSize(1);cfg.setMinimumIdle(0);cfg.setConnectionTimeout(1000);cfg.setValidationTimeout(500);cfg.setInitializationFailTimeout(-1);
@@ -233,7 +250,7 @@ final class Phase07ProvisioningFixture implements AutoCloseable {
             catch(InterruptedException interrupted){Thread.currentThread().interrupt();throw new SQLException("External ingress attestation interrupted",interrupted);}
             var p=new Properties();p.setProperty("user",binding.login());p.setProperty("password",new String(password));p.setProperty("sslmode","disable");p.setProperty("connectTimeout","1");p.setProperty("socketTimeout","15");
             var c=DriverManager.getConnection(f.url,p);try{f.verify(c);return c;}catch(Exception e){c.close();throw new SQLException("Pinned native migration transport rejected");}
-        },f::verify,f::verify);stores.add(store);return store;
+        },f::verify,f::verify,core);stores.add(store);return store;
     }
     JdbcCredentialKeys.Material material(CredentialBinding.Purpose purpose) throws Exception {
         var keys=f.keys(purpose);return new JdbcCredentialKeys.Material(){public String activeVersion(){return keys.activeVersion();}public javax.crypto.SecretKey resolve(String version){return keys.resolve(version);}};
@@ -283,12 +300,14 @@ final class Phase07ProvisioningFixture implements AutoCloseable {
             } finally {Arrays.fill(password,'\0');}
         }
     }
+    private static Exception collect(Exception root,Exception next){if(root==null)return next;root.addSuppressed(next);return root;}
     @Override public void close() throws Exception {
-        for(var store:stores)store.close();for(var source:sources)source.close();
-        f.cleanup();
-        Exception cleanupFailure=null;
-        try {
+        Exception failure=null;
+        for(var store:stores)try{store.close();}catch(Exception e){failure=collect(failure,e);}
+        for(var source:sources)try{source.close();}catch(Exception e){failure=collect(failure,e);}
+        try{f.cleanup();}catch(Exception e){failure=collect(failure,e);}
         for(var company:companies.reversed()) {
+            try {
             jdbc.update("UPDATE platform.auth_companies SET hostname=? WHERE id=? AND hostname=?",company.hostname(),company.id(),"changed-"+company.hostname());
             try(var c=f.harness.getConnection();var q=c.prepareStatement("SELECT tenant_admission.test_cleanup_provisioning_company(?)")){f.verify(c);q.setObject(1,company.id);q.execute();}
             jdbc.update("DELETE FROM platform.authentication_sessions WHERE company_id=?",company.id);
@@ -301,18 +320,19 @@ final class Phase07ProvisioningFixture implements AutoCloseable {
             jdbc.update("DELETE FROM platform.company_memberships WHERE company_id=?",company.id);
             jdbc.update("DELETE FROM platform.auth_companies WHERE id=?",company.id);
             jdbc.update("DELETE FROM platform.accounts WHERE id=?",company.purchaser);
+            }catch(Exception e){failure=collect(failure,e);}
         }
-        for(UUID account:employees)jdbc.update("DELETE FROM platform.accounts WHERE id=?",account);
-        } catch(Exception failure){cleanupFailure=failure;}
-        finally {
+        if(failure==null)for(UUID account:employees)try{jdbc.update("DELETE FROM platform.accounts WHERE id=?",account);}catch(Exception e){failure=collect(failure,e);}
         for(var plan:planBefore.entrySet()) {
-            jdbc.execute("ALTER TABLE platform.catalog_plan_versions DISABLE TRIGGER catalog_plan_versions_immutable");
-            try{jdbc.update("UPDATE platform.catalog_plan_versions SET state=?,published_at=?,retired_at=? WHERE id=?",plan.getValue().get("state"),plan.getValue().get("published_at"),plan.getValue().get("retired_at"),plan.getKey());}finally{jdbc.execute("ALTER TABLE platform.catalog_plan_versions ENABLE TRIGGER catalog_plan_versions_immutable");}
+            try {
+                jdbc.execute("ALTER TABLE platform.catalog_plan_versions DISABLE TRIGGER catalog_plan_versions_immutable");
+                try{jdbc.update("UPDATE platform.catalog_plan_versions SET state=?,published_at=?,retired_at=? WHERE id=?",plan.getValue().get("state"),plan.getValue().get("published_at"),plan.getValue().get("retired_at"),plan.getKey());}
+                finally{jdbc.execute("ALTER TABLE platform.catalog_plan_versions ENABLE TRIGGER catalog_plan_versions_immutable");}
+            }catch(Exception e){failure=collect(failure,e);}
         }
-        for(var product:productBefore.entrySet())mutateProduct(product.getKey(),(String)product.getValue().get("availability"),(Boolean)product.getValue().get("provisioning_supported"));
-        f.close();
-        }
-        if(cleanupFailure!=null)throw cleanupFailure;
+        for(var product:productBefore.entrySet())try{mutateProduct(product.getKey(),(String)product.getValue().get("availability"),(Boolean)product.getValue().get("provisioning_supported"));}catch(Exception e){failure=collect(failure,e);}
+        try{f.close();}catch(Exception e){failure=collect(failure,e);}
+        if(failure!=null)throw failure;
         Files.deleteIfExists(catalogJournal);
     }
 }

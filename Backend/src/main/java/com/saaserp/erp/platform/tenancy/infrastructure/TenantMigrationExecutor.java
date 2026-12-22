@@ -14,7 +14,9 @@ import com.saaserp.erp.shared.tenant.domain.TenantSchemaIdentifier;
 public final class TenantMigrationExecutor {
     @FunctionalInterface public interface Connector { Connection open(CredentialBinding binding, char[] password) throws SQLException; }
     private final Connector connector;
-    public TenantMigrationExecutor(Connector connector) { this.connector = java.util.Objects.requireNonNull(connector); }
+    private final boolean core;
+    public TenantMigrationExecutor(Connector connector) { this(connector,false); }
+    public TenantMigrationExecutor(Connector connector,boolean core) { this.connector = java.util.Objects.requireNonNull(connector);this.core=core; }
     public void execute(UUID attempt, CredentialBinding binding, CredentialSecret secret, Duration maximumStep) {
         execute(attempt,binding,secret,maximumStep,System.nanoTime()+maximumStep.toNanos());
     }
@@ -40,11 +42,12 @@ public final class TenantMigrationExecutor {
             String owner = binding.login().replace("_m_","_o_").replaceFirst("_g[0-9]+$","");
             if(!owner.matches("hich_[dt]_o_[0-9a-f]{32}")) throw rejected();
             try(var q=c.prepareStatement("SELECT pg_catalog.set_config('role',?,false)")) { q.setString(1,owner); q.execute(); }
+            if(core)TenantCoreManifest.requirePrerequisites(c);
             var source = new SingleConnectionDataSource(c,true);
-            var flyway = Flyway.configure().dataSource(source).locations(TenantMigrationManifest.LOCATION)
+            var flyway = Flyway.configure().dataSource(source).locations(core?new String[]{TenantMigrationManifest.LOCATION,TenantCoreManifest.LOCATION}:new String[]{TenantMigrationManifest.LOCATION})
                     .schemas(schema).defaultSchema(schema).createSchemas(false).baselineOnMigrate(false)
                     .baselineVersion("0").baselineDescription("Verified tenant foundation")
-                    .target("2").group(true).mixed(false).outOfOrder(false).cleanDisabled(true)
+                    .target(core?"3":"2").group(true).mixed(false).outOfOrder(false).cleanDisabled(true)
                     .validateOnMigrate(true).failOnMissingLocations(true).load();
             // Preparation independently verified marker-only or an approved partial history.
             boolean history;
@@ -54,6 +57,17 @@ public final class TenantMigrationExecutor {
             if(!history) flyway.baseline();
             remaining(deadline); flyway.migrate(); remaining(deadline); flyway.validate();
             if(flyway.info().pending().length!=0 || watchdog.expired.get()) throw rejected();
+            if(core) {
+                try(var query=c.prepareStatement("SELECT pg_catalog.set_config('search_path',?,false)")) {
+                    query.setString(1,schema+",pg_catalog");query.execute();
+                }
+                try(var query=c.prepareStatement("INSERT INTO erp_core_readiness(singleton,manifest_version,resource_digest) VALUES(true,1,?) ON CONFLICT(singleton) DO NOTHING")) {
+                    query.setString(1,TenantCoreManifest.digest());query.executeUpdate();
+                }
+                try(var query=c.prepareStatement("SELECT manifest_version=1 AND resource_digest=? FROM erp_core_readiness WHERE singleton")) {
+                    query.setString(1,TenantCoreManifest.digest());try(var rows=query.executeQuery()){if(!rows.next()||!rows.getBoolean(1))throw rejected();}
+                }
+            }
             remaining(deadline);
         } catch(Exception failure) { throw rejected(); }
         finally {

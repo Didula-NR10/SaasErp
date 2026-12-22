@@ -1,0 +1,566 @@
+[
+  {
+    "signature": "platform.authorize_erp_core_operation(text,text)",
+    "hashes": [
+      "021b89dfa1bead5a4c48db954be7e22b9d80c3a4fceac29b68f26a8487bd4d2b"
+    ],
+    "owner": "hich_migrator_test",
+    "config": "L",
+    "executor": null,
+    "bind": false,
+    "returnType": "boolean",
+    "returnsSet": false,
+    "language": "plpgsql",
+    "names": [
+      "p_feature",
+      "p_digest"
+    ]
+  },
+  {
+    "signature": "platform.erp_core_attempt_ready(uuid)",
+    "hashes": [
+      "9b5c1b219e93e931ebc8b8c024031214d3bfc92a583af41363d9c21526ac3af8"
+    ],
+    "owner": "hich_migrator_test",
+    "config": "P",
+    "executor": "hich_issuer_test",
+    "bind": false,
+    "returnType": "boolean",
+    "returnsSet": false,
+    "language": "plpgsql",
+    "names": [
+      "p_attempt"
+    ]
+  },
+  {
+    "signature": "platform.invalidate_erp_core_attempt(uuid)",
+    "hashes": [
+      "327dd5f044fe301561368b2064573e2141ca76bf7c5909261142624c5f3254a1"
+    ],
+    "owner": "hich_migrator_test",
+    "config": "L",
+    "executor": "hich_issuer_test",
+    "bind": false,
+    "returnType": "void",
+    "returnsSet": false,
+    "language": "plpgsql",
+    "names": [
+      "p_attempt"
+    ]
+  },
+  {
+    "signature": "platform.audit_erp_core_upgrade(uuid,text)",
+    "hashes": [
+      "4b8f30f5e0d2ddcd3b0e1f59ec88977bb6be62eff137ece37a006826b04e88ac"
+    ],
+    "owner": "hich_migrator_test",
+    "config": "P",
+    "executor": null,
+    "bind": false,
+    "returnType": "void",
+    "returnsSet": false,
+    "language": "sql",
+    "names": [
+      "p_job",
+      "p_action"
+    ]
+  },
+  {
+    "signature": "platform.erp_core_upgrade_eligible(uuid,text)",
+    "hashes": [
+      "10cfc985c87f0c53a15cd8ae0b45e690cfb6e4daaa800448d0e36ffdd894640a"
+    ],
+    "owner": "hich_migrator_test",
+    "config": "P",
+    "executor": null,
+    "bind": false,
+    "returnType": "boolean",
+    "returnsSet": false,
+    "language": "sql",
+    "names": [
+      "p_company",
+      "p_product"
+    ]
+  },
+  {
+    "signature": "platform.lock_erp_core_authority(uuid,text)",
+    "hashes": [
+      "c42d9376cf3a065feeca7e1b3b95bff2279eef5b161f099b634eb7c06a1aed38"
+    ],
+    "owner": "hich_migrator_test",
+    "config": "L",
+    "executor": null,
+    "bind": false,
+    "returnType": "boolean",
+    "returnsSet": false,
+    "language": "plpgsql",
+    "names": [
+      "p_company",
+      "p_product"
+    ]
+  },
+  {
+    "signature": "platform.claim_erp_core_upgrade(uuid)",
+    "hashes": [
+      "803bbfd6e3c131843d1fe98d98b4c177aa0c4dfd0ed258e5e0baf0292c475955"
+    ],
+    "owner": "hich_migrator_test",
+    "config": "L",
+    "executor": "hich_provisioner_test",
+    "bind": false,
+    "returnType": "platform.erp_core_upgrade_jobs",
+    "returnsSet": true,
+    "language": "plpgsql",
+    "names": [
+      "p_worker"
+    ]
+  },
+  {
+    "signature": "platform.lock_erp_core_upgrade(uuid,uuid)",
+    "hashes": [
+      "b54b5e3e7c2fc0705041fc6dd298293738ef3b403979c836b18220719e6006a5"
+    ],
+    "owner": "hich_migrator_test",
+    "config": "L",
+    "executor": "hich_security_owner_test",
+    "bind": false,
+    "returnType": "platform.erp_core_upgrade_jobs",
+    "returnsSet": false,
+    "language": "plpgsql",
+    "names": [
+      "p_job",
+      "p_token"
+    ]
+  },
+  {
+    "signature": "platform.prepare_erp_core_upgrade(uuid,uuid,uuid,bigint)",
+    "hashes": [
+      "9044a4b25e0719accd9f5370f9db3f03c7800895c68403fa4c4b069b7c5cf149"
+    ],
+    "owner": "hich_migrator_test",
+    "config": "P",
+    "executor": "hich_security_owner_test",
+    "bind": false,
+    "returnType": "void",
+    "returnsSet": false,
+    "language": "plpgsql",
+    "names": [
+      "p_job",
+      "p_token",
+      "p_credential",
+      "p_generation"
+    ]
+  },
+  {
+    "signature": "platform.start_erp_core_upgrade(uuid,uuid,integer)",
+    "hashes": [
+      "e5e68448843c9bb9bbf24a2bb49838e85939362ced7a7413736a67062122fd9f"
+    ],
+    "owner": "hich_migrator_test",
+    "config": "P",
+    "executor": "hich_issuer_test",
+    "bind": false,
+    "returnType": "uuid",
+    "returnsSet": false,
+    "language": "plpgsql",
+    "names": [
+      "p_job",
+      "p_token",
+      "p_remaining"
+    ]
+  },
+  {
+    "signature": "platform.erp_core_upgrade_ready(uuid,uuid)",
+    "hashes": [
+      "2adaf7a9b751225808c7aed435c57d5a003f0b38bd9f3c69a3379f45a02267df"
+    ],
+    "owner": "hich_migrator_test",
+    "config": "P",
+    "executor": "hich_security_owner_test",
+    "bind": false,
+    "returnType": "boolean",
+    "returnsSet": false,
+    "language": "plpgsql",
+    "names": [
+      "p_job",
+      "p_token"
+    ]
+  },
+  {
+    "signature": "platform.bind_erp_core_upgrade(uuid)",
+    "hashes": [
+      "b341eff3c3d6d56fb857f56bd0c0449f478070d511b841172cd65585f1ff6030"
+    ],
+    "owner": "hich_migrator_test",
+    "config": "L",
+    "executor": null,
+    "bind": false,
+    "returnType": "boolean",
+    "returnsSet": false,
+    "language": "plpgsql",
+    "names": [
+      "p_job"
+    ]
+  },
+  {
+    "signature": "platform.enforce_erp_core_migration()",
+    "hashes": [
+      "fd0f7147ddca8012039743da7f86cb5e1afd9a7e8ad7a22a53ac7277fd2748b3"
+    ],
+    "owner": "hich_migrator_test",
+    "config": "L",
+    "executor": null,
+    "bind": false,
+    "returnType": "void",
+    "returnsSet": false,
+    "language": "plpgsql",
+    "names": []
+  },
+  {
+    "signature": "platform.reserve_erp_core_nonce(uuid,text)",
+    "hashes": [
+      "a53f80ef71c9eec4b46b39b38e618d9ded62d0248036ef1e95243f89b89b49d3"
+    ],
+    "owner": "hich_migrator_test",
+    "config": "P",
+    "executor": "hich_issuer_test",
+    "bind": false,
+    "returnType": "bytea",
+    "returnsSet": false,
+    "language": "plpgsql",
+    "names": [
+      "p_credential",
+      "p_version"
+    ]
+  },
+  {
+    "signature": "tenant_admission.authorize_erp_core_operation(text,text)",
+    "hashes": [
+      "b4024e9a5094144fb1b329832cea042e5cfe4b7efb02510f0093061720431596"
+    ],
+    "owner": "hich_migrator_test",
+    "config": "P",
+    "executor": null,
+    "bind": false,
+    "returnType": "boolean",
+    "returnsSet": false,
+    "language": "sql",
+    "names": [
+      "p_feature",
+      "p_digest"
+    ]
+  },
+  {
+    "signature": "platform.grant_erp_core_runtime(uuid)",
+    "hashes": [
+      "618614223c9d9af123997a8e5f72bd83528616e50804339c0271cf5cf3686170"
+    ],
+    "owner": "hich_migrator_test",
+    "config": "P",
+    "executor": "hich_security_owner_test",
+    "bind": false,
+    "returnType": "boolean",
+    "returnsSet": false,
+    "language": "plpgsql",
+    "names": [
+      "p_company"
+    ]
+  },
+  {
+    "signature": "platform.attest_erp_core_readiness(uuid,boolean)",
+    "hashes": [
+      "0f54c080ee4ac1dce1edbe891ea413e7c0e4c4de3a2c3f235b259d62e55b6eb1"
+    ],
+    "owner": "hich_migrator_test",
+    "config": "L",
+    "executor": "hich_security_owner_test",
+    "bind": false,
+    "returnType": "void",
+    "returnsSet": false,
+    "language": "plpgsql",
+    "names": [
+      "p_company",
+      "p_ready"
+    ]
+  },
+  {
+    "signature": "platform.finish_erp_core_upgrade(uuid,uuid,text)",
+    "hashes": [
+      "6c534352ebe10b1bd57991ad558c6e2a574e11c36219d8f5b66e25a327974f8f"
+    ],
+    "owner": "hich_migrator_test",
+    "config": "P",
+    "executor": "hich_security_owner_test",
+    "bind": false,
+    "returnType": "void",
+    "returnsSet": false,
+    "language": "plpgsql",
+    "names": [
+      "p_job",
+      "p_token",
+      "p_outcome"
+    ]
+  },
+  {
+    "signature": "platform.quarantine_erp_core_integrity(uuid,uuid)",
+    "hashes": [
+      "265a3040ae6a7fcdcb74794d2a0cbdf6202ec8857fa943c89e05bad34440202a"
+    ],
+    "owner": "hich_migrator_test",
+    "config": "L",
+    "executor": "hich_security_owner_test",
+    "bind": false,
+    "returnType": "void",
+    "returnsSet": false,
+    "language": "plpgsql",
+    "names": [
+      "p_job",
+      "p_token"
+    ]
+  },
+  {
+    "signature": "platform.erp_core_upgrade_receipt(uuid,uuid)",
+    "hashes": [
+      "6f23018f4f272c1abb0160829e81bbabf39b8dda53821cc8871c8eec228cd8c0"
+    ],
+    "owner": "hich_migrator_test",
+    "config": "P",
+    "executor": "hich_issuer_test",
+    "bind": false,
+    "returnType": "text",
+    "returnsSet": false,
+    "language": "plpgsql",
+    "names": [
+      "p_job",
+      "p_token"
+    ]
+  },
+  {
+    "signature": "provisioning_security.prepare_core_upgrade(uuid,uuid)",
+    "hashes": [
+      "e81edb882937246e5795d0f4c8130cab64f3bbbd1392ef1a6844385f4c130258"
+    ],
+    "owner": "hich_security_owner_test",
+    "config": "S",
+    "executor": "hich_issuer_test",
+    "bind": false,
+    "returnType": "uuid",
+    "returnsSet": false,
+    "language": "plpgsql",
+    "names": [
+      "p_job",
+      "p_token"
+    ]
+  },
+  {
+    "signature": "provisioning_security.configure_core_upgrade(uuid,uuid)",
+    "hashes": [
+      "ac1524253965b725ffd41ee4d7eb8c7de9690f95b4f6df85fde94ca359619397"
+    ],
+    "owner": "hich_security_owner_test",
+    "config": "S",
+    "executor": "hich_issuer_test",
+    "bind": false,
+    "returnType": "void",
+    "returnsSet": false,
+    "language": "plpgsql",
+    "names": [
+      "p_job",
+      "p_token"
+    ]
+  },
+  {
+    "signature": "provisioning_security.inspect_core_upgrade(uuid,uuid)",
+    "hashes": [
+      "2e79fe13a1d60da05a8a49e5bb2db5cb0f95090e1ed9c0b4a60b31a27141c325",
+      "b0894f2008604d172026c061aa7f69092168f7cb38c5675b9956e9c25ca2cd1c"
+    ],
+    "owner": "hich_security_owner_test",
+    "config": "S",
+    "executor": "hich_issuer_test",
+    "bind": false,
+    "returnType": "text",
+    "returnsSet": false,
+    "language": "plpgsql",
+    "names": [
+      "p_job",
+      "p_token"
+    ]
+  },
+  {
+    "signature": "provisioning_security.finish_core_upgrade(uuid,uuid,text)",
+    "hashes": [
+      "634829c1ddccd33e1f51475c6444ccc537b1eac1da5d15e3e96c5b9d2fc666fe"
+    ],
+    "owner": "hich_security_owner_test",
+    "config": "S",
+    "executor": "hich_issuer_test",
+    "bind": false,
+    "returnType": "void",
+    "returnsSet": false,
+    "language": "plpgsql",
+    "names": [
+      "p_job",
+      "p_token",
+      "p_outcome"
+    ]
+  },
+  {
+    "signature": "platform.guard_tenant_migration_history()",
+    "hashes": [
+      "490d99a5ba55948c14622da0ace752af8218aa66586adfcf29d0b0d23e662d09"
+    ],
+    "owner": "hich_migrator_test",
+    "config": "P",
+    "executor": "hich_security_owner_test",
+    "bind": false,
+    "returnType": "trigger",
+    "returnsSet": false,
+    "names": [],
+    "language": "plpgsql"
+  },
+  {
+    "signature": "provisioning_security.inspect_owned_tenant_schema(uuid,text)",
+    "hashes": [
+      "556e35c3e9edba7957df88f75a179b9d4a893d057f1c38eeb201924e7cecc939"
+    ],
+    "owner": "hich_security_owner_test",
+    "config": "S",
+    "executor": null,
+    "bind": false,
+    "returnType": "text",
+    "returnsSet": false,
+    "names": [
+      "p_company",
+      "p_digest"
+    ],
+    "language": "plpgsql"
+  },
+  {
+    "signature": "provisioning_security.activate_tenant_attempt(uuid)",
+    "hashes": [
+      "9ac7d01d2b41cd68aa287f154006d648cf497ac7db503475bc08bf22e7420371"
+    ],
+    "owner": "hich_security_owner_test",
+    "config": "S",
+    "executor": "hich_migrator_test",
+    "bind": false,
+    "returnType": "void",
+    "returnsSet": false,
+    "names": [
+      "p_attempt"
+    ],
+    "language": "plpgsql"
+  },
+  {
+    "signature": "provisioning_security.finalize_runtime_renewal(uuid)",
+    "hashes": [
+      "b0c76ae8cf7c924d06b48c561d02652ea57a10566b733e3e6ee3690be0058ba0"
+    ],
+    "owner": "hich_security_owner_test",
+    "config": "S",
+    "executor": "hich_issuer_test",
+    "bind": false,
+    "returnType": "void",
+    "returnsSet": false,
+    "names": [
+      "p_job"
+    ],
+    "language": "plpgsql"
+  },
+  {
+    "signature": "tenant_admission.bind_provisioning_step(uuid)",
+    "hashes": [
+      "c19b16dfe52c494d9d210137d41e1e2e9451e52ceee7573cf9d2b04ce90e605b"
+    ],
+    "owner": "hich_migrator_test",
+    "config": "L",
+    "executor": "hich_security_owner_test",
+    "bind": true,
+    "returnType": "boolean",
+    "returnsSet": false,
+    "names": [
+      "p_attempt"
+    ],
+    "language": "plpgsql"
+  },
+  {
+    "signature": "platform.enforce_tenant_migration_session()",
+    "hashes": [
+      "1220cbea239118de7e5125542f8be3064f429ed03f95296bedfd483304b029e8"
+    ],
+    "owner": "hich_migrator_test",
+    "config": "L",
+    "executor": "hich_security_owner_test",
+    "bind": false,
+    "returnType": "void",
+    "returnsSet": false,
+    "names": [],
+    "language": "plpgsql"
+  },
+  {
+    "signature": "provisioning_security.prepare_tenant_attempt(uuid,uuid)",
+    "hashes": [
+      "9f57b8c16b8e54b41efce670eeb5ec1b1c3e9f59c2860b9c60dc7bba67fa8e93",
+      "f23a8275d7bd870187bcbefa89e19f6d6ac41ccb1dbe13fc9290dd64f7c42cb5"
+    ],
+    "owner": "hich_security_owner_test",
+    "config": "S",
+    "executor": "hich_issuer_test",
+    "bind": false,
+    "returnType": "platform.tenant_provisioning_attempts",
+    "returnsSet": true,
+    "names": [
+      "p_event",
+      "p_token"
+    ],
+    "language": "plpgsql"
+  },
+  {
+    "signature": "billing.claim_tenant_work(uuid)",
+    "hashes": [
+      "fecbcae1c7a73f658fc4c2f456eef15272dab2a3de5b2ce91b3a60c9d39e8e03"
+    ],
+    "owner": "hich_migrator_test",
+    "config": "L",
+    "executor": "hich_provisioner_test",
+    "bind": false,
+    "returnType": "record",
+    "returnsSet": true,
+    "names": [
+      "p_worker",
+      "event_id",
+      "claim_token"
+    ],
+    "language": "plpgsql"
+  },
+  {
+    "signature": "platform.reserve_tenant_resource(uuid,uuid,uuid)",
+    "hashes": [
+      "24236c19153730a2b4e6d0bb1ee164eaf90bbc68336f9df2c1439ba8ca3b38f7",
+      "091c1f56d829b38ba98435c8b023b5b32dc84840415019b52e2d825e1da490fe",
+      "cfe9b4631f84ec62e2deac2339559c2cd3b6c20535af2f9fa08f4d40e1ad6bde"
+    ],
+    "owner": "hich_migrator_test",
+    "config": "L",
+    "executor": "hich_issuer_test",
+    "bind": false,
+    "returnType": "record",
+    "returnsSet": true,
+    "names": [
+      "p_event",
+      "p_token",
+      "p_correlation",
+      "company_id",
+      "schema_name",
+      "foundation_job",
+      "generation",
+      "foundation_state",
+      "product_code",
+      "resource_state",
+      "manifest_digest",
+      "lease_until"
+    ],
+    "language": "plpgsql"
+  }
+]

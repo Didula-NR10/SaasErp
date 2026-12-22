@@ -19,6 +19,19 @@ import org.springframework.context.annotation.*;
 @Configuration(proxyBeanMethods=false)
 @ConditionalOnProperty(name="app.tenant-runtime.enabled",havingValue="true")
 public class TenantRuntimeConfig {
+    @Bean @ConditionalOnProperty(name="app.tenant-core.enabled",havingValue="true")
+    com.saaserp.erp.shared.tenant.infrastructure.persistence.JdbcTenantTransaction tenantTransaction() {
+        return new com.saaserp.erp.shared.tenant.infrastructure.persistence.JdbcTenantTransaction();
+    }
+    @Bean @ConditionalOnProperty(name="app.tenant-core.enabled",havingValue="true")
+    com.saaserp.erp.shared.tenant.application.TenantUnitOfWork tenantUnitOfWork(TenantResourceQueries queries,
+            com.saaserp.erp.shared.tenant.infrastructure.persistence.JdbcTenantTransaction transactions) {
+        if(!(queries instanceof JdbcTenantResourceQueries jdbc))throw new IllegalStateException("Fenced tenant graph required");
+        return new JdbcTenantUnitOfWork(jdbc,transactions,()->{
+            var authentication=org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+            return authentication!=null&&authentication.isAuthenticated()&&authentication.getPrincipal() instanceof com.saaserp.erp.platform.identity.domain.SessionGrant grant?grant:null;
+        });
+    }
     @Bean(destroyMethod="close") TenantResourceQueries tenantResourceQueries(IdentityRepository identities,
             @Value("${spring.datasource.url}") String url,@Value("${spring.datasource.username}") String user,
             @Value("${spring.datasource.password}") String password,@Value("${app.tenant-runtime.key-file}") String keyFile,

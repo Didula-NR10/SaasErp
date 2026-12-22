@@ -13,6 +13,32 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 class TenantMigrationExecutorTest {
+    @Test void coreUpgradeRequiresInstalledFencesAndNeverOverwritesAConflictingAttestation()throws Exception {
+        for(String mode:List.of("missing-fences","ready","conflicting-marker")) {
+            var connection=mock(Connection.class);when(connection.getAutoCommit()).thenReturn(true);
+            when(connection.prepareStatement(anyString())).thenAnswer(call->{
+                String sql=call.getArgument(0);var query=mock(PreparedStatement.class);var rows=mock(ResultSet.class);
+                when(query.executeQuery()).thenReturn(rows);when(rows.next()).thenReturn(true);
+                boolean accepted=!sql.contains("to_regclass")
+                        &&!(sql.contains("count(*)=13")&&mode.equals("missing-fences"))
+                        &&!(sql.startsWith("SELECT manifest_version=1")&&mode.equals("conflicting-marker"));
+                when(rows.getBoolean(anyInt())).thenReturn(accepted);return query;
+            });
+            var configuration=mock(org.flywaydb.core.api.configuration.FluentConfiguration.class,RETURNS_SELF);
+            var flyway=mock(org.flywaydb.core.Flyway.class);var information=mock(org.flywaydb.core.api.MigrationInfoService.class);
+            when(configuration.load()).thenReturn(flyway);when(flyway.info()).thenReturn(information);when(information.pending()).thenReturn(new org.flywaydb.core.api.MigrationInfo[0]);
+            var copied=new AtomicReference<char[]>();
+            try(var factory=mockStatic(org.flywaydb.core.Flyway.class);var secret=new CredentialSecret(new char[]{'x'})) {
+                factory.when(org.flywaydb.core.Flyway::configure).thenReturn(configuration);
+                var executor=new TenantMigrationExecutor((binding,password)->{copied.set(password);return connection;},true);
+                if(mode.equals("ready"))executor.execute(UUID.randomUUID(),binding(CredentialBinding.Purpose.MIGRATION),secret,Duration.ofSeconds(15));
+                else assertThrows(IllegalStateException.class,()->executor.execute(UUID.randomUUID(),binding(CredentialBinding.Purpose.MIGRATION),secret,Duration.ofSeconds(15)));
+                if(mode.equals("missing-fences"))verifyNoInteractions(flyway);
+                else {verify(configuration).target("3");verify(configuration).locations(TenantMigrationManifest.LOCATION,TenantCoreManifest.LOCATION);verify(flyway).validate();}
+                assertArrayEquals(new char[1],copied.get());verify(connection).close();
+            }
+        }
+    }
     private static CredentialBinding binding(CredentialBinding.Purpose purpose) {
         return new CredentialBinding(new TenantId(UUID.randomUUID()),"hich_erp_test",purpose,1,Instant.now().plusSeconds(60));
     }

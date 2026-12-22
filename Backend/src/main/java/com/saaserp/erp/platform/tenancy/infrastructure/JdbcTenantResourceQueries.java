@@ -25,6 +25,7 @@ public final class JdbcTenantResourceQueries implements TenantResourceQueries,Au
             var tenant=new TenantId(principal.companyId());String identifier=tenant.toString();Connection c=null;
             try(var context=TenantContextHolder.bind(new TenantContext(tenant))) {
                 c=provider.getConnection(identifier);
+                boolean transactionEnded=false;
                 try {
                     c.setAutoCommit(false);
                     try(var q=c.prepareStatement("SELECT tenant_admission.authorize_tenant_operation(?)")) {
@@ -32,9 +33,15 @@ public final class JdbcTenantResourceQueries implements TenantResourceQueries,Au
                     }
                     T result=work.execute(c,TenantSchemaIdentifier.from(tenant).value());
                     c.commit(); // The deferred authority trigger and server deadline participate in this commit.
+                    transactionEnded=true;
                     return result;
-                }catch(Exception failure){try{if(!c.isClosed())c.rollback();}catch(SQLException ignored){}throw denied();}
-                finally{try{if(!c.isClosed())c.setAutoCommit(true);}finally{provider.releaseConnection(identifier,c);}}
+                }catch(Exception|Error failure){
+                    if(failure instanceof InterruptedException)Thread.currentThread().interrupt();
+                    try{if(!c.isClosed())c.rollback();transactionEnded=true;}catch(SQLException uncertain){try{c.abort(Runnable::run);}catch(SQLException ignored){/* Provider will discard uncertain state. */}}
+                    if(failure instanceof Error error)throw error;
+                    throw denied();
+                }
+                finally{try{if(!c.isClosed()){if(transactionEnded)c.setAutoCommit(true);else c.abort(Runnable::run);}}finally{provider.releaseConnection(identifier,c);}}
             }
         }catch(Exception unavailable){throw denied();}
     }
